@@ -3009,6 +3009,33 @@ const scenarios = [
     },
   },
   {
+    name: "Glossaire dans le texte (#175) : terme souligné dans le Manuscrit, définition au curseur, rien dans le fichier",
+    async run(h) {
+      const { page } = h;
+      await h.example();
+      await page.locator(".add-card-main").click();
+      await page.getByRole("menuitem", { name: /^Terme/ }).click();
+      await page.keyboard.type("Galette");
+      await page.keyboard.press("Escape");
+      await h.pane();
+      await h.view(3);
+      await page.locator(".bible-toc").getByText("Glossaire", { exact: false }).first().click();
+      const def = page.locator('[data-group="terme"]').getByLabel("Définition");
+      await def.fill("Ce que la mère envoie à la grand-mère.");
+      await def.blur();
+      await h.view(4);
+      const term = page.locator(".ms-page .glossary-term").first();
+      await until(() => term.isVisible(), "aucun terme souligné dans le Manuscrit");
+      await term.click();
+      const bubble = page.locator(".glossary-bubble");
+      await until(() => bubble.isVisible(), "la bulle du terme ne s'ouvre pas au clic");
+      assert((await bubble.textContent()).includes("Ce que la mère envoie"), "la bulle ne montre pas la définition");
+      await page.keyboard.press("Escape");
+      await until(async () => !(await bubble.isVisible()), "Échap ne ferme pas la bulle");
+      await h.saved((f) => Object.entries(f).some(([k, v]) => k.startsWith("manuscrit/") && v.includes("galette")) && !Object.entries(f).some(([k, v]) => k.startsWith("manuscrit/") && v.includes("glossary")), "le soulignement est entré dans le texte");
+    },
+  },
+  {
     name: "iPhone (390 × 844) : quatre onglets, une carte créée s'ouvre en grand",
     context: { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 },
     async run(h) {

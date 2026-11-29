@@ -402,7 +402,15 @@ export const ca = {
     spellcheckByLt: "LanguageTool ja revisa el text mentre escrius: el corrector del sistema s’atura a les pàgines del Manuscrit i del Guió, i continua a tot arreu més.",
     suggestions: "Suggeriments del teclat i autocorrecció",
     suggestionsHint: "Paraules suggerides mentre escrius i paraules corregides soles (iPad, iPhone, Mac). Si està desmarcat, no es modifica res del teu text automàticament.",
+    glossary: "Subratllar els termes del glossari",
+    glossaryHint: "Al Manuscrit i al Guió, les paraules de les teves targetes Terme (i les seves variants) se subratllen amb punts; la seva definició apareix en passar-hi el ratolí, en tocar-les o quan el cursor hi entra. No s’escriu res al teu text.",
   },
+  glossary: {
+    close: "Tanca",
+    noDefinition: "Encara sense definició.",
+    openSheet: "Veure la fitxa",
+  },
+
   types: {
     idee: {
       label: "Idea",

@@ -420,7 +420,15 @@ export const es = {
     spellcheckByLt: "LanguageTool ya revisa tu texto mientras escribes: el corrector del sistema se detiene en las páginas del Manuscrito y del Guion, y sigue en todo lo demás.",
     suggestions: "Sugerencias y corrección automática del teclado",
     suggestionsHint: "Palabras propuestas mientras escribes y palabras corregidas solas (iPad, iPhone, Mac). Desmarcado, nada cambia tu texto por ti.",
+    glossary: "Subrayar los términos del glosario",
+    glossaryHint: "En el Manuscrito y el Guion, las palabras de tus tarjetas Término (y sus variantes) se subrayan con puntos; su definición aparece al pasar el ratón, al tocarlas o cuando el cursor entra en ellas. No se escribe nada en tu texto.",
   },
+  glossary: {
+    close: "Cerrar",
+    noDefinition: "Todavía sin definición.",
+    openSheet: "Ver la ficha",
+  },
+
   types: {
     idee: {
       label: "Idea",

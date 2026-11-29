@@ -389,6 +389,14 @@ export const en: Messages = {
     spellcheckByLt: "LanguageTool already checks your text as you type: the system’s spell checker stops in the Manuscript and Screenplay pages, and keeps working everywhere else.",
     suggestions: "Keyboard suggestions and autocorrect",
     suggestionsHint: "Words suggested as you type and words corrected on their own (iPad, iPhone, Mac). Unchecked, nothing changes your text for you.",
+    glossary: "Underline glossary terms",
+    glossaryHint: "In the Manuscript and the Screenplay, the words of your Term cards (and their variants) get a dotted underline; their definition shows on hover, on tap, or when the cursor moves into them. Nothing is written into your text.",
+  },
+
+  glossary: {
+    close: "Close",
+    noDefinition: "No definition yet.",
+    openSheet: "Open the sheet",
   },
 
   types: {
