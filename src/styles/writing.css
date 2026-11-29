@@ -1976,6 +1976,11 @@ button.comment-quote { cursor: pointer; min-height: 32px; }
 .scene-setups-linklabel { grid-column: 1 / -1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-2); font-style: italic; font-size: 0.75rem; }
 .scene-setups-pen { flex: none; width: 36px; min-height: 36px; }
 @media (pointer: coarse) { .scene-setups-pen { width: 44px; min-height: 44px; } }
+/* « Entraîne » (#176) : une flèche à la place de la lettre, à l'accent. Promesses : le texte, « Payée par… », le retrait. */
+.chip.is-cause .setup-letter { background: var(--accent); }
+.scene-promise-text { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-left: 8px; border-left: 3px dashed var(--setup); font-size: 0.8125rem; color: var(--ink); }
+.scene-promise-pay { flex: none; min-height: 36px; font-size: 0.75rem; }
+@media (pointer: coarse) { .scene-promise-pay { min-height: 44px; } }
 
 /* Volet de droite en rubriques (lot 17 ter) : chacune se replie par son en-tête, l'ordre et les rubriques masquées
    sont un réglage de l'appareil (sidePanel.ts). Le contenu garde son composant ; son cadre et son titre cèdent la place. */

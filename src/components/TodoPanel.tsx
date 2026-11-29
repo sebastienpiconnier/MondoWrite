@@ -9,11 +9,12 @@ import { typeColor } from "../types";
 
 // Trois groupes : les questions gardées dans un personnage et les cartes Question forment ensemble « À creuser ».
 // Mode Atelier : un quatrième, « Passages de l'IA », avec « Je l'ai repris » sur chaque ligne.
-const GROUPS: { key: "task" | "revisit" | "comment" | "dig" | "ia"; kinds: TodoKind[] }[] = [
+const GROUPS: { key: "task" | "revisit" | "comment" | "dig" | "promise" | "ia"; kinds: TodoKind[] }[] = [
   { key: "task", kinds: ["task"] },
   { key: "revisit", kinds: ["revisit"] },
   { key: "comment", kinds: ["comment"] },
   { key: "dig", kinds: ["question", "open"] },
+  { key: "promise", kinds: ["promise"] },
   { key: "ia", kinds: ["ia"] },
 ];
 

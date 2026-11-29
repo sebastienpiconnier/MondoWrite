@@ -2,6 +2,7 @@
 // une correction. L'auteur décide pour chacun (aller au passage, renommer, créer la carte, ignorer).
 // Tout est calculé ici, sur l'appareil, sans IA ni réseau. Fonctions pures.
 
+import { openPromises } from "../promises";
 import type { ScreenplayElement } from "../screenplay/model";
 import type { Layout } from "../screenplay/layout";
 import { characterName, headingParts, listScenes, sceneAt } from "../screenplay/scenes";
@@ -39,8 +40,8 @@ export const INTERACTIVE_RULES: readonly RuleKey[] = [
 ];
 
 /** Questions sur l'histoire (lot 6 de la Bible v2) : posées au projet, pas à un passage ; « C'est voulu » les écarte. */
-export type StoryRule = "principalNotMost" | "noGoal" | "noEpisodes" | "pilotLength" | "secretNoReveal" | "secretNoClue" | "objectOnce" | "beatDrift" | "episodeLength" | "principalAbsent" | "threadUnused" | "setupAfterPayoff" | "transitionReread";
-export const STORY_RULES: readonly RuleKey[] = ["principalNotMost", "noGoal", "noEpisodes", "pilotLength", "episodeLength", "principalAbsent", "secretNoReveal", "secretNoClue", "objectOnce", "threadUnused", "setupAfterPayoff", "transitionReread", "beatDrift"];
+export type StoryRule = "principalNotMost" | "noGoal" | "noEpisodes" | "pilotLength" | "secretNoReveal" | "secretNoClue" | "objectOnce" | "beatDrift" | "episodeLength" | "principalAbsent" | "threadUnused" | "setupAfterPayoff" | "causeAfterEffect" | "openPromise" | "transitionReread";
+export const STORY_RULES: readonly RuleKey[] = ["principalNotMost", "noGoal", "noEpisodes", "pilotLength", "episodeLength", "principalAbsent", "secretNoReveal", "secretNoClue", "objectOnce", "threadUnused", "setupAfterPayoff", "causeAfterEffect", "openPromise", "transitionReread", "beatDrift"];
 
 export const RULE_ORDER: RuleKey[] = [
   ...INTERACTIVE_RULES,
@@ -64,6 +65,8 @@ export const RULE_ORDER: RuleKey[] = [
   "objectOnce",
   "threadUnused",
   "setupAfterPayoff",
+  "causeAfterEffect",
+  "openPromise",
   "transitionReread",
   "beatDrift",
 ];
@@ -293,6 +296,8 @@ export interface StoryExtras {
   unthreaded?: readonly string[];
   /** Préparer et payer (#119) : fils dont la scène qui paie arrive avant celle qui prépare (`setupProblems`). */
   setups?: readonly { linkId: string; setup: string; payoff: string; setupRank: number; payoffRank: number }[];
+  /** « Entraîne » (#176) : fils dont la scène entraînée arrive avant celle qui l'entraîne (`causeProblems`). */
+  causes?: readonly { linkId: string; cause: string; effect: string; causeRank: number; effectRank: number }[];
   /** Enchaînements à relire après un déplacement (#120, `transitionsToReread`) : scène d'avant (vide au début), scène, rang. */
   rereads?: readonly { prev: string; next: string; rank: number }[];
 }
@@ -360,6 +365,14 @@ export function checkStory(cards: CardData[], rows: CharacterRow[], kind: "roman
   const titleOf = (id: string) => cards.find((c) => c.id === id)?.title.trim() ?? "";
   for (const p of extras.setups ?? []) {
     out.push({ key: `setupAfterPayoff:${p.linkId}:${p.setupRank}:${p.payoffRank}`, rule: "setupAfterPayoff", at: -1, scene: 0, sceneId: p.payoff, text: "", names: [titleOf(p.setup), titleOf(p.payoff)], counts: [p.setupRank, p.payoffRank] });
+  }
+  // Une scène entraînée avant sa cause (#176) : on va à la scène entraînée.
+  for (const p of extras.causes ?? []) {
+    out.push({ key: `causeAfterEffect:${p.linkId}:${p.causeRank}:${p.effectRank}`, rule: "causeAfterEffect", at: -1, scene: 0, sceneId: p.effect, text: "", names: [titleOf(p.cause), titleOf(p.effect)], counts: [p.causeRank, p.effectRank] });
+  }
+  // Une promesse encore à payer (#176) : on va à la scène qui promet (son onglet Scène la porte).
+  for (const p of openPromises(cards)) {
+    out.push({ key: `openPromise:${p.scene}:${p.text}`, rule: "openPromise", at: -1, scene: 0, sceneId: p.scene, text: p.text, names: [titleOf(p.scene)] });
   }
   // Un enchaînement nouveau après un déplacement (#120) : `text` garde la scène d'avant, pour « C'est bon ».
   for (const r of extras.rereads ?? []) {

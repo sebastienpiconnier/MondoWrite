@@ -125,7 +125,7 @@ export const WIRES_MAX = 30;
 /** Ce que l'auteur a écrit d'une carte, en texte : titre, notes, valeurs de la fiche, texte de la scène. */
 export function wireCardOf(card: CardData, sceneText = ""): WireCard {
   // Un champ-référence (pivot, point de vue) et les réponses par personnage portent des identifiants, pas du texte de l'auteur.
-  const sheet = Object.entries(card.fiche ?? {}).flatMap(([k, v]) => (!isCardRefField(k) && k !== ISSUES_FOR && v.trim() && v.length > 2 ? [v] : []));
+  const sheet = Object.entries(card.fiche ?? {}).flatMap(([k, v]) => (!isCardRefField(k) && k !== ISSUES_FOR && k !== "promesses" && v.trim() && v.length > 2 ? [v] : []));
   return { id: card.id, type: card.type, title: card.title.trim(), text: [plainText(card.html), ...sheet, sceneText].filter(Boolean).join("\n").trim() };
 }
 

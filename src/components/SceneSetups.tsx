@@ -10,7 +10,8 @@ import { fmt, useT } from "../i18n";
 import { sceneNumbers } from "../sceneNumbers";
 import { matchChoices, sceneChoices } from "../setupChoices";
 import { useInteractive } from "../interactive/useInteractive";
-import { payoffOf, setupOf } from "../setups";
+import { causeOf, effectOf, payoffOf, setupOf } from "../setups";
+import { PROMISES, PROMISE_MAX, readPromises } from "../promises";
 import { projectSetupLetters } from "../projectJunctions";
 import { useCosmos, type CosmosState } from "../store";
 
@@ -46,7 +47,9 @@ export function SetupBadge({ id }: { id: string }) {
 
 /** Choix de l'autre scène d'une préparation : recherche, liste avec numéro, titre et début du synopsis, puis nom
  *  du lien (facultatif). Rien n'est écrit avant « Relier ». */
-function SetupPicker({ id, mode, onClose }: { id: string; mode: "prepares" | "paidBy"; onClose: () => void }) {
+type PickMode = "prepares" | "paidBy" | "leadsTo" | "ledBy" | { promise: number; text: string };
+
+function SetupPicker({ id, mode, onClose }: { id: string; mode: PickMode; onClose: () => void }) {
   const t = useT();
   const [query, setQuery] = useState("");
   const [chosen, setChosen] = useState<string | null>(null);
@@ -55,12 +58,19 @@ function SetupPicker({ id, mode, onClose }: { id: string; mode: "prepares" | "pa
   const shown = matchChoices(all, query);
   const confirm = () => {
     if (!chosen) return;
-    useCosmos.getState().setSceneSetup(mode === "prepares" ? id : chosen, mode === "prepares" ? chosen : id, label);
+    const st = useCosmos.getState();
+    if (typeof mode === "object") st.payPromise(id, mode.promise, chosen);
+    else if (mode === "prepares" || mode === "paidBy") st.setSceneSetup(mode === "prepares" ? id : chosen, mode === "prepares" ? chosen : id, label);
+    else st.setSceneCause(mode === "leadsTo" ? id : chosen, mode === "leadsTo" ? chosen : id, label);
     onClose();
   };
+  const heading =
+    typeof mode === "object"
+      ? fmt(t.toile.promisePickPaidBy, { text: mode.text })
+      : { prepares: t.toile.setupsPickPrepares, paidBy: t.toile.setupsPickPaidBy, leadsTo: t.toile.causesPickLeadsTo, ledBy: t.toile.causesPickLedBy }[mode];
   return (
-    <div className="scene-setups-pick" role="group" aria-label={mode === "prepares" ? t.toile.setupsPickPrepares : t.toile.setupsPickPaidBy}>
-      <span className="scene-setups-label">{mode === "prepares" ? t.toile.setupsPickPrepares : t.toile.setupsPickPaidBy}</span>
+    <div className="scene-setups-pick" role="group" aria-label={heading}>
+      <span className="scene-setups-label">{heading}</span>
       <input
         // Ouvert pour qu'on cherche tout de suite.
         // eslint-disable-next-line jsx-a11y/no-autofocus
@@ -92,6 +102,7 @@ function SetupPicker({ id, mode, onClose }: { id: string; mode: "prepares" | "pa
           </li>
         ))}
       </ul>
+      {typeof mode !== "object" && (
       <label className="scene-setups-name">
         <span>{t.toile.setupsName}</span>
         <input
@@ -105,6 +116,7 @@ function SetupPicker({ id, mode, onClose }: { id: string; mode: "prepares" | "pa
           }}
         />
       </label>
+      )}
       <div className="scene-setups-add">
         <button type="button" className="ghost-button" onClick={onClose}>
           {t.toile.setupsCancel}
@@ -117,15 +129,67 @@ function SetupPicker({ id, mode, onClose }: { id: string; mode: "prepares" | "pa
   );
 }
 
+/** Causes (« entraîne ») et promesses d'une scène, en une chaîne stable : vide quand elle n'en a pas. */
+const linksKey = (s: CosmosState, id: string) => {
+  const parts: string[] = [];
+  for (const e of s.edges) {
+    const cause = causeOf(e);
+    if (cause && (e.source === id || e.target === id)) parts.push(`${e.id}:${cause}:${typeof e.label === "string" ? e.label : ""}`);
+  }
+  const card = s.nodes.find((n) => n.id === id)?.data;
+  return `${parts.join(",")}|${card?.fiche?.[PROMISES] ?? ""}`;
+};
+
+/** Ajouter une promesse : un champ court, Entrée ou « Ajouter ». */
+function PromiseField({ id, onClose }: { id: string; onClose: () => void }) {
+  const t = useT().toile;
+  const [text, setText] = useState("");
+  const add = () => {
+    if (text.trim()) useCosmos.getState().addPromise(id, text);
+    onClose();
+  };
+  return (
+    <div className="scene-setups-pick" role="group" aria-label={t.promiseField}>
+      <label className="scene-setups-name">
+        <span>{t.promiseField}</span>
+        <input
+          // Ouvert pour qu'on écrive tout de suite.
+          // eslint-disable-next-line jsx-a11y/no-autofocus
+          autoFocus
+          value={text}
+          maxLength={PROMISE_MAX}
+          placeholder={t.promiseHint}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") add();
+            if (e.key === "Escape") onClose();
+          }}
+        />
+      </label>
+      <div className="scene-setups-add">
+        <button type="button" className="ghost-button" onClick={onClose}>
+          {t.setupsCancel}
+        </button>
+        <button type="button" className="ghost-button is-primary" disabled={!text.trim()} onClick={add}>
+          {t.promiseAdd}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export function SceneSetupsBox({ id }: { id: string | null | undefined }) {
   const t = useT();
   const interactive = useInteractive();
-  const key = useCosmos((s) => (id ? lettersKey(s, id) : ""));
+  const letters0 = useCosmos((s) => (id ? lettersKey(s, id) : ""));
+  const more = useCosmos((s) => (id ? linksKey(s, id) : "|"));
+  const key = letters0 || more !== "|";
   const state = useCosmos((s) => (key ? s : null));
-  const [adding, setAdding] = useState<"prepares" | "paidBy" | null>(null);
+  const [adding, setAdding] = useState<PickMode | "promise" | null>(null);
   const [renaming, setRenaming] = useState<string | null>(null);
   if (interactive || !id) return null;
-  const picker = adding && <SetupPicker id={id} mode={adding} onClose={() => setAdding(null)} />;
+  const picker =
+    adding === "promise" ? <PromiseField id={id} onClose={() => setAdding(null)} /> : adding && <SetupPicker id={id} mode={adding} onClose={() => setAdding(null)} />;
   const addButtons = (
     <div className="scene-setups-add">
       <button type="button" className="ghost-button" onClick={() => setAdding("prepares")}>
@@ -133,6 +197,15 @@ export function SceneSetupsBox({ id }: { id: string | null | undefined }) {
       </button>
       <button type="button" className="ghost-button" onClick={() => setAdding("paidBy")}>
         {t.toile.setupsAddPaidBy}
+      </button>
+      <button type="button" className="ghost-button" onClick={() => setAdding("promise")}>
+        {t.toile.promisesAdd}
+      </button>
+      <button type="button" className="ghost-button" onClick={() => setAdding("leadsTo")}>
+        {t.toile.causesAddLeadsTo}
+      </button>
+      <button type="button" className="ghost-button" onClick={() => setAdding("ledBy")}>
+        {t.toile.causesAddLedBy}
       </button>
     </div>
   );
@@ -152,23 +225,34 @@ export function SceneSetupsBox({ id }: { id: string | null | undefined }) {
   type Item = { letter: string; other: string; edge: string; label: string };
   const prepares: Item[] = [];
   const paidBy: Item[] = [];
+  const leadsTo: Item[] = [];
+  const ledBy: Item[] = [];
   for (const e of state.edges) {
+    const label = typeof e.label === "string" ? e.label : "";
     const letter = letters.get(e.id);
     const setup = setupOf(e);
     const payoff = payoffOf(e);
-    if (!letter || !setup || !payoff) continue;
-    const label = typeof e.label === "string" ? e.label : "";
-    if (setup === id) prepares.push({ letter, other: payoff, edge: e.id, label });
-    if (payoff === id) paidBy.push({ letter, other: setup, edge: e.id, label });
+    if (letter && setup && payoff) {
+      if (setup === id) prepares.push({ letter, other: payoff, edge: e.id, label });
+      if (payoff === id) paidBy.push({ letter, other: setup, edge: e.id, label });
+    }
+    const cause = causeOf(e);
+    const effect = effectOf(e);
+    if (cause && effect) {
+      // Pas de lettre pour une cause : la flèche « entraîne » suffit à la reconnaître.
+      if (cause === id) leadsTo.push({ letter: "→", other: effect, edge: e.id, label });
+      if (effect === id) ledBy.push({ letter: "←", other: cause, edge: e.id, label });
+    }
   }
+  const promises = readPromises(state.nodes.find((n) => n.id === id)?.data.fiche?.[PROMISES]);
   const sortByLetter = (a: { letter: string }, b: { letter: string }) => a.letter.length - b.letter.length || a.letter.localeCompare(b.letter);
-  const list = (label: string, items: Item[]) =>
+  const list = (label: string, items: Item[], kind: "setup" | "cause") =>
     items.length > 0 && (
       <div className="scene-setups-row">
         <span className="scene-setups-label">{label}</span>
         <ul className="scene-setups-links">
-          {[...items].sort(sortByLetter).map((it) => (
-            <li key={it.letter}>
+          {(kind === "setup" ? [...items].sort(sortByLetter) : items).map((it) => (
+            <li key={it.edge}>
               {renaming === it.edge ? (
                 <input
                   // eslint-disable-next-line jsx-a11y/no-autofocus
@@ -189,7 +273,7 @@ export function SceneSetupsBox({ id }: { id: string | null | undefined }) {
                 />
               ) : (
                 <>
-                  <button type="button" className="chip is-setup" title={fmt(t.toile.setupGo, { title: title(it.other) })} onClick={() => useCosmos.getState().openInManuscript(it.other)}>
+                  <button type="button" className={`chip is-setup${kind === "cause" ? " is-cause" : ""}`} title={fmt(t.toile.setupGo, { title: title(it.other) })} onClick={() => useCosmos.getState().openInManuscript(it.other)}>
                     <span className="setup-letter" aria-hidden="true">{it.letter}</span>
                     <span className="scene-setups-text">
                       {numbers.get(it.other) && <span className="scene-setups-num">{numbers.get(it.other)}</span>}
@@ -198,9 +282,7 @@ export function SceneSetupsBox({ id }: { id: string | null | undefined }) {
                     {it.label && <span className="scene-setups-linklabel">{it.label}</span>}
                   </button>
                   <button type="button" className="icon-button scene-setups-pen" aria-label={fmt(t.toile.setupsRename, { title: title(it.other) })} title={fmt(t.toile.setupsRename, { title: title(it.other) })} onClick={() => setRenaming(it.edge)}>
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                      <path d="M4 20h4L19 9l-4-4L4 16z" />
-                    </svg>
+                    <PenIcon />
                   </button>
                 </>
               )}
@@ -209,12 +291,42 @@ export function SceneSetupsBox({ id }: { id: string | null | undefined }) {
         </ul>
       </div>
     );
+  // Promesses encore à payer : le texte, « Payée par… » (choisir la scène qui paie), et le retrait.
+  const promiseList = promises.length > 0 && (
+    <div className="scene-setups-row">
+      <span className="scene-setups-label">{t.toile.promisesTitle}</span>
+      <ul className="scene-setups-links">
+        {promises.map((text, index) => (
+          <li key={text} className="scene-promise">
+            <span className="scene-promise-text">{text}</span>
+            <button type="button" className="ghost-button scene-promise-pay" aria-label={fmt(t.toile.promisePayAria, { text })} onClick={() => setAdding({ promise: index, text })}>
+              {t.toile.promisePay}
+            </button>
+            <button type="button" className="icon-button scene-setups-pen" aria-label={fmt(t.toile.promiseRemove, { text })} title={fmt(t.toile.promiseRemove, { text })} onClick={() => useCosmos.getState().removePromise(id, index)}>
+              ×
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
   return (
     <section className="sp-box scene-setups">
       <h2 className="sp-box-title">{t.toile.setupsTitle}</h2>
-      {list(t.toile.setupsPrepares, prepares)}
-      {list(t.toile.setupsPaidBy, paidBy)}
+      {list(t.toile.setupsPrepares, prepares, "setup")}
+      {list(t.toile.setupsPaidBy, paidBy, "setup")}
+      {promiseList}
+      {list(t.toile.causesLeadsTo, leadsTo, "cause")}
+      {list(t.toile.causesLedBy, ledBy, "cause")}
       {picker || addButtons}
     </section>
+  );
+}
+
+function PenIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M4 20h4L19 9l-4-4L4 16z" />
+    </svg>
   );
 }

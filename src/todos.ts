@@ -12,9 +12,10 @@ import type { Manuscript } from "./manuscript";
 import { isSettledQuestion } from "./character";
 import { iaPassagesIn } from "./atelier";
 import type { Screenplay } from "./screenplay/model";
+import { openPromises } from "./promises";
 import type { Comments } from "./comments";
 
-export type TodoKind = "task" | "revisit" | "question" | "open" | "ia" | "comment";
+export type TodoKind = "task" | "revisit" | "question" | "open" | "ia" | "comment" | "promise";
 
 export interface Todo {
   kind: TodoKind;
@@ -83,6 +84,8 @@ export function collectTodos(cards: CardData[], manuscript: Manuscript, screenpl
     if (!known.has(id)) continue;
     list.forEach((c, index) => !c.resolved && c.text.trim() && out.push({ kind: "comment", cardId: id, where: "manuscript", text: c.text.replace(/\s+/g, " ").trim(), index, markId: c.id }));
   }
+  // Promesses ouvertes (#176) : une scène promet, aucune scène ne paie encore.
+  for (const p of openPromises(cards)) out.push({ kind: "promise", cardId: p.scene, where: "manuscript", text: p.text, index: p.index });
   out.push(...iaTodos(cards, manuscript, screenplay));
   return out;
 }

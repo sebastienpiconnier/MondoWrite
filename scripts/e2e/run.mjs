@@ -352,9 +352,9 @@ const scenarios = [
       await page.mouse.click(mid.x, mid.y);
       const order = page.getByRole("combobox", { name: "Ordre des deux scènes" });
       await until(() => order.isVisible(), "l'éditeur du fil ne propose pas l'ordre des deux scènes");
-      // Une seule option : la scène qui vient d'abord prépare l'autre.
+      // Un seul sens par relation : la scène qui vient d'abord prépare l'autre, ou l'entraîne (#176).
       const sheet = await order.evaluate((el) => [...el.options].map((o) => o.textContent));
-      assert(sheet.length === 2 && sheet[1]?.startsWith("Le dîner prépare"), `options inattendues : ${JSON.stringify(sheet)}`);
+      assert(sheet.length === 3 && sheet[1]?.startsWith("Le dîner prépare") && sheet[2]?.startsWith("Le dîner entraîne"), `options inattendues : ${JSON.stringify(sheet)}`);
       await order.selectOption({ index: 1 });
       await page.keyboard.press("Escape");
       await until(() => page.locator(".react-flow__edge.is-setup").isVisible(), "le fil ne se dessine pas en « prépare »");
@@ -1298,6 +1298,64 @@ const scenarios = [
       await board.getByRole("button", { name: "Réduire le ruban" }).click();
       await until(async () => (await board.count()) === 0, "le ruban agrandi ne se referme pas");
       await until(() => page.locator(".manuscript:not(.hide-scenes)").isVisible(), "les volets d'avant ne reviennent pas");
+    },
+  },
+  {
+    name: "promesses ouvertes et « entraîne » (#176, parties 2 et 3) : onglet Scène, À faire, frise, préparation payée",
+    async run(h) {
+      const { page } = h;
+      await h.create("Promesses et causes");
+      await h.view(2);
+      for (const title of ["Alpha", "Bravo", "Charlie"]) {
+        await page.getByPlaceholder("Nouvelle scène…").fill(title);
+        await page.getByPlaceholder("Nouvelle scène…").press("Enter");
+        await h.wait(150);
+      }
+      await h.view(4);
+      await until(async () => (await page.locator(".ms-title").inputValue()) === "Alpha", "le Manuscrit ne s'ouvre pas sur la première scène");
+      const box = page.locator(".sp-side .scene-setups");
+      // Alpha promet « le fusil » : la promesse est dans l'onglet Scène, dans la fiche et dans « À faire ».
+      await box.getByRole("button", { name: "Promet…" }).click();
+      await page.getByRole("textbox", { name: "Ce que la scène promet" }).fill("le fusil");
+      await page.keyboard.press("Enter");
+      await until(() => box.locator(".scene-promise-text", { hasText: "le fusil" }).count(), "la promesse n'est pas montrée");
+      await h.saved((f) => Object.entries(f).some(([k, v]) => k.startsWith("cartes/") && /promesses/.test(v) && /le fusil/.test(v)), "la promesse n'est pas dans la fiche de la scène");
+      assert(/\(\d+\)/.test((await page.locator(".todo-button").getAttribute("aria-label")) ?? "") && /\(1\)/.test((await page.locator(".todo-button").getAttribute("aria-label")) ?? ""), "« À faire » ne compte pas la promesse");
+      // Alpha entraîne Bravo.
+      await box.getByRole("button", { name: "Entraîne…" }).click();
+      await page.getByRole("searchbox", { name: "Chercher par numéro, titre ou synopsis" }).fill("Bravo");
+      await page.locator(".scene-setups-choices button", { hasText: "Bravo" }).click();
+      await page.getByRole("button", { name: "Relier", exact: true }).click();
+      await h.saved((f) => /"causes"/.test(f["cosmos.json"] ?? ""), "« entraîne » n'est pas enregistré dans causes");
+      await until(() => box.locator(".chip.is-cause", { hasText: "Bravo" }).count(), "la cause n'est pas listée");
+      // La frise du Plan : une ligne de promesse (sans arrivée), une ligne de cause.
+      await h.view(2);
+      await page.locator(".sq-modes").getByRole("button", { name: "Frise", exact: true }).click();
+      await until(async () => (await page.locator(".frise-lane.is-promise").count()) === 1, "la frise n'a pas la promesse");
+      await until(async () => (await page.locator(".frise-lane.is-cause").count()) === 1, "la frise n'a pas la cause");
+      assert(await page.locator(".frise-lane.is-promise").getByText("À payer").isVisible(), "la promesse ne dit pas « À payer »");
+      // Bravo passe avant Alpha : la cause est à l'envers, avec son libellé.
+      await page.getByRole("button", { name: /^Scène 2 : Bravo/ }).focus();
+      await page.keyboard.press("Alt+ArrowLeft");
+      await until(async () => (await page.locator(".frise-lane.is-cause.is-backwards").count()) === 1, "la cause à l'envers n'est pas signalée");
+      assert(await page.locator(".frise-lane.is-cause").getByText("Arrive avant sa cause").isVisible(), "la cause à l'envers n'a pas son libellé");
+      // Toucher la cause : ses deux scènes restent nettes, Charlie s'estompe ; Échap rend tout.
+      await page.locator(".frise-lane.is-cause .frise-setup-name").click();
+      await until(async () => (await page.locator(".frise-card.is-faded").allTextContents()).join().includes("Charlie"), "la cause n'est pas mise en évidence");
+      await page.keyboard.press("Escape");
+      await until(async () => (await page.locator(".frise-card.is-faded").count()) === 0, "Échap ne retire pas la mise en évidence de la cause");
+      // La promesse est payée par Charlie : elle devient une préparation nommée « le fusil ».
+      await page.getByRole("button", { name: /^Scène 2 : Alpha/ }).click();
+      await page.getByRole("button", { name: /^Ouvrir dans/ }).click();
+      await until(async () => (await page.locator(".ms-title").inputValue()) === "Alpha", "« Ouvrir dans » ne mène pas à Alpha");
+      await until(() => box.locator(".scene-promise").count(), "la promesse n'est plus dans l'onglet Scène");
+      await box.getByRole("button", { name: "Choisir la scène qui paie « le fusil »" }).click();
+      await page.getByRole("searchbox", { name: "Chercher par numéro, titre ou synopsis" }).fill("Charlie");
+      await page.locator(".scene-setups-choices button", { hasText: "Charlie" }).click();
+      await page.getByRole("button", { name: "Relier", exact: true }).click();
+      await until(async () => (await box.locator(".scene-promise").count()) === 0, "la promesse payée reste ouverte");
+      await until(() => box.locator(".scene-setups-linklabel", { hasText: "le fusil" }).count(), "la promesse payée n'est pas devenue une préparation nommée");
+      await h.saved((f) => /"setups"/.test(f["cosmos.json"] ?? "") && !Object.values(f).some((v) => /promesses/.test(v)), "la préparation n'est pas enregistrée, ou la promesse reste dans la fiche");
     },
   },
   {

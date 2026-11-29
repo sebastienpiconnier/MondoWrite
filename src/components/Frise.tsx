@@ -53,6 +53,8 @@ import {
   timecode,
   previewMove,
   setupLines,
+  causeLines,
+  promiseLines,
   type DropAt,
   type FriseRow,
   type FriseScene,
@@ -321,8 +323,17 @@ export function FriseBoard({ mode, currentId = null, progress = 0, onGo, beforeM
     () => (interactive || setupLetters.size === 0 ? [] : setupLines(edges, setupLetters, preview?.scenes ?? placed, preview?.slots ?? slots)),
     [interactive, edges, setupLetters, preview, placed, slots],
   );
-  const lit = useMemo(() => (setupFocus ? setupCircle(edges, setupFocus) : null), [setupFocus, edges]);
-  const focusedOn = !!setupFocus && setups.some((l) => l.setup === setupFocus || l.payoff === setupFocus);
+  // « Entraîne » et promesses (#176) : mêmes règles (place visée pendant un glisser, rien dans un roman interactif).
+  const causes = useMemo(() => (interactive ? [] : causeLines(edges, preview?.scenes ?? placed, preview?.slots ?? slots)), [interactive, edges, preview, placed, slots]);
+  const promises = useMemo(() => (interactive ? [] : promiseLines(cards, preview?.scenes ?? placed, preview?.slots ?? slots)), [interactive, cards, preview, placed, slots]);
+  // Une cause mise en évidence : état de la frise (le canevas n'a que celle des préparations).
+  const [causeFocus, setCauseFocus] = useState<string | null>(null);
+  const focusedCause = causeFocus ? causes.find((l) => l.linkId === causeFocus) : undefined;
+  const lit = useMemo(
+    () => (setupFocus ? setupCircle(edges, setupFocus) : focusedCause ? new Set([focusedCause.cause, focusedCause.effect]) : null),
+    [setupFocus, edges, focusedCause],
+  );
+  const focusedOn = !!setupFocus && (setups.some((l) => l.setup === setupFocus || l.payoff === setupFocus) || promises.some((l) => l.scene === setupFocus));
 
   // Largeur disponible pour la ligne (zoom « toute la largeur »).
   useEffect(() => {
@@ -356,7 +367,7 @@ export function FriseBoard({ mode, currentId = null, progress = 0, onGo, beforeM
       const title = useCosmos.getState().nodes.find((n) => n.id === id)?.data.title.trim() || p.untitled;
       const n = ids.indexOf(id) + 1;
       // Une préparation que le déplacement met à l'envers se dit aussi (le trait change de couleur et de libellé).
-      const broken = rootRef.current?.querySelectorAll(`.frise-lane.is-setup.is-backwards[data-scenes~="${CSS.escape(id)}"]`).length ?? 0;
+      const broken = rootRef.current?.querySelectorAll(`.frise-lane.is-setup.is-backwards:not(.is-cause)[data-scenes~="${CSS.escape(id)}"]`).length ?? 0;
       const moved = fmt(f.moved, { title, n, total: ids.length });
       if (n > 0) setAnnounce(broken > 0 ? `${moved} ${broken === 1 ? f.setups.brokenOne : fmt(f.setups.brokenMany, { n: broken })}` : moved);
     }, 0);
@@ -577,7 +588,6 @@ export function FriseBoard({ mode, currentId = null, progress = 0, onGo, beforeM
 
   // Préparations : un groupe repliable (même clé dans les deux places), une ligne par paire. Toucher la ligne ou
   // son nom met la paire en évidence, comme la pastille d'une carte du canevas.
-  const setupsClosed = folded.includes("r:setups");
   const sceneName = (id: string) => byId.get(id)?.title.trim() || p.untitled;
   const setupLane = (l: (typeof setups)[number]) => {
     const on = !!setupFocus && (l.setup === setupFocus || l.payoff === setupFocus);
@@ -614,24 +624,92 @@ export function FriseBoard({ mode, currentId = null, progress = 0, onGo, beforeM
       </div>
     );
   };
-  const setupGroup =
-    setups.length === 0 ? null : ribbon ? (
+  // Une promesse encore à payer : un trait qui part de sa scène et file jusqu'au bout de la ligne, sans arrivée.
+  const promiseLane = (l: (typeof promises)[number]) => {
+    const on = setupFocus === l.scene;
+    const aria = fmt(f.setups.promiseRowAria, { scene: sceneName(l.scene), text: l.text });
+    const toggle = () => focusSetups(on ? null : l.scene);
+    return (
+      <div key={`${l.scene}:${l.index}`} className={`frise-lane is-setup is-promise${on ? " is-focused" : ""}${lit && !lit.has(l.scene) ? " is-faded" : ""}`} data-scenes={l.scene}>
+        <div className="frise-lane-head">
+          <button type="button" className="frise-setup-name" aria-pressed={on} aria-label={aria} title={on ? t.toile.followClear : f.setups.show} onClick={toggle}>
+            <span className="frise-setup-letter is-open" aria-hidden="true">?</span>
+            <span className="frise-setup-text" aria-hidden="true">
+              <span className="frise-setup-label">{l.text}</span>
+              <span className="frise-setup-open">{f.setups.promiseOpen}</span>
+            </span>
+          </button>
+        </div>
+        <div className="frise-lane-track" style={trackStyle} onClick={toggle} aria-hidden="true">
+          {decor}
+          <span className="frise-setup-line" style={{ left: l.from, width: Math.max(0, width - l.from) }} />
+          <span className="frise-setup-dot" style={{ left: l.from }} />
+        </div>
+      </div>
+    );
+  };
+  // « Entraîne » : un trait plein de la cause à la scène entraînée, une flèche à l'arrivée.
+  const causeLane = (l: (typeof causes)[number]) => {
+    const on = causeFocus === l.linkId;
+    const names = { cause: sceneName(l.cause), effect: sceneName(l.effect) };
+    const aria = [fmt(f.setups.causeRowAria, names), l.label, l.backwards ? f.setups.causeBackwards : ""].filter(Boolean).join(". ");
+    const toggle = () => {
+      focusSetups(null);
+      setCauseFocus(on ? null : l.linkId);
+    };
+    return (
+      <div
+        key={l.linkId}
+        className={`frise-lane is-setup is-cause${l.backwards ? " is-backwards" : ""}${on ? " is-focused" : ""}${lit && !on ? " is-faded" : ""}${preview ? " is-preview" : ""}`}
+        data-scenes={`${l.cause} ${l.effect}`}
+      >
+        <div className="frise-lane-head">
+          <button type="button" className="frise-setup-name" aria-pressed={on} aria-label={aria} onClick={toggle}>
+            <span className="frise-setup-letter" aria-hidden="true">
+              →
+            </span>
+            <span className="frise-setup-text" aria-hidden="true">
+              <span className="frise-setup-label">{l.label || `${names.cause} → ${names.effect}`}</span>
+              {l.backwards && <span className="frise-setup-warn">{f.setups.causeBackwards}</span>}
+            </span>
+          </button>
+        </div>
+        <div className="frise-lane-track" style={trackStyle} onClick={toggle} aria-hidden="true">
+          {decor}
+          <span className="frise-setup-line" style={{ left: Math.min(l.from, l.to), width: Math.abs(l.to - l.from) }} />
+          <span className="frise-setup-dot" style={{ left: l.from }} />
+          <span className={`frise-cause-head${l.to < l.from ? " is-left" : ""}`} style={{ left: l.to }} />
+        </div>
+      </div>
+    );
+  };
+  const group = (key: string, name: string, rows: ReactNode[]) => {
+    if (rows.length === 0) return null;
+    const closed = folded.includes(key);
+    return ribbon ? (
       <>
-        {groupHead("r:setups", f.setups.group, setups.length)}
-        {!setupsClosed && setups.map(setupLane)}
+        {groupHead(key, name, rows.length)}
+        {!closed && rows}
       </>
     ) : (
-      <section className="frise-lane-group" aria-label={f.setups.group}>
+      <section className="frise-lane-group" aria-label={name}>
         <h3 className="frise-lane-group-title">
-          <button type="button" aria-expanded={!setupsClosed} onClick={() => toggleFold("r:setups")}>
-            <span className={`disclosure${setupsClosed ? "" : " is-open"}`} aria-hidden="true" />
-            {f.setups.group}
-            <span className="frise-group-count">{setups.length}</span>
+          <button type="button" aria-expanded={!closed} onClick={() => toggleFold(key)}>
+            <span className={`disclosure${closed ? "" : " is-open"}`} aria-hidden="true" />
+            {name}
+            <span className="frise-group-count">{rows.length}</span>
           </button>
         </h3>
-        {!setupsClosed && setups.map(setupLane)}
+        {!closed && rows}
       </section>
     );
+  };
+  const setupGroup = (
+    <>
+      {group("r:setups", f.setups.group, [...setups.map(setupLane), ...promises.map(promiseLane)])}
+      {group("r:causes", f.setups.causesGroup, causes.map(causeLane))}
+    </>
+  );
 
   return (
     <div
@@ -639,6 +717,7 @@ export function FriseBoard({ mode, currentId = null, progress = 0, onGo, beforeM
       ref={rootRef}
       onKeyDown={(e) => {
         if (e.key === "Escape" && setupFocus && !e.defaultPrevented) focusSetups(null);
+        if (e.key === "Escape" && causeFocus) setCauseFocus(null);
       }}
     >
       <div className="frise-tools">
@@ -654,6 +733,14 @@ export function FriseBoard({ mode, currentId = null, progress = 0, onGo, beforeM
         {all.length > 0 && (
           <span className={`frise-total${peek ? " is-peek" : ""}`} aria-live={ribbon ? "polite" : undefined}>
             {peek ?? totalLabel}
+          </span>
+        )}
+        {focusedCause && !setupFocus && (
+          <span className="frise-focus" role="status">
+            <span>{fmt(f.setups.causeRowAria, { cause: sceneName(focusedCause.cause), effect: sceneName(focusedCause.effect) })}</span>
+            <button type="button" className="ghost-button" onClick={() => setCauseFocus(null)}>
+              {t.toile.followClear}
+            </button>
           </span>
         )}
         {focusedOn && setupFocus && (

@@ -4,7 +4,7 @@
 // avec les numéros et titres des scènes. Pur hormis `readVersions`, testé.
 
 import { unthreaded } from "./threadFilter";
-import { setupProblems } from "./setups";
+import { causeProblems, setupProblems } from "./setups";
 import type { Messages } from "./i18n";
 import type { CardData, ProjectKind } from "./types";
 import type { Screenplay } from "./screenplay/model";
@@ -66,6 +66,7 @@ const fail = (text: string): McpAnswer => ({ ok: false, text });
 const pct = (x: number) => `${Math.round(x * 100)} %`;
 
 const TODO_LABELS: Record<TodoKind, string> = {
+  promise: "Promesses à payer (une scène promet, aucune ne paie encore)",
   task: "Cases à cocher",
   revisit: "Passages à reprendre",
   question: "Questions « À creuser » (dans une fiche)",
@@ -181,6 +182,8 @@ function interactivePoints(src: LiveSource): Finding[] {
 
 /** Comment l'assistant répond à un point de « Vérifier » qui attend un champ de fiche (les autres se lisent seuls). */
 const MCP_FIX: Record<string, string> = {
+  causeAfterEffect: "move_scene pour remettre la scène qui entraîne avant celle qu'elle entraîne",
+  openPromise: "l'auteur choisit la scène qui paie dans l'onglet Scène (la promesse devient une préparation), ou update_link avec setup quand le fil existe déjà",
   secretNoReveal: "update_card sur la carte Secret, champ `revelation` (la scène où il éclate, qui le découvre)",
   secretNoClue: "update_card sur la carte Secret, champ `indices` (ce qui le laisse deviner avant)",
   noGoal: "update_card sur la carte Personnage, champ `objectif`",
@@ -195,7 +198,7 @@ function review(src: LiveSource, t: Messages): McpAnswer {
     src.kind === "scenario" ? (sp ? checkScreenplay(sp.elements, LAYOUTS[src.paper], src.cards, src.lang) : []) : checkManuscript(src.manuscript, src.order, src.cards, src.lang);
   // Intrigues et thèmes reliés à aucune scène (#118), comme dans l'app.
   const sceneIds = src.kind === "scenario" ? (sp ? listScenes(sp.elements).flatMap((x) => (x.cardId ? [x.cardId] : [])) : []) : src.order;
-  const story = checkStory(src.cards, characterRows(src), src.kind, src.pitch, { unthreaded: unthreaded(src.cards, src.edges, sceneIds).map((c) => c.id), setups: setupProblems(src.edges, sceneIds), rereads: src.rereads });
+  const story = checkStory(src.cards, characterRows(src), src.kind, src.pitch, { unthreaded: unthreaded(src.cards, src.edges, sceneIds).map((c) => c.id), setups: setupProblems(src.edges, sceneIds), causes: causeProblems(src.edges, sceneIds), rereads: src.rereads });
   const all = [...interactivePoints(src), ...story, ...found];
   if (all.length === 0) return ok("Rien à signaler dans « Vérifier ».");
   const rules = t.review.rules as Record<string, string>;

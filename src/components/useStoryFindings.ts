@@ -3,7 +3,7 @@
 // les scènes qui nomment chaque objet. Rien n'est enregistré.
 
 import { unthreaded } from "../threadFilter";
-import { setupProblems } from "../setups";
+import { causeProblems, setupProblems } from "../setups";
 import { transitionsToReread } from "../transitions";
 import { approvedJunctions, junctionOrder } from "../projectJunctions";
 import { numbersKey, usePaperbackSpreads } from "../interactive/spreads";
@@ -105,7 +105,7 @@ export function useStoryFindings(): Finding[] {
     // Intrigues et thèmes reliés à aucune scène du récit (#118).
     const sceneIds = kind === "scenario" ? listScenes(full?.elements ?? elements).flatMap((x) => (x.cardId ? [x.cardId] : [])) : order;
     const unthreadedIds = unthreaded(cards, edges, sceneIds).map((c) => c.id);
-    return checkStory(cards, rows, kind, pitch, { pages, named, drifts, episodes: kind === "scenario" ? episodes.length : undefined, series, unthreaded: unthreadedIds, setups: setupProblems(edges, sceneIds), rereads });
+    return checkStory(cards, rows, kind, pitch, { pages, named, drifts, episodes: kind === "scenario" ? episodes.length : undefined, series, unthreaded: unthreadedIds, setups: setupProblems(edges, sceneIds), causes: causeProblems(edges, sceneIds), rereads });
   }, [kind, screenplay, full, paper, nodes, plan, manuscript, pitch, lang, drifts, edges, episodeLabel, rereads]);
   return useMemo(() => (verified.length ? [...verified, ...story] : story), [verified, story]);
 }

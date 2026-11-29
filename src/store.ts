@@ -17,7 +17,8 @@ import { isTouch } from "./platform";
 import { flushPendingEdits } from "./pendingEdits";
 import { vracCardHeight, vracGrid, type VracCard, type VracLink } from "./ai/vrac";
 import { setWireField, wireFicheOf, type WireField } from "./wires";
-import { setupOf } from "./setups";
+import { causeOf, setupOf } from "./setups";
+import { PROMISES, readPromises, withPromise, withoutPromise } from "./promises";
 import { TRANSITIONS_KEY, approveJunctions, withNewScenes, type Junction } from "./transitions";
 import { approvedJunctions, junctionOrder } from "./projectJunctions";
 import { applyReplace, type ReplaceInit, type ReplaceRequest, type ReplaceSnapshot } from "./replace";
@@ -746,6 +747,16 @@ export interface CosmosState {
   /** « Prépare… » / « Payée par… » de l'onglet Scène : le fil entre les deux scènes (tiré s'il n'existe pas, gardé
    *  avec son étiquette s'il existe) dit laquelle prépare l'autre. Une étape d'historique. */
   setSceneSetup: (setup: string, payoff: string, label?: string) => void;
+  /** « Entraîne » (#176) : la scène qui entraîne l'autre bout du fil, ou null pour retirer le sens. Retire une
+   *  préparation du même fil (un fil prépare OU entraîne). */
+  setLinkCause: (id: string, cause: string | null) => void;
+  /** « Entraîne… » / « Entraînée par… » de l'onglet Scène, comme `setSceneSetup`. */
+  setSceneCause: (cause: string, effect: string, label?: string) => void;
+  /** Promesses ouvertes (#176) : ajouter une promesse à une scène, la retirer, ou la payer (elle devient une
+   *  préparation vers la scène choisie, nommée par son texte). Une étape d'historique chacune. */
+  addPromise: (sceneId: string, text: string) => void;
+  removePromise: (sceneId: string, index: number) => void;
+  payPromise: (sceneId: string, index: number, payoff: string) => void;
   /** Aides et nom de structure de cases nouvelles de l'auteur (#148, `plan.scriptBeats`). */
   addScriptBeats: (entries: ScriptBeats) => void;
 
@@ -4046,8 +4057,9 @@ export const useCosmos = create<CosmosState>((set, get) => {
       set({
         edges: get().edges.map((e) => {
           if (e.id !== id) return e;
-          const { setup: _old, ...rest } = (e.data ?? {}) as Record<string, unknown>;
-          const data = setup ? { ...rest, setup } : rest;
+          const { setup: _old, cause: _cause, ...rest } = (e.data ?? {}) as Record<string, unknown>;
+          // Un fil prépare OU entraîne : poser une préparation retire « entraîne ».
+          const data = setup ? { ...rest, setup } : { ...rest, ...(typeof _cause === "string" ? { cause: _cause } : {}) };
           return { ...e, data };
         }),
       });
@@ -4072,6 +4084,62 @@ export const useCosmos = create<CosmosState>((set, get) => {
       if (!edge) return;
       if (name) get().renameLink(edge.id, name);
       get().setLinkSetup(edge.id, setup);
+    },
+
+    setLinkCause: (id, cause) => {
+      const edge = get().edges.find((e) => e.id === id);
+      if (!edge || (cause !== null && cause !== edge.source && cause !== edge.target)) return;
+      if ((causeOf(edge) ?? null) === cause && (cause === null || !setupOf(edge))) return;
+      record(`link:${id}:cause`);
+      set({
+        edges: get().edges.map((e) => {
+          if (e.id !== id) return e;
+          const { setup: _setup, cause: _old, ...rest } = (e.data ?? {}) as Record<string, unknown>;
+          const data = cause ? { ...rest, cause } : { ...rest, ...(typeof _setup === "string" ? { setup: _setup } : {}) };
+          return { ...e, data };
+        }),
+      });
+      touch();
+    },
+
+    setSceneCause: (cause, effect, label) => {
+      if (cause === effect) return;
+      const name = (label ?? "").trim().slice(0, 60);
+      const between = (e: { source: string; target: string }) => (e.source === cause && e.target === effect) || (e.source === effect && e.target === cause);
+      if (!get().edges.some(between)) get().linkCards(cause, effect, name);
+      const edge = get().edges.find(between);
+      if (!edge) return;
+      if (name) get().renameLink(edge.id, name);
+      get().setLinkCause(edge.id, cause);
+    },
+
+    addPromise: (sceneId, text) => {
+      const card = get().nodes.find((n) => n.id === sceneId)?.data;
+      if (!card || card.type !== "scene") return;
+      const fiche = withPromise(card.fiche, text);
+      if (fiche === card.fiche) return;
+      record(`card:${sceneId}:promises`);
+      set({ nodes: get().nodes.map((n) => (n.id === sceneId ? { ...n, data: { ...n.data, fiche } } : n)) });
+      touch();
+    },
+
+    removePromise: (sceneId, index) => {
+      const card = get().nodes.find((n) => n.id === sceneId)?.data;
+      if (!card || card.type !== "scene") return;
+      const fiche = withoutPromise(card.fiche, index);
+      if (fiche === card.fiche) return;
+      record(`card:${sceneId}:promises`);
+      set({ nodes: get().nodes.map((n) => (n.id === sceneId ? { ...n, data: { ...n.data, fiche } } : n)) });
+      touch();
+    },
+
+    payPromise: (sceneId, index, payoff) => {
+      const card = get().nodes.find((n) => n.id === sceneId)?.data;
+      const text = readPromises(card?.fiche?.[PROMISES])[index];
+      if (!card || !text || sceneId === payoff) return;
+      // Le texte de la promesse devient le nom du lien ; la promesse quitte la fiche dans la même étape.
+      get().setSceneSetup(sceneId, payoff, text);
+      get().removePromise(sceneId, index);
     },
 
     // Quitter la Bible autrement que par « Retour au manuscrit » oublie le retour proposé.

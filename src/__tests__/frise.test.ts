@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { parse } from "../screenplay/parse";
 import { EMPTY_PLAN, type Plan } from "../plan";
 import { characterColors } from "../plotColors";
-import { MIN_CARD, CARD_GAP, FRISE_ZOOMS, ribbonLevels, BASE_PX, playheadAt, zoomLine, characterIssues, fitPxPerPage, spacedOut, spreadCurves, layoutScenes, laneCurve, moveSceneBefore, moveSceneToRowEnd, novelRows, pageToX, rulerMarks, sceneAtX, timecode, rowStarts, rulerTicks, screenplayRows, stepScene, setupLines, previewMove } from "../frise";
+import { MIN_CARD, CARD_GAP, FRISE_ZOOMS, ribbonLevels, BASE_PX, playheadAt, zoomLine, characterIssues, fitPxPerPage, spacedOut, spreadCurves, layoutScenes, laneCurve, moveSceneBefore, moveSceneToRowEnd, novelRows, pageToX, rulerMarks, sceneAtX, timecode, rowStarts, rulerTicks, screenplayRows, stepScene, setupLines, previewMove, causeLines, promiseLines } from "../frise";
 
 const script = parse(
   [
@@ -279,5 +279,33 @@ describe("préparations sur la frise (#176)", () => {
     expect(previewMove(rows, "b", { rowEnd: 0 }).map((s) => s.id)).toEqual(["a", "b", "c", "d"]);
     expect(previewMove(rows, "c", { before: "c" }).map((s) => s.id)).toEqual(["a", "b", "c", "d"]);
     expect(previewMove(rows, "zz", { before: "a" }).map((s) => s.id)).toEqual(["a", "b", "c", "d"]);
+  });
+});
+
+describe("causes et promesses sur la frise (#176)", () => {
+  const scenes = ["a", "b", "c"].map((id) => ({ id, title: id, size: 1 }));
+  const { slots } = layoutScenes(scenes, 100, { min: 100, gap: 0 });
+
+  it("une ligne par cause, dans l'ordre de la cause ; à l'envers si l'effet vient avant", () => {
+    const edges = [
+      { id: "w2", source: "c", target: "a", data: { cause: "c" } },
+      { id: "w1", source: "a", target: "b", label: "la dispute", data: { cause: "a" } },
+      { id: "w3", source: "a", target: "c", data: { setup: "a", cause: "a" } },
+    ];
+    const lines = causeLines(edges, scenes, slots);
+    expect(lines.map((l) => l.linkId)).toEqual(["w1", "w2"]);
+    expect(lines[0]).toMatchObject({ cause: "a", effect: "b", from: 50, to: 150, backwards: false, label: "la dispute" });
+    expect(lines[1]).toMatchObject({ cause: "c", effect: "a", backwards: true });
+  });
+
+  it("une ligne par promesse, partant du milieu de sa scène", () => {
+    const cards = [
+      { id: "b", type: "scene", fiche: { promesses: "le fusil\nla lettre" } },
+      { id: "zz", type: "scene", fiche: { promesses: "ailleurs" } },
+    ];
+    expect(promiseLines(cards, scenes, slots)).toEqual([
+      { scene: "b", index: 0, text: "le fusil", from: 150 },
+      { scene: "b", index: 1, text: "la lettre", from: 150 },
+    ]);
   });
 });

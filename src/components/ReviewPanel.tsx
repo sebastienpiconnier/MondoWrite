@@ -19,7 +19,7 @@ const useIgnored = create<{ keys: Set<string> }>(() => ({ keys: new Set() }));
 const ignore = (key: string) => useIgnored.setState((s) => ({ keys: new Set(s.keys).add(key) }));
 
 /** Questions sur l'histoire qui mènent au texte plutôt qu'à une fiche. */
-const TO_TEXT: readonly string[] = ["beatDrift", "setupAfterPayoff", "transitionReread"];
+const TO_TEXT: readonly string[] = ["beatDrift", "setupAfterPayoff", "causeAfterEffect", "openPromise", "transitionReread"];
 
 /** Enchaînements relus (#120) : gardés dans le projet, ils ne reviennent plus. La scène d'avant est dans `text`. */
 const approveFindings = (list: readonly Finding[]) =>
@@ -103,6 +103,10 @@ export function ReviewPanel({ findings, kind, where, onGo, onAiScene }: Props) {
           : fmt(t.items.transitionStart, { to: f.names![1] || all.manuscript.untitled });
       case "setupAfterPayoff":
         return fmt(t.items.setupAfterPayoff, { setup: f.names![0] || all.manuscript.untitled, payoff: f.names![1] || all.manuscript.untitled, a: f.counts![0], b: f.counts![1] });
+      case "causeAfterEffect":
+        return fmt(t.items.causeAfterEffect, { cause: f.names![0] || all.manuscript.untitled, effect: f.names![1] || all.manuscript.untitled, a: f.counts![0], b: f.counts![1] });
+      case "openPromise":
+        return fmt(t.items.openPromise, { scene: f.names![0] || all.manuscript.untitled, text: f.text });
       case "noEnding":
       case "noGoodEnding":
       case "unreachableScene":
@@ -138,7 +142,7 @@ export function ReviewPanel({ findings, kind, where, onGo, onAiScene }: Props) {
     if (!STORY_RULES.includes(f.rule)) return onGo(f);
     const s = useCosmos.getState();
     // Une case loin de sa place : on va à sa première scène, dans le texte.
-    if ((f.rule === "beatDrift" || f.rule === "setupAfterPayoff" || f.rule === "transitionReread") && f.sceneId) return s.openInManuscript(f.sceneId);
+    if (TO_TEXT.includes(f.rule) && f.sceneId) return s.openInManuscript(f.sceneId);
     // La longueur d'un épisode : on ouvre cet épisode dans le séquencier.
     if (f.rule === "episodeLength" && f.sceneId) {
       s.openEpisode(f.sceneId);

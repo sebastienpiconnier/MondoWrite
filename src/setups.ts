@@ -163,3 +163,60 @@ export function sceneLetters(edges: readonly SetupEdge[], letters: ReadonlyMap<s
   }
   return out;
 }
+
+// ---------- « Entraîne » (#176, partie 3) ----------
+// Second sens d'un fil entre deux scènes : la première cause la seconde (« A entraîne B »). Même modèle que les
+// préparations : `edge.data.cause` (une des deux scènes, quel que soit le sens où le fil a été tiré) et un bloc à part
+// de cosmos.json, gardé tel quel par une version d'avant :
+//   "causes": { "<id du fil>": "<id de la scène qui entraîne>" }
+// Un fil prépare OU entraîne, jamais les deux (la préparation l'emporte à la lecture).
+
+/** Scène qui entraîne l'autre, si elle est bien l'un des deux bouts du fil (et que le fil ne prépare pas). */
+export function causeOf(edge: SetupEdge): string | null {
+  if (setupOf(edge)) return null;
+  const id = edge.data?.cause;
+  return typeof id === "string" && (id === edge.source || id === edge.target) ? id : null;
+}
+
+/** Scène entraînée : l'autre bout du fil. */
+export function effectOf(edge: SetupEdge): string | null {
+  const cause = causeOf(edge);
+  return cause === null ? null : cause === edge.source ? edge.target : edge.source;
+}
+
+/** Bloc `causes` lu dans cosmos.json (mêmes règles que `setups`). */
+export const readCauses = readSetups;
+
+/** Bloc `causes` à écrire, ou undefined. */
+export function causesToMeta(edges: readonly SetupEdge[]): Record<string, string> | undefined {
+  const out: Record<string, string> = {};
+  for (const e of edges) {
+    const cause = causeOf(e);
+    if (cause) out[e.id] = cause;
+  }
+  return Object.keys(out).length > 0 ? out : undefined;
+}
+
+/** Une scène entraînée qui arrive avant celle qui l'entraîne, dans l'ordre du récit. */
+export interface CauseProblem {
+  linkId: string;
+  cause: string;
+  effect: string;
+  causeRank: number;
+  effectRank: number;
+}
+
+/** Fils « entraîne » à l'envers dans `order`. Une scène hors du récit n'est jamais signalée (pur). */
+export function causeProblems(edges: readonly SetupEdge[], order: readonly string[]): CauseProblem[] {
+  const rank = new Map(order.map((id, i) => [id, i + 1]));
+  const out: CauseProblem[] = [];
+  for (const e of edges) {
+    const cause = causeOf(e);
+    const effect = effectOf(e);
+    if (!cause || !effect) continue;
+    const a = rank.get(cause);
+    const b = rank.get(effect);
+    if (a !== undefined && b !== undefined && b < a) out.push({ linkId: e.id, cause, effect, causeRank: a, effectRank: b });
+  }
+  return out.sort((x, y) => x.effectRank - y.effectRank);
+}

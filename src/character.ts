@@ -6,6 +6,7 @@
 //   questions: ["Que cache-t-elle aux autres ?"]
 // Les clés de la fiche sont écrites dans le fichier : ne jamais les renommer ni les traduire.
 
+import { PROMISES, readPromises } from "./promises";
 import type { CardData, CardType, Link } from "./types";
 import { isCardId } from "./mentions";
 
@@ -294,6 +295,9 @@ export function readFiche(raw: unknown, type: CardType = "personnage"): Record<s
   if (type === "scene") {
     const others = issuesFor(String((raw as Record<string, unknown>)[ISSUES_FOR] ?? ""));
     if (others.size > 0) out[ISSUES_FOR] = writeIssuesFor(others);
+    // Promesses ouvertes (#176) : une par ligne, relues par promises.ts.
+    const promises = readPromises(String((raw as Record<string, unknown>)[PROMISES] ?? ""));
+    if (promises.length > 0) out[PROMISES] = promises.join("\n");
   }
   return Object.keys(out).length > 0 ? out : undefined;
 }

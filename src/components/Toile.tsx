@@ -45,7 +45,7 @@ import { useStoryMap } from "../interactive/useStoryMap";
 import { isChoiceEdgeId, readChoiceEdgeId } from "../interactive/storyMap";
 import { sceneIdsKey, withSceneArrows } from "../sceneArrows";
 import { junctionOrder, projectSetupLetters } from "../projectJunctions";
-import { setupCircle, setupOf } from "../setups";
+import { causeOf, setupCircle, setupOf } from "../setups";
 import { END_TARGET } from "../interactive/choices";
 import { EdgeEditor, STORY_CHOICE_EVENT, TargetPicker, type StoryChoiceAsk } from "./StoryChoices";
 import { PaneMenu, type PaneMenuItem } from "./PaneMenu";
@@ -219,8 +219,8 @@ export function Toile() {
   // Lettre de chaque préparation (« prépare A »), la même que sur les pastilles des deux scènes.
   const setupLetterMap = useCosmos((s) => projectSetupLetters(s).byLink);
   const arrowEdges = useMemo(
-    () => withSceneArrows(wireEdges, sceneIds, t.toile.prepares, setupLetterMap),
-    [wireEdges, sceneIds, t.toile.prepares, setupLetterMap],
+    () => withSceneArrows(wireEdges, sceneIds, t.toile.prepares, setupLetterMap, t.toile.leadsTo),
+    [wireEdges, sceneIds, t.toile.prepares, setupLetterMap, t.toile.leadsTo],
   );
   const shownEdges = useMemo(() => {
     if (!story || story.edges.length === 0) return arrowEdges;
@@ -811,6 +811,9 @@ export function Toile() {
       : null;
   // L'autre sens n'est proposé que s'il est déjà choisi (Bible, ou scènes inversées depuis) : il se choisit dans la Bible.
   const setupReversed = !!(setupEnds && setupEdge && setupOf(setupEdge) === setupEnds[1].id);
+  // « Entraîne » (#176) : même règle, l'autre sens seulement s'il est déjà choisi.
+  const causeReversed = !!(setupEnds && setupEdge && causeOf(setupEdge) === setupEnds[1].id);
+  const orderValue = setupEdge ? (setupOf(setupEdge) ? `setup:${setupOf(setupEdge)}` : causeOf(setupEdge) ? `cause:${causeOf(setupEdge)}` : "") : "";
 
   return (
     <div
@@ -997,17 +1000,28 @@ export function Toile() {
             <select
               className="label-setup"
               aria-label={t.toile.setupAria}
-              value={setupOf(setupEdge) ?? ""}
-              onChange={(e) => useCosmos.getState().setLinkSetup(setupEdge.id, e.target.value || null)}
+              value={orderValue}
+              onChange={(e) => {
+                const [kind, id] = e.target.value.split(":");
+                const st = useCosmos.getState();
+                if (kind === "cause") st.setLinkCause(setupEdge.id, id);
+                else st.setLinkSetup(setupEdge.id, kind === "setup" ? id : null);
+                // Aucun ordre : « entraîne » part aussi.
+                if (!kind) st.setLinkCause(setupEdge.id, null);
+              }}
               onBlur={blurLabel}
               onKeyDown={(e) => {
                 if (e.key === "Escape") setLabelEditor(null);
               }}
             >
               <option value="">{t.toile.setupNone}</option>
-              <option value={setupEnds[0].id}>{fmt(t.toile.setupOption, { a: setupEnds[0].title, b: setupEnds[1].title })}</option>
+              <option value={`setup:${setupEnds[0].id}`}>{fmt(t.toile.setupOption, { a: setupEnds[0].title, b: setupEnds[1].title })}</option>
               {setupReversed && (
-                <option value={setupEnds[1].id}>{fmt(t.toile.setupOption, { a: setupEnds[1].title, b: setupEnds[0].title })}</option>
+                <option value={`setup:${setupEnds[1].id}`}>{fmt(t.toile.setupOption, { a: setupEnds[1].title, b: setupEnds[0].title })}</option>
+              )}
+              <option value={`cause:${setupEnds[0].id}`}>{fmt(t.toile.causeOption, { a: setupEnds[0].title, b: setupEnds[1].title })}</option>
+              {causeReversed && (
+                <option value={`cause:${setupEnds[1].id}`}>{fmt(t.toile.causeOption, { a: setupEnds[1].title, b: setupEnds[0].title })}</option>
               )}
             </select>
           )}

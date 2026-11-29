@@ -4,7 +4,7 @@
 
 import { MarkerType, type Edge } from "@xyflow/react";
 import type { CardData } from "./types";
-import { setupOf } from "./setups";
+import { causeOf, setupOf } from "./setups";
 
 /** Classe des fils dessinés en flèche (canvas.css). */
 export const SCENE_ARROW_CLASS = "scene-arrow";
@@ -20,7 +20,8 @@ export function sceneIdsKey(nodes: readonly { id: string; type?: string; data: u
  *  tableau quand aucun fil ne relie deux scènes (pur). */
 //  Un fil qui prépare (#119) va toujours de la scène qui prépare vers celle qui paie : la pointe est au départ du fil
 //  quand il a été tiré dans l'autre sens, et un fil sans étiquette prend le libellé `prepares`.
-export function withSceneArrows<E extends Edge>(edges: E[], scenes: ReadonlySet<string>, prepares = "", letters?: ReadonlyMap<string, string>): E[] {
+//  Un fil qui entraîne (#176) va de la cause vers la scène entraînée, trait plein et plus épais ; sans étiquette, `leadsTo`.
+export function withSceneArrows<E extends Edge>(edges: E[], scenes: ReadonlySet<string>, prepares = "", letters?: ReadonlyMap<string, string>, leadsTo = ""): E[] {
   if (scenes.size < 2) return edges;
   let changed = false;
   const out = edges.map((e) => {
@@ -31,15 +32,17 @@ export function withSceneArrows<E extends Edge>(edges: E[], scenes: ReadonlySet<
     // FloatingEdge) : elle ne se confond pas avec le fil qui mène d'une scène à la suivante.
     const color = setup ? "var(--setup)" : "var(--accent)";
     const marker = { type: MarkerType.ArrowClosed, width: 18, height: 18, color };
-    const backward = setup !== null && setup === e.target;
+    const cause = causeOf(e as { id: string; source: string; target: string; data?: Record<string, unknown> });
+    const backward = (setup !== null && setup === e.target) || (cause !== null && cause === e.target);
     return {
       ...e,
-      className: [e.className, SCENE_ARROW_CLASS, setup ? "is-setup" : ""].filter(Boolean).join(" "),
+      className: [e.className, SCENE_ARROW_CLASS, setup ? "is-setup" : "", cause ? "is-cause" : ""].filter(Boolean).join(" "),
       ...(backward ? { markerStart: { ...marker, orient: "auto-start-reverse" }, markerEnd: undefined } : { markerEnd: marker }),
       // Étiquette de l'auteur précédée de la lettre de la paire (« A · le fusil ») ; sans étiquette, « prépare A ».
       ...(setup ? setupLabel(String(e.label ?? "").trim(), prepares, letters?.get(e.id)) : {}),
+      ...(cause && !String(e.label ?? "").trim() && leadsTo ? { label: leadsTo } : {}),
       ...(setup ? { data: { ...e.data, arc: true } } : {}),
-      style: { ...e.style, stroke: color, strokeWidth: 1.8, ...(setup ? { strokeDasharray: "6 4" } : {}) },
+      style: { ...e.style, stroke: color, strokeWidth: cause ? 2.6 : 1.8, ...(setup ? { strokeDasharray: "6 4" } : {}) },
     };
   });
   return changed ? out : edges;

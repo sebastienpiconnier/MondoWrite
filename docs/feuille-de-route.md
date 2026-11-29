@@ -27,9 +27,9 @@ batches (GitHub milestones), easiest first, by theme. Batches 1 (writing: #23, #
 1. Lot 18 · Retours de la 1.48 / Feedback on 1.48 : la 1.48.1 (#154 partie A, #155, #156, #160, #153) et la 1.49
    (#159, #157, #163, et la PR #133 de Camille) sont faites ; à évaluer ensuite : #154 partie B (structures en couches
    séparées), #158, #161, #162
-2. Lot 20 · Frise et courbes / Timeline and arcs : la 1.50.0 (#169, #170, #171, #172, #173) est faite ; la partie 1 de #176
-   (préparations sur la frise / setups on the timeline) aussi ; reste à décider ses parties 2 (promesses ouvertes) et
-   3 (« entraîne »)
+2. Lot 20 · Frise et courbes / Timeline and arcs : la 1.50.0 (#169, #170, #171, #172, #173) est faite ; #176
+   (préparations sur la frise, promesses ouvertes, « entraîne » / setups on the timeline, open promises, leads to)
+   aussi, en attente de validation
 3. Lot 6 · Import et narration / Import and narration : #28 finitions de
    l'import Scrivener
 4. Lot 7 · Mobile sur appareil / Mobile on device : #32 (iPad réel, Android)

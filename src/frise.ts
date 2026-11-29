@@ -10,7 +10,8 @@ import { seriesMark } from "./screenplay/series";
 import type { ScreenplayElement } from "./screenplay/model";
 import { fortuneCurve, type CurvePoint } from "./ribbon";
 import { ISSUES_FOR, issuesFor } from "./character";
-import { payoffOf, setupOf } from "./setups";
+import { causeOf, effectOf, payoffOf, setupOf } from "./setups";
+import { PROMISES, readPromises } from "./promises";
 
 /** Une scène de la frise. `id` : sa carte, ou `@<index>` pour une scène de scénario sans carte. */
 export interface FriseScene {
@@ -493,4 +494,54 @@ export function previewMove(rows: readonly FriseRow[], id: string, at: DropAt): 
     i = before;
   }
   return [...rest.slice(0, i), moving, ...rest.slice(i)];
+}
+
+/** « Entraîne » sur la frise (#176, partie 3) : un trait de la cause à la scène entraînée. */
+export interface CauseLine {
+  linkId: string;
+  label: string;
+  cause: string;
+  effect: string;
+  from: number;
+  to: number;
+  backwards: boolean;
+}
+
+/** Une ligne par fil « entraîne » dont les deux scènes sont sur la frise, dans l'ordre de la cause (pur). */
+export function causeLines(edges: readonly LineEdge[], scenes: readonly FriseScene[], slots: ReadonlyMap<string, Slot>): CauseLine[] {
+  const rank = new Map(scenes.map((s, i) => [s.id, i]));
+  const out: (CauseLine & { at: number })[] = [];
+  for (const e of edges) {
+    const cause = causeOf(e);
+    const effect = effectOf(e);
+    if (!cause || !effect) continue;
+    const a = rank.get(cause);
+    const b = rank.get(effect);
+    const sa = slots.get(cause);
+    const sb = slots.get(effect);
+    if (a === undefined || b === undefined || !sa || !sb) continue;
+    out.push({ linkId: e.id, label: typeof e.label === "string" ? e.label.trim() : "", cause, effect, from: sa.x + sa.w / 2, to: sb.x + sb.w / 2, backwards: b < a, at: a });
+  }
+  return out.sort((x, y) => x.at - y.at || (x.linkId < y.linkId ? -1 : 1)).map(({ at: _at, ...l }) => l);
+}
+
+/** Une promesse encore à payer (#176, partie 2) : un trait qui part de sa scène et n'arrive nulle part. */
+export interface PromiseLine {
+  scene: string;
+  index: number;
+  text: string;
+  from: number;
+}
+
+/** Les promesses des scènes de la frise, dans l'ordre de la ligne (pur). */
+export function promiseLines(cards: readonly { id: string; type: string; fiche?: Record<string, string> }[], scenes: readonly FriseScene[], slots: ReadonlyMap<string, Slot>): PromiseLine[] {
+  const byId = new Map(cards.map((c) => [c.id, c]));
+  const out: PromiseLine[] = [];
+  for (const s of scenes) {
+    const card = byId.get(s.id);
+    const slot = slots.get(s.id);
+    if (!card || card.type !== "scene" || !slot) continue;
+    readPromises(card.fiche?.[PROMISES]).forEach((text, index) => out.push({ scene: s.id, index, text, from: slot.x + slot.w / 2 }));
+  }
+  return out;
 }
