@@ -4038,6 +4038,16 @@ export const es = {
       noCard: "Esta escena todavía no tiene tarjeta: escríbela en el guion para vincularla y describirla.",
       synopsis: "Sinopsis",
     },
+    setups: {
+      group: "Preparaciones",
+      rowAria: "Preparación {letter}: «{setup}» prepara «{payoff}»",
+      backwards: "Paga antes de preparar",
+      show: "Resaltar esta preparación",
+      prepares: "«{setup}» prepara {letter}",
+      pays: "«{payoff}» paga {letter}",
+      brokenOne: "Una preparación llega ahora después de lo que prepara.",
+      brokenMany: "{n} preparaciones llegan ahora después de lo que preparan.",
+    },
     lanes: {
       scenes: "Escenas",
       story: "Curva del relato",

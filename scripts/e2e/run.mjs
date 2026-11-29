@@ -1301,6 +1301,63 @@ const scenarios = [
     },
   },
   {
+    name: "frise : les préparations (#176), une ligne par paire, à l'envers après un déplacement, mise en évidence",
+    async run(h) {
+      const { page } = h;
+      await h.create("Frise et préparations");
+      await h.view(2);
+      for (const title of ["Alpha", "Bravo", "Charlie"]) {
+        await page.getByPlaceholder("Nouvelle scène…").fill(title);
+        await page.getByPlaceholder("Nouvelle scène…").press("Enter");
+        await h.wait(150);
+      }
+      // Alpha prépare Charlie, depuis l'onglet Scène du Manuscrit.
+      await h.view(4);
+      await until(async () => (await page.locator(".ms-title").inputValue()) === "Alpha", "le Manuscrit ne s'ouvre pas sur la première scène");
+      await page.locator(".sp-side .scene-setups").getByRole("button", { name: "Prépare…" }).click();
+      await page.getByRole("searchbox", { name: "Chercher par numéro, titre ou synopsis" }).fill("Charlie");
+      await page.locator(".scene-setups-choices button", { hasText: "Charlie" }).click();
+      await page.getByRole("textbox", { name: "Nom du lien (facultatif)" }).fill("le fusil");
+      await page.getByRole("button", { name: "Relier", exact: true }).click();
+      await h.saved((f) => /"setups"/.test(f["cosmos.json"] ?? ""), "la préparation n'est pas enregistrée");
+      // La frise du Plan : un groupe « Préparations », une ligne A, dans le bon sens.
+      await h.view(2);
+      await page.locator(".sq-modes").getByRole("button", { name: "Frise", exact: true }).click();
+      const lane = page.locator(".frise-lane.is-setup");
+      await until(async () => (await lane.count()) === 1, "la frise n'a pas de ligne de préparation");
+      assert((await lane.locator(".frise-setup-letter").innerText()) === "A", "la ligne n'a pas la lettre du canevas");
+      assert((await lane.locator(".frise-setup-label").innerText()) === "le fusil", "la ligne ne porte pas le nom du lien");
+      assert((await page.locator(".frise-lane.is-setup.is-backwards").count()) === 0, "une préparation dans l'ordre est signalée");
+      // La ligne va du milieu d'Alpha à celui de Charlie.
+      const geo = await page.evaluate(() => {
+        const mid = (el) => { const r = el.getBoundingClientRect(); return r.left + r.width / 2; };
+        const card = (t) => [...document.querySelectorAll(".frise-card")].find((c) => c.textContent.includes(t));
+        const line = document.querySelector(".frise-setup-line").getBoundingClientRect();
+        return { a: mid(card("Alpha")), c: mid(card("Charlie")), l: line.left, r: line.right };
+      });
+      assert(Math.abs(geo.l - geo.a) < 2 && Math.abs(geo.r - geo.c) < 2, `la ligne ne relie pas les deux scènes : ${JSON.stringify(geo)}`);
+      // Au clavier, Charlie passe avant Alpha : la ligne passe à l'alerte, avec son libellé, et c'est dit.
+      await page.getByRole("button", { name: /^Scène 3 : Charlie/ }).focus();
+      await page.keyboard.press("Alt+ArrowLeft");
+      await h.wait(100);
+      await page.keyboard.press("Alt+ArrowLeft");
+      await until(async () => (await page.locator(".frise-lane.is-setup.is-backwards").count()) === 1, "la préparation à l'envers n'est pas signalée");
+      assert(await lane.getByText("Paie avant de préparer").isVisible(), "la préparation à l'envers n'a pas son libellé");
+      await until(async () => /passe maintenant après/.test(await page.locator(".frise-board > .sr-only").innerText()), "le déplacement qui casse la préparation n'est pas annoncé");
+      // Toucher la ligne : la paire est mise en évidence, Bravo s'estompe ; Échap la retire.
+      await lane.locator(".frise-setup-name").click();
+      await until(() => page.locator(".frise-focus").isVisible(), "la mise en évidence n'a pas de bandeau");
+      assert((await page.locator(".frise-card.is-faded").allTextContents()).join().includes("Bravo"), "le reste n'est pas estompé");
+      assert((await page.locator(".frise-card.is-faded").count()) === 1, "une scène de la paire est estompée");
+      await page.keyboard.press("Escape");
+      await until(async () => (await page.locator(".frise-focus").count()) === 0, "Échap ne retire pas la mise en évidence");
+      // Le groupe se replie, et c'est gardé sur l'appareil.
+      await page.getByRole("button", { name: /^Préparations/ }).click();
+      await until(async () => (await lane.count()) === 0, "le groupe des préparations ne se replie pas");
+      assert(/r:setups/.test(await page.evaluate(() => localStorage.getItem("mondowrite.board") ?? "")), "le repli n'est pas gardé");
+    },
+  },
+  {
     name: "point de vue (1.13.0) : narrateur créé depuis le Manuscrit, annulé, rétabli, vu dans la Bible et sur le canevas",
     async run(h) {
       const { page } = h;

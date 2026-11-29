@@ -47,6 +47,8 @@ const PAIRS: [string, string][] = [
   ["page-ink", "accent-soft"],
   ["ink", "accent-soft"],
   ["danger", "surface"],
+  // Préparation à l'envers sur la frise (#176) : « Paie avant de préparer » sur le fond des pistes.
+  ["danger", "ground"],
   // Mode Atelier : le repère « Atelier » et le soulignement des passages de l'IA (sur la page du manuscrit aussi).
   ["ia-mark", "surface"],
   ["ia-mark", "page"],

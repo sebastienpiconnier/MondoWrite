@@ -4065,6 +4065,16 @@ export const ca = {
       noCard: "Aquesta escena encara no té targeta: escriu-la al guió per enllaçar-la i descriure-la.",
       synopsis: "Sinopsi",
     },
+    setups: {
+      group: "Preparacions",
+      rowAria: "Preparació {letter}: «{setup}» prepara «{payoff}»",
+      backwards: "Paga abans de preparar",
+      show: "Destaca aquesta preparació",
+      prepares: "«{setup}» prepara {letter}",
+      pays: "«{payoff}» paga {letter}",
+      brokenOne: "Una preparació arriba ara després del que prepara.",
+      brokenMany: "{n} preparacions arriben ara després del que preparen.",
+    },
     lanes: {
       scenes: "Escenes",
       story: "Corba del relat",

@@ -3729,6 +3729,16 @@ export const fr = {
       noCard: "Cette scène n’a pas encore de carte : écris-la dans le scénario pour la relier et la décrire.",
       synopsis: "Synopsis",
     },
+    setups: {
+      group: "Préparations",
+      rowAria: "Préparation {letter} : « {setup} » prépare « {payoff} »",
+      backwards: "Paie avant de préparer",
+      show: "Mettre cette préparation en évidence",
+      prepares: "« {setup} » prépare {letter}",
+      pays: "« {payoff} » paie {letter}",
+      brokenOne: "Une préparation passe maintenant après ce qu’elle prépare.",
+      brokenMany: "{n} préparations passent maintenant après ce qu’elles préparent.",
+    },
     lanes: {
       scenes: "Scènes",
       story: "Courbe du récit",

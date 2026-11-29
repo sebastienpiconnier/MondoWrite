@@ -171,3 +171,36 @@
 .frise-lane-group-title.is-ribbon { display: block; width: fit-content; z-index: 6; }
 .frise-lane-group-title.is-ribbon button { min-height: 28px; padding: 4px 10px 2px; }
 @media (pointer: coarse) { .frise-lane-group-title.is-ribbon button { min-height: 44px; } }
+
+/* ---------- Préparations (#176) : une ligne par paire, de la scène qui prépare (rond) à celle qui paie (lettre).
+   À l'envers dans le récit : trait en tirets à la couleur d'alerte ET libellé « Paie avant de préparer ». ---------- */
+.frise-lane.is-setup .frise-lane-track { min-height: 30px; cursor: pointer; }
+.frise-setup-name { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 30px; padding: 2px 0; border: 0; background: none; color: var(--ink-2); font: inherit; text-align: left; cursor: pointer; }
+.frise-setup-name:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (any-hover: hover) { .frise-setup-name:hover .frise-setup-label { color: var(--ink); text-decoration: underline; } }
+.frise-setup-letter { flex: none; min-width: 20px; padding: 1px 4px; border: 1px dashed var(--setup); border-radius: 4px; color: var(--ink); font-weight: 700; text-align: center; }
+.frise-setup-text { display: flex; flex-direction: column; min-width: 0; }
+.frise-setup-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.frise-setup-warn { color: var(--danger); font-size: 0.6875rem; font-weight: 600; line-height: 1.2; }
+.frise-setup-line { position: absolute; top: 14px; height: 0; border-top: 2px solid var(--setup); pointer-events: none; }
+.frise-setup-dot { position: absolute; top: 9px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: var(--setup); }
+.frise-setup-end { position: absolute; top: 5px; min-width: 20px; height: 20px; margin-left: -10px; padding: 0 3px; box-sizing: border-box; border: 2px solid var(--setup); border-radius: 4px; background: var(--ground); color: var(--ink); font: 700 0.6875rem/16px var(--font-ui); text-align: center; }
+.frise-lane.is-backwards .frise-setup-line { border-top-style: dashed; border-top-color: var(--danger); }
+.frise-lane.is-backwards .frise-setup-dot { background: var(--danger); }
+.frise-lane.is-backwards .frise-setup-end, .frise-lane.is-backwards .frise-setup-letter { border-color: var(--danger); }
+.frise-lane.is-setup.is-focused .frise-lane-head { box-shadow: inset 3px 0 0 var(--accent); }
+.frise-lane.is-setup.is-focused .frise-setup-line { border-top-width: 3px; }
+.frise-lane.is-setup.is-preview .frise-setup-line, .frise-lane.is-setup.is-preview .frise-setup-dot, .frise-lane.is-setup.is-preview .frise-setup-end { transition: left 0.12s ease, width 0.12s ease; }
+/* Une paire mise en évidence : le reste s'estompe (comme sur le canevas), le texte restant lisible. */
+.frise-lane.is-setup.is-faded, .frise-card.is-faded { opacity: 0.5; }
+.frise-focus { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 0.8125rem; color: var(--ink); }
+.frise-board.is-ribbon .frise-lane.is-setup .frise-lane-track { min-height: 24px; }
+.frise-board.is-ribbon .frise-setup-line { top: 11px; }
+.frise-board.is-ribbon .frise-setup-dot { top: 6px; }
+.frise-board.is-ribbon .frise-setup-end { top: 2px; }
+@media (pointer: coarse) {
+  .frise-lane.is-setup .frise-lane-track, .frise-setup-name { min-height: 44px; }
+  .frise-setup-line { top: 21px; }
+  .frise-setup-dot { top: 16px; }
+  .frise-setup-end { top: 12px; }
+}

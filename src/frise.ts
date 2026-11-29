@@ -10,6 +10,7 @@ import { seriesMark } from "./screenplay/series";
 import type { ScreenplayElement } from "./screenplay/model";
 import { fortuneCurve, type CurvePoint } from "./ribbon";
 import { ISSUES_FOR, issuesFor } from "./character";
+import { payoffOf, setupOf } from "./setups";
 
 /** Une scène de la frise. `id` : sa carte, ou `@<index>` pour une scène de scénario sans carte. */
 export interface FriseScene {
@@ -418,4 +419,78 @@ export function ribbonLevels(scenes: readonly FriseScene[], room: number): { lev
     return { px: z.px, min: z.min, gap: 4 };
   }).filter((l) => layoutScenes(scenes, l.px, l).width > fitWidth * 1.15);
   return { levels: [...narrow, { px: fitPx, ...fitLine }, ...wide], fit: narrow.length };
+}
+
+// ---------- Préparations sur la frise (#176) ----------
+
+/** Une préparation dessinée sur la frise : un trait de la scène qui prépare à celle qui paie. */
+export interface SetupLine {
+  linkId: string;
+  /** Lettre de la paire, la même que sur le canevas (`projectSetupLetters`). */
+  letter: string;
+  /** Nom du lien, s'il en a un (vide sinon). */
+  label: string;
+  setup: string;
+  payoff: string;
+  /** Milieu de la carte qui prépare et de celle qui paie, en pixels sur la ligne. */
+  from: number;
+  to: number;
+  /** La scène qui paie arrive avant celle qui prépare, dans l'ordre de la ligne. */
+  backwards: boolean;
+}
+
+type LineEdge = { id: string; source: string; target: string; label?: unknown; data?: Record<string, unknown> };
+
+/**
+ * Une ligne par préparation dont les deux scènes sont sur la frise, rangées par lettre. Le sens se lit dans `scenes`
+ * (l'ordre de la ligne, éventuellement celui d'un déplacement en cours) : on voit avant de lâcher qu'il casse une
+ * préparation. Une paire dont un bout manque (scène d'un autre épisode, hors du récit) n'est pas dessinée (pur).
+ */
+export function setupLines(edges: readonly LineEdge[], letters: ReadonlyMap<string, string>, scenes: readonly FriseScene[], slots: ReadonlyMap<string, Slot>): SetupLine[] {
+  const rank = new Map(scenes.map((s, i) => [s.id, i]));
+  const mid = (id: string) => {
+    const slot = slots.get(id);
+    return slot ? slot.x + slot.w / 2 : null;
+  };
+  const out: SetupLine[] = [];
+  for (const e of edges) {
+    const setup = setupOf(e);
+    const payoff = payoffOf(e);
+    const letter = letters.get(e.id);
+    if (!setup || !payoff || !letter) continue;
+    const a = rank.get(setup);
+    const b = rank.get(payoff);
+    const from = mid(setup);
+    const to = mid(payoff);
+    if (a === undefined || b === undefined || from === null || to === null) continue;
+    out.push({ linkId: e.id, letter, label: typeof e.label === "string" ? e.label.trim() : "", setup, payoff, from, to, backwards: b < a });
+  }
+  return out.sort((x, y) => x.letter.length - y.letter.length || (x.letter < y.letter ? -1 : x.letter > y.letter ? 1 : 0));
+}
+
+/** Où une scène tombe pendant un glisser : avant une autre scène, ou à la fin d'une partie (rang dans `rows`). */
+export type DropAt = { before: string } | { rowEnd: number };
+
+/**
+ * La ligne telle qu'elle serait une fois la scène lâchée : la scène retirée de sa place, remise avant la cible ou
+ * après le dernier élément de la partie visée (pur). La même liste si rien ne bouge.
+ */
+export function previewMove(rows: readonly FriseRow[], id: string, at: DropAt): FriseScene[] {
+  const flat = rows.flatMap((r) => r.scenes);
+  const moving = flat.find((s) => s.id === id);
+  if (!moving) return flat;
+  if ("before" in at && at.before === id) return flat;
+  const rest = flat.filter((s) => s.id !== id);
+  let i: number;
+  if ("before" in at) {
+    i = rest.findIndex((s) => s.id === at.before);
+    if (i < 0) return flat;
+  } else {
+    const row = rows[at.rowEnd];
+    if (!row) return flat;
+    // Après le dernier élément de la partie, ou là où elle commencerait si elle n'a que cette scène.
+    const before = rows.slice(0, at.rowEnd + 1).reduce((n, r) => n + r.scenes.filter((s) => s.id !== id).length, 0);
+    i = before;
+  }
+  return [...rest.slice(0, i), moving, ...rest.slice(i)];
 }

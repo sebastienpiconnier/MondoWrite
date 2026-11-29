@@ -7,6 +7,8 @@
 // Rien n'est enregistré : déplacer une carte déplace la scène dans le récit (Plan ou Fountain), toucher une case
 // d'une piste tire ou retire le fil du canevas. Trois chemins : glisser à la souris, Alt + ← → au clavier,
 // « Plus tôt » / « Plus tard » dans le volet au doigt.
+// Préparations (#176) : une ligne par paire, de la scène qui prépare à celle qui paie (même lettre que sur le
+// canevas) ; pendant un glisser, les traits suivent la place visée. Affichage seul, rien n'est écrit.
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { currentScript, planScenes, SCENE_AT, useCosmos } from "../store";
@@ -49,6 +51,9 @@ import {
   screenplayRows,
   stepScene,
   timecode,
+  previewMove,
+  setupLines,
+  type DropAt,
   type FriseRow,
   type FriseScene,
   type LineFit,
@@ -56,6 +61,8 @@ import {
 } from "../frise";
 import { BOARD_MIN, useBoard } from "../boardState";
 import { characterColors, plotColors } from "../plotColors";
+import { projectSetupLetters } from "../projectJunctions";
+import { setupCircle } from "../setups";
 import { useBeatText } from "./useBeatText";
 import { usePlotColor } from "./usePlotColor";
 import { StatusDot, SceneStatusPicker } from "./SceneStatusPicker";
@@ -218,6 +225,10 @@ export function FriseBoard({ mode, currentId = null, progress = 0, onGo, beforeM
   const toggleLink = useCosmos((s) => s.toggleLink);
   const revealCard = useCosmos((s) => s.revealCard);
   const readThread = useCosmos((s) => s.readThread);
+  const setupFocus = useCosmos((s) => s.setupFocus);
+  const focusSetups = useCosmos((s) => s.focusSetups);
+  const setupLetters = useCosmos((s) => projectSetupLetters(s).byLink);
+  const interactive = useInteractive();
   const plotColor = usePlotColor();
   const clock = useClock();
   const scope = mode === "ribbon" ? "current" : "whole";
@@ -237,7 +248,7 @@ export function FriseBoard({ mode, currentId = null, progress = 0, onGo, beforeM
   const [peek, setPeek] = useState<string | null>(null);
   const peekTimer = useRef<number>(0);
   const [selected, setSelected] = useState<string | null>(null);
-  const [dragging, setDragging] = useState(false);
+  const [dragging, setDragging] = useState<string | null>(null);
   const [over, setOver] = useState<string | null>(null);
   const [announce, setAnnounce] = useState("");
   const dragRef = useRef<string | null>(null);
@@ -290,6 +301,29 @@ export function FriseBoard({ mode, currentId = null, progress = 0, onGo, beforeM
     return [...rows.filter((r) => r.card.fiche?.principal === "oui"), ...rows.filter((r) => r.card.fiche?.principal !== "oui")];
   }, [groups]);
 
+  // Préparations : pendant un glisser, la ligne telle qu'elle serait une fois la scène lâchée.
+  const dropAt = useMemo((): DropAt | null => {
+    if (!dragging || !over) return null;
+    if (over.startsWith(PART)) return { rowEnd: Number(over.slice(PART.length)) };
+    if (over.startsWith("row:")) {
+      const b = bounds[Number(over.slice(4))];
+      const i = b ? lineRows.findIndex((r) => r.key === b.key && r.kind === b.kind) : -1;
+      return i >= 0 ? { rowEnd: i } : null;
+    }
+    return { before: over };
+  }, [dragging, over, bounds, lineRows]);
+  const preview = useMemo(() => {
+    if (!dragging || !dropAt) return null;
+    const scenes = previewMove(lineRows, dragging, dropAt);
+    return { scenes, slots: layoutScenes(scenes, px, line).slots };
+  }, [dragging, dropAt, lineRows, px, line.min, line.gap]); // eslint-disable-line react-hooks/exhaustive-deps
+  const setups = useMemo(
+    () => (interactive || setupLetters.size === 0 ? [] : setupLines(edges, setupLetters, preview?.scenes ?? placed, preview?.slots ?? slots)),
+    [interactive, edges, setupLetters, preview, placed, slots],
+  );
+  const lit = useMemo(() => (setupFocus ? setupCircle(edges, setupFocus) : null), [setupFocus, edges]);
+  const focusedOn = !!setupFocus && setups.some((l) => l.setup === setupFocus || l.payoff === setupFocus);
+
   // Largeur disponible pour la ligne (zoom « toute la largeur »).
   useEffect(() => {
     const box = scrollRef.current;
@@ -321,7 +355,10 @@ export function FriseBoard({ mode, currentId = null, progress = 0, onGo, beforeM
       const ids = [...(rootRef.current?.querySelectorAll<HTMLElement>("[data-scene-id]") ?? [])].map((el) => el.dataset.sceneId);
       const title = useCosmos.getState().nodes.find((n) => n.id === id)?.data.title.trim() || p.untitled;
       const n = ids.indexOf(id) + 1;
-      if (n > 0) setAnnounce(fmt(f.moved, { title, n, total: ids.length }));
+      // Une préparation que le déplacement met à l'envers se dit aussi (le trait change de couleur et de libellé).
+      const broken = rootRef.current?.querySelectorAll(`.frise-lane.is-setup.is-backwards[data-scenes~="${CSS.escape(id)}"]`).length ?? 0;
+      const moved = fmt(f.moved, { title, n, total: ids.length });
+      if (n > 0) setAnnounce(broken > 0 ? `${moved} ${broken === 1 ? f.setups.brokenOne : fmt(f.setups.brokenMany, { n: broken })}` : moved);
     }, 0);
   });
   // Ruban d'un épisode : une scène sans carte n'a pas de rang sûr dans tout le texte, elle ne bouge pas d'ici.
@@ -377,7 +414,7 @@ export function FriseBoard({ mode, currentId = null, progress = 0, onGo, beforeM
 
   const endDrag = () => {
     dragRef.current = null;
-    setDragging(false);
+    setDragging(null);
     setOver(null);
   };
   const dropHandlers = (key: string, run: (id: string) => void) => ({
@@ -432,7 +469,7 @@ export function FriseBoard({ mode, currentId = null, progress = 0, onGo, beforeM
         key={s.id}
         type="button"
         data-scene-id={s.id}
-        className={`frise-card${active === s.id ? " is-selected" : ""}${over === s.id ? " is-over" : ""}${slot.w < 72 ? " is-narrow" : ""}${slot.w < 26 ? " is-tiny" : ""}${look.className}`}
+        className={`frise-card${active === s.id ? " is-selected" : ""}${lit && card && !lit.has(s.id) ? " is-faded" : ""}${over === s.id ? " is-over" : ""}${slot.w < 72 ? " is-narrow" : ""}${slot.w < 26 ? " is-tiny" : ""}${look.className}`}
         style={{ left: slot.x, width: slot.w, ...look.style }}
         aria-current={mode === "ribbon" && active === s.id ? "true" : undefined}
         aria-pressed={mode === "plan" ? active === s.id : undefined}
@@ -443,7 +480,7 @@ export function FriseBoard({ mode, currentId = null, progress = 0, onGo, beforeM
           dragRef.current = s.id;
           e.dataTransfer.effectAllowed = "move";
           e.dataTransfer.setData("text/plain", title);
-          setDragging(true);
+          setDragging(s.id);
         }}
         onDragEnd={endDrag}
         {...dropHandlers(s.id, (id) => moves.before(id, s.id))}
@@ -538,8 +575,72 @@ export function FriseBoard({ mode, currentId = null, progress = 0, onGo, beforeM
     );
   };
 
+  // Préparations : un groupe repliable (même clé dans les deux places), une ligne par paire. Toucher la ligne ou
+  // son nom met la paire en évidence, comme la pastille d'une carte du canevas.
+  const setupsClosed = folded.includes("r:setups");
+  const sceneName = (id: string) => byId.get(id)?.title.trim() || p.untitled;
+  const setupLane = (l: (typeof setups)[number]) => {
+    const on = !!setupFocus && (l.setup === setupFocus || l.payoff === setupFocus);
+    const names = { letter: l.letter, setup: sceneName(l.setup), payoff: sceneName(l.payoff) };
+    const aria = [fmt(f.setups.rowAria, names), l.label, l.backwards ? f.setups.backwards : ""].filter(Boolean).join(". ");
+    const toggle = () => focusSetups(on ? null : l.setup);
+    const left = Math.min(l.from, l.to);
+    return (
+      <div
+        key={l.linkId}
+        className={`frise-lane is-setup${l.backwards ? " is-backwards" : ""}${on ? " is-focused" : ""}${lit && !on ? " is-faded" : ""}${preview ? " is-preview" : ""}`}
+        data-scenes={`${l.setup} ${l.payoff}`}
+      >
+        <div className="frise-lane-head">
+          <button type="button" className="frise-setup-name" aria-pressed={on} aria-label={aria} title={on ? t.toile.followClear : f.setups.show} onClick={toggle}>
+            <span className="frise-setup-letter" aria-hidden="true">
+              {l.letter}
+            </span>
+            <span className="frise-setup-text" aria-hidden="true">
+              <span className="frise-setup-label">{l.label || `${names.setup} → ${names.payoff}`}</span>
+              {l.backwards && <span className="frise-setup-warn">{f.setups.backwards}</span>}
+            </span>
+          </button>
+        </div>
+        {/* La ligne elle-même se touche aussi (le bouton du nom est le chemin du clavier). */}
+        <div className="frise-lane-track" style={trackStyle} onClick={toggle} aria-hidden="true">
+          {decor}
+          <span className="frise-setup-line" style={{ left, width: Math.abs(l.to - l.from) }} />
+          <span className="frise-setup-dot" style={{ left: l.from }} title={fmt(f.setups.prepares, names)} />
+          <span className="frise-setup-end" style={{ left: l.to }} title={fmt(f.setups.pays, names)}>
+            {l.letter}
+          </span>
+        </div>
+      </div>
+    );
+  };
+  const setupGroup =
+    setups.length === 0 ? null : ribbon ? (
+      <>
+        {groupHead("r:setups", f.setups.group, setups.length)}
+        {!setupsClosed && setups.map(setupLane)}
+      </>
+    ) : (
+      <section className="frise-lane-group" aria-label={f.setups.group}>
+        <h3 className="frise-lane-group-title">
+          <button type="button" aria-expanded={!setupsClosed} onClick={() => toggleFold("r:setups")}>
+            <span className={`disclosure${setupsClosed ? "" : " is-open"}`} aria-hidden="true" />
+            {f.setups.group}
+            <span className="frise-group-count">{setups.length}</span>
+          </button>
+        </h3>
+        {!setupsClosed && setups.map(setupLane)}
+      </section>
+    );
+
   return (
-    <div className={`frise-board is-${mode}${fitting ? " is-fit" : ""}`} ref={rootRef}>
+    <div
+      className={`frise-board is-${mode}${fitting ? " is-fit" : ""}`}
+      ref={rootRef}
+      onKeyDown={(e) => {
+        if (e.key === "Escape" && setupFocus && !e.defaultPrevented) focusSetups(null);
+      }}
+    >
       <div className="frise-tools">
         {ribbon && <span className="frise-tools-title">{f.ribbonTitle}</span>}
         <div className="frise-zoom" role="group" aria-label={f.zoomAria}>
@@ -553,6 +654,14 @@ export function FriseBoard({ mode, currentId = null, progress = 0, onGo, beforeM
         {all.length > 0 && (
           <span className={`frise-total${peek ? " is-peek" : ""}`} aria-live={ribbon ? "polite" : undefined}>
             {peek ?? totalLabel}
+          </span>
+        )}
+        {focusedOn && setupFocus && (
+          <span className="frise-focus" role="status">
+            <span>{fmt(t.toile.setupFocus, { title: sceneName(setupFocus) })}</span>
+            <button type="button" className="ghost-button" onClick={() => focusSetups(null)}>
+              {t.toile.followClear}
+            </button>
           </span>
         )}
         {ribbon && (
@@ -729,6 +838,7 @@ export function FriseBoard({ mode, currentId = null, progress = 0, onGo, beforeM
                     </section>
                   );
                 })}
+              {setupGroup}
             </div>
           </div>
           {mode === "plan" && active && (

@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { parse } from "../screenplay/parse";
 import { EMPTY_PLAN, type Plan } from "../plan";
 import { characterColors } from "../plotColors";
-import { MIN_CARD, CARD_GAP, FRISE_ZOOMS, ribbonLevels, BASE_PX, playheadAt, zoomLine, characterIssues, fitPxPerPage, spacedOut, spreadCurves, layoutScenes, laneCurve, moveSceneBefore, moveSceneToRowEnd, novelRows, pageToX, rulerMarks, sceneAtX, timecode, rowStarts, rulerTicks, screenplayRows, stepScene } from "../frise";
+import { MIN_CARD, CARD_GAP, FRISE_ZOOMS, ribbonLevels, BASE_PX, playheadAt, zoomLine, characterIssues, fitPxPerPage, spacedOut, spreadCurves, layoutScenes, laneCurve, moveSceneBefore, moveSceneToRowEnd, novelRows, pageToX, rulerMarks, sceneAtX, timecode, rowStarts, rulerTicks, screenplayRows, stepScene, setupLines, previewMove } from "../frise";
 
 const script = parse(
   [
@@ -235,5 +235,49 @@ describe("frise : crans du ruban agrandi", () => {
     expect(widths[fit]).toBeLessThanOrEqual(room);
     expect(widths[fit]).toBeGreaterThan(room * 0.95);
     expect(fit).toBeGreaterThan(0);
+  });
+});
+
+describe("préparations sur la frise (#176)", () => {
+  const scenes = ["a", "b", "c", "d"].map((id) => ({ id, title: id.toUpperCase(), size: 1 }));
+  const { slots } = layoutScenes(scenes, 100, { min: 100, gap: 0 });
+  const edges = [
+    { id: "w1", source: "a", target: "c", label: " le fusil ", data: { setup: "a" } },
+    { id: "w2", source: "b", target: "d", data: { setup: "d" } },
+    { id: "w3", source: "a", target: "b" },
+    { id: "w4", source: "a", target: "zz", data: { setup: "a" } },
+  ];
+  const letters = new Map([
+    ["w2", "B"],
+    ["w1", "A"],
+    ["w4", "C"],
+  ]);
+
+  it("une ligne par paire dont les deux scènes sont sur la frise, rangées par lettre", () => {
+    const lines = setupLines(edges, letters, scenes, slots);
+    expect(lines.map((l) => l.letter)).toEqual(["A", "B"]);
+    expect(lines[0]).toMatchObject({ linkId: "w1", label: "le fusil", setup: "a", payoff: "c", from: 50, to: 250, backwards: false });
+    // « d » prépare « b », qui vient avant : la paire est à l'envers.
+    expect(lines[1]).toMatchObject({ setup: "d", payoff: "b", from: 350, to: 150, backwards: true, label: "" });
+  });
+
+  it("suit l'ordre donné : un déplacement en cours remet la paire dans le bon sens", () => {
+    const rows = [{ key: null, kind: "none" as const, scenes }];
+    const moved = previewMove(rows, "d", { before: "a" });
+    expect(moved.map((s) => s.id)).toEqual(["d", "a", "b", "c"]);
+    const lines = setupLines(edges, letters, moved, layoutScenes(moved, 100, { min: 100, gap: 0 }).slots);
+    expect(lines.find((l) => l.letter === "B")?.backwards).toBe(false);
+  });
+
+  it("aperçu d'un dépôt : avant une scène, à la fin d'une partie, ou rien qui bouge", () => {
+    const rows = [
+      { key: "x", kind: "beat" as const, scenes: scenes.slice(0, 2) },
+      { key: "y", kind: "beat" as const, scenes: scenes.slice(2) },
+    ];
+    expect(previewMove(rows, "a", { rowEnd: 1 }).map((s) => s.id)).toEqual(["b", "c", "d", "a"]);
+    expect(previewMove(rows, "d", { rowEnd: 0 }).map((s) => s.id)).toEqual(["a", "b", "d", "c"]);
+    expect(previewMove(rows, "b", { rowEnd: 0 }).map((s) => s.id)).toEqual(["a", "b", "c", "d"]);
+    expect(previewMove(rows, "c", { before: "c" }).map((s) => s.id)).toEqual(["a", "b", "c", "d"]);
+    expect(previewMove(rows, "zz", { before: "a" }).map((s) => s.id)).toEqual(["a", "b", "c", "d"]);
   });
 });

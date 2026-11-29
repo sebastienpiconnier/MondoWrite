@@ -3663,6 +3663,16 @@ export const en: Messages = {
       noCard: "This scene has no card yet: write it in the screenplay to link and describe it.",
       synopsis: "Synopsis",
     },
+    setups: {
+      group: "Setups",
+      rowAria: "Setup {letter}: “{setup}” sets up “{payoff}”",
+      backwards: "Pays off before the setup",
+      show: "Highlight this setup",
+      prepares: "“{setup}” sets up {letter}",
+      pays: "“{payoff}” pays off {letter}",
+      brokenOne: "A setup now comes after the scene it sets up.",
+      brokenMany: "{n} setups now come after the scenes they set up.",
+    },
     lanes: {
       scenes: "Scenes",
       story: "Story curve",
