@@ -275,7 +275,56 @@ html[data-app="desktop"] :is(button, select, summary, [role="button"], [role="me
 .home { display: flex; flex-direction: column; height: 100%; }
 /* La barre du haut est une grille à trois colonnes : à l'accueil, les réglages vont dans la dernière, à droite. */
 .home-actions { grid-column: 3; justify-self: end; }
-.home-main { flex: 1; min-height: 0; overflow: auto; display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; justify-content: center; gap: 24px; padding: 32px max(24px, env(safe-area-inset-right)) max(32px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left)); }
+/* Corps de l'accueil (novembre 2026) : barre latérale à gauche, page qui défile à droite. Sur téléphone, la barre
+   latérale passe au-dessus, ses entrées en pastilles qui vont à la ligne (pas de largeur fixe : les libellés s'allongent). */
+.home-body { flex: 1; min-height: 0; display: flex; }
+.home-sidebar { flex: 0 0 240px; min-width: 0; box-sizing: border-box; overflow-y: auto; display: flex; flex-direction: column; gap: 18px; padding: 20px 12px max(16px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); background: var(--ground); border-right: 1px solid var(--line); }
+.home-nav-group { display: flex; flex-direction: column; gap: 4px; }
+.home-nav-title { margin: 0 10px 2px; font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.home-nav-note { margin: 0 10px 4px; font-size: 0.8125rem; line-height: 1.4; color: var(--ink-2); overflow-wrap: anywhere; }
+.home-nav { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.home-nav-item { width: 100%; min-height: 36px; display: flex; align-items: center; gap: 8px; padding: 6px 10px; border: 0; border-radius: 8px; background: transparent; color: var(--ink); font: inherit; font-size: 0.875rem; text-align: left; cursor: pointer; }
+@media (any-hover: hover) { .home-nav-item:hover { background: var(--hover); } }
+.home-nav-item[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
+.home-nav-item:focus-visible, .home-view:focus-visible, .home-new:focus-visible, .home-profile:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+@media (pointer: coarse) { .home-nav-item, .home-view, .home-tile-more.icon-button { min-height: 44px; min-width: 44px; } }
+.home-nav-count { margin-left: auto; font-size: 0.8125rem; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.home-nav-item[aria-pressed="true"] .home-nav-count { color: var(--accent-ink); }
+.home-profile { margin-top: auto; display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 10px; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+@media (any-hover: hover) { .home-profile:hover { background: var(--hover); border-radius: 8px; } }
+.home-profile-mark { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; background: var(--strong-bg); color: var(--strong-fg); font-weight: 600; font-size: 0.875rem; }
+.home-profile-text { min-width: 0; display: flex; flex-direction: column; line-height: 1.3; }
+.home-profile-name { font-weight: 600; font-size: 0.875rem; overflow-wrap: anywhere; }
+.home-profile-hint { font-size: 0.75rem; color: var(--ink-2); }
+.home-main { flex: 1; min-width: 0; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 24px; padding: 28px max(32px, env(safe-area-inset-right)) max(40px, env(safe-area-inset-bottom)) 32px; }
+.home-main > * { width: 100%; max-width: 1120px; box-sizing: border-box; }
+.home-section { display: flex; flex-direction: column; gap: 14px; }
+.home-section h2 { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 1.25rem; }
+/* Barre de la liste : titre, compte, puis recherche, tri, présentation et « Nouveau projet », qui passent à la ligne. */
+.home-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.home-toolbar-end { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+.home-toolbar .home-tool-search { flex: 0 1 15rem; }
+.home-views { display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: var(--ground); border: 1px solid var(--line); }
+.home-view { width: 38px; height: 36px; display: grid; place-items: center; border: 0; border-radius: 999px; background: transparent; color: var(--ink-2); cursor: pointer; }
+.home-view[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-card); }
+.home-new { min-height: 44px; padding: 0 18px; border: 0; border-radius: 999px; background: var(--accent); color: var(--surface); font: inherit; font-size: 0.9375rem; font-weight: 600; cursor: pointer; }
+@media (any-hover: hover) { .home-new:hover { background: var(--accent-ink); } }
+/* Projets en couvertures : une couverture dessinée par projet (teinte `--pov-N` tirée de l'identifiant, coverTone). */
+.home-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 22px 18px; }
+.home-tile { position: relative; min-width: 0; display: flex; flex-direction: column; }
+.home-grid .home-project { flex: none; min-height: 0; padding: 0; gap: 2px; border: 0; background: transparent; justify-content: flex-start; }
+@media (any-hover: hover) { .home-grid .home-project:hover { background: transparent; } .home-grid .home-project:hover .home-cover { transform: translateY(-2px); box-shadow: var(--shadow-pop); } }
+.home-grid .home-project:focus-visible { outline: none; }
+.home-grid .home-project:focus-visible .home-cover { outline: 2px solid var(--accent); outline-offset: 3px; }
+.home-grid .home-project-title { margin-top: 8px; font-size: 0.875rem; }
+.home-grid .home-project-meta { font-size: 0.75rem; }
+.home-cover { aspect-ratio: 5 / 7; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; padding: 14px 12px 14px 16px; border-radius: 4px 10px 10px 4px; background: var(--cover); color: var(--plot-fg); box-shadow: inset 5px 0 0 color-mix(in srgb, var(--cover) 70%, var(--ink)), var(--shadow-card); transition: transform 0.15s, box-shadow 0.15s; overflow: hidden; }
+.home-cover-kind { font-size: 0.625rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; }
+.home-cover-title { font-family: var(--font-brand); font-weight: 700; font-size: 1.0625rem; line-height: 1.15; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
+.home-cover.is-scenario .home-cover-title { font-family: var(--font-script); font-weight: 400; font-size: 0.9375rem; text-transform: uppercase; }
+.home-cover.is-small { flex: none; width: 46px; aspect-ratio: 5 / 7; padding: 6px 5px 6px 8px; justify-content: flex-end; box-shadow: inset 3px 0 0 color-mix(in srgb, var(--cover) 70%, var(--ink)); }
+.home-tile-more.icon-button { position: absolute; top: 6px; right: 6px; width: 36px; height: 36px; border-color: transparent; background: color-mix(in srgb, var(--surface) 85%, transparent); }
+.home-grid .home-confirm { position: relative; z-index: 1; margin-top: 8px; background: var(--surface); }
 /* Une erreur a le trait rouge ; une information (iCloud, projets à remettre) le trait d'accent (1.11.2). */
 .home-alert { flex-basis: 100%; max-width: 944px; margin: 0; padding: 12px 16px; background: var(--surface); border-left: 4px solid var(--danger); border-radius: 0 10px 10px 0; font-size: 0.875rem; line-height: 1.5; }
 .home-alert.is-info { border-left-color: var(--accent); }
@@ -291,7 +340,8 @@ html[data-app="desktop"] :is(button, select, summary, [role="button"], [role="me
 .home-project-title { font-weight: 600; font-size: 1.0625rem; color: var(--ink); overflow-wrap: anywhere; }
 .home-project-meta { font-size: 0.8125rem; color: var(--ink-2); overflow-wrap: anywhere; }
 /* « Reprendre là où j'en étais » (#27) : au-dessus de la liste, le trait d'accent d'une information. */
-.home-resume { width: 100%; min-height: 64px; display: flex; flex-direction: column; justify-content: center; gap: 3px; margin: 0 0 12px; padding: 10px 16px; border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 12px; background: var(--accent-soft); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.home-resume { width: 100%; min-height: 64px; display: flex; align-items: center; gap: 16px; margin: 0; padding: 12px 16px; border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 12px; background: var(--accent-soft); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.home-resume-text { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 @media (any-hover: hover) { .home-resume:hover { border-color: var(--line-2); border-left-color: var(--accent-ink); } }
 .home-resume:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .home-resume-title { font-weight: 600; font-size: 1rem; color: var(--accent-ink); }
@@ -322,7 +372,7 @@ html[data-app="desktop"] :is(button, select, summary, [role="button"], [role="me
 .home-buttons .ghost-button { min-height: 44px; }
 /* Profil de l'auteur : une grille de champs (deux par ligne quand la place le permet), puis un résumé. */
 /* Phrase d'accueil (greeting.ts) : grande, en tête, sur toute la largeur des deux colonnes. */
-.home-greeting { flex: 0 0 100%; max-width: none; box-sizing: border-box; padding-inline: max(0px, calc((100% - 944px) / 2)); margin: 8px 0 0; text-align: center; font: 400 clamp(1.25rem, 1.9vw, 1.625rem)/1.3 var(--font-text); color: var(--ink-2); text-wrap: balance; overflow-wrap: break-word; }
+.home-greeting { margin: 4px 0 0; font: 700 clamp(1.375rem, 2.2vw, 1.75rem)/1.25 var(--font-display); letter-spacing: -0.01em; color: var(--ink); text-wrap: balance; overflow-wrap: break-word; }
 .home-profile-nudge { margin: 4px 0 0; }
 .app-dialog.is-profile { width: min(720px, calc(100vw - 32px)); }
 .profile-dialog { display: flex; flex-direction: column; gap: 12px; }
@@ -344,6 +394,8 @@ html[data-app="desktop"] :is(button, select, summary, [role="button"], [role="me
 :is(.ms-stats, .pitch-intention, .home-hidden, .tpl-library, .comments-resolved, .scriv-left, .backups-project, .ms-chutier-fold, .settings-disclosure) > summary { list-style: none; }
 :is(.ms-stats, .pitch-intention, .home-hidden, .tpl-library, .comments-resolved, .scriv-left, .backups-project, .ms-chutier-fold, .settings-disclosure) > summary::-webkit-details-marker { display: none; }
 .home-hidden { width: 100%; }
+.home-examples-wrap > .home-panel { max-width: none; padding: 0; background: transparent; border-radius: 0; }
+.home-new-section .home-form { max-width: 760px; }
 /* Fenêtre « Sauvegardes » (#14, #15, BackupsDialog) */
 .backups h3 { margin: 18px 0 6px; font-size: 1rem; }
 .backups-list { list-style: none; margin: 4px 0 0; padding: 0; }

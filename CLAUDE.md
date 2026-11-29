@@ -173,7 +173,7 @@ src/
   languagetool/         Vérification par LanguageTool, à la demande : api.ts (réglages `readLt`, service public, Premium ou serveur personnel, morceaux sous la limite, lecture des remarques, erreurs), textMap.ts (texte d'une partie du document et retour des positions, pur), extension.ts (soulignements en décorations, suivis et retirés quand leur passage change)
   shortcuts.ts          Liste des raccourcis clavier, pour la fenêtre d'aide (décrit, n'écoute rien)
   commandList.ts        Commandes de l'app en une seule liste (#26) : nom, raccourci, quand elles sont possibles, action ; lues par la barre des menus du Mac (appMenu.ts) et la palette (`paletteEntries`, `matchCommands`, `openPalette`, `runFromPalette`)
-  projectList.ts        Page des projets (#27) : recherche, tri et filtre roman / scénario (`listProjects`, dès `LIST_TOOLS_MIN` projets), réglage de l'appareil (fonctions pures)
+  projectList.ts        Page des projets (#27) : recherche et tri (`listProjects`, dès `LIST_TOOLS_MIN` projets), filtre roman / scénario dès qu'il y a les deux (`kindCounts`), présentation en grille ou en liste (`view`), réglage de l'appareil ; teinte des couvertures tirée de l'identifiant (`coverTone`, jetons `--pov-1` à `--pov-8`) (fonctions pures)
   resume.ts             « Reprendre là où j'en étais » (#27) : vue, scène et curseur de chaque projet, sur l'appareil (`captureSpot`, `readSpot`, `setCaretSource`)
   pitch.ts              Couverture du projet (tête de la Bible) : champs, lecture de cosmos.json, suggestions des pastilles (fonctions pures)
   relations.ts          Carte des relations (disposition des portraits, fils entre personnages) et images du tableau d'ambiance (fonctions pures)
@@ -242,7 +242,7 @@ src/
     index.ts            useT(), getT(), fmt()
   App.tsx               Accueil ou projet ouvert, sauvegarde auto (2,5 s après la dernière modif), Cmd/Ctrl+S
   components/
-    Home.tsx            Accueil : liste des projets de l'appareil, nouveau projet (roman ou scénario)
+    Home.tsx            Accueil : barre latérale (bibliothèque filtrée par type, Commencer, dossier cloud, profil), phrase d'accueil, reprise, projets en couvertures ou en lignes, nouveau projet (roman ou scénario), grands exemples
     TopBar.tsx          Logo et slogan, titre du projet, vues (sur téléphone : onglets en bas, avec une icône), statut, « À faire », bouton « Projets »
     InboxMenu.tsx       Bouton « À ranger · N » du canevas : cartes à ranger (montrer, rangé)
     usePhone.ts         Écran de téléphone (largeur ≤ 720 px) et vue affichée (`shownView` : l'ancienne vue `carnet` est le canevas)

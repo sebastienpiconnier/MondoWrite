@@ -155,3 +155,18 @@
   .ribbon-toggle[aria-expanded="true"],
   .ribbon-toggle[aria-pressed="true"] { font-weight: 600; text-decoration-thickness: 2px; }
 }
+
+/* Accueil sur téléphone (novembre 2026) : la barre latérale passe au-dessus de la page, ses entrées en pastilles
+   qui vont à la ligne ; le tout défile d'un bloc. Couvertures plus petites, deux par rangée au moins. */
+@media (max-width: 720px) {
+  .home-body { flex-direction: column; overflow-y: auto; }
+  .home-sidebar { flex: none; overflow: visible; gap: 12px; padding: 12px max(16px, env(safe-area-inset-right)) 4px max(16px, env(safe-area-inset-left)); border-right: 0; border-bottom: 1px solid var(--line); }
+  .home-nav { flex-direction: row; flex-wrap: wrap; gap: 6px; }
+  .home-nav-item { width: auto; min-height: 44px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); }
+  .home-nav-title { margin-inline: 2px; }
+  .home-profile { margin-top: 0; }
+  .home-main { flex: none; overflow: visible; padding: 20px max(16px, env(safe-area-inset-right)) max(32px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+  .home-grid { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 18px 12px; }
+  .home-toolbar-end { margin-left: 0; justify-content: flex-start; }
+  .home-toolbar .home-tool-search { flex: 1 1 12rem; }
+}

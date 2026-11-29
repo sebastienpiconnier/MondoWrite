@@ -1,9 +1,12 @@
 // Écran d'accueil : on choisit le projet sur lequel travailler, ou on en crée un.
 // Affiché à chaque lancement et depuis le bouton « Projets » de la barre du haut.
+// Disposition (novembre 2026, d'après la maquette « Liquid Glass ») : barre latérale (bibliothèque filtrée par type,
+// raccourcis pour commencer, dossier cloud, profil), puis la page : phrase d'accueil, reprise, projets en couvertures
+// ou en lignes, nouveau projet et grands exemples. Sur téléphone, la barre latérale passe au-dessus, en pastilles.
 
 import { openGuide } from "../help";
 import { LoadingProject } from "./LoadingProject";
-import { useEffect, useId, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { fmt, useT } from "../i18n";
 import { useSettings } from "../settings";
 import { interactiveOffered } from "../interactive";
@@ -15,11 +18,23 @@ import { ScrivenerChoice } from "./ScrivenerImport";
 import { BrandMark, Wordmark } from "./BrandMark";
 import { ExamplesPanel } from "./ExamplesPanel";
 import { greeting } from "../greeting";
-import { hasProfile } from "../profile";
+import { authorName, hasProfile } from "../profile";
 import { MoreMenu } from "./MoreMenu";
-import { LIST_TOOLS_MIN, PROJECT_SORTS, hasBothKinds, listProjects, readListPrefs, writeListPrefs, type KindFilter, type ListPrefs, type ProjectSort } from "../projectList";
+import { LIST_TOOLS_MIN, PROJECT_SORTS, coverTone, hasBothKinds, kindCounts, listProjects, readListPrefs, writeListPrefs, type KindFilter, type ListPrefs, type ProjectSort, type ProjectView } from "../projectList";
 import { readSpot } from "../resume";
 import { vocab } from "../vocab";
+
+/** Couverture dessinée d'un projet : teinte tirée de son identifiant, type en petites capitales, titre. */
+function Cover({ p, title, kindLabel, small = false }: { p: ProjectEntry; title: string; kindLabel: string; small?: boolean }) {
+  const kind = p.kind ?? "roman";
+  return (
+    <span className={`home-cover is-${kind}${small ? " is-small" : ""}`} style={{ "--cover": `var(--pov-${coverTone(p.id)})` } as CSSProperties} aria-hidden="true">
+      {/* Petite couverture (reprise) : la teinte seule, le titre est écrit à côté. */}
+      {!small && <span className="home-cover-kind">{kindLabel}</span>}
+      {!small && <span className="home-cover-title">{title}</span>}
+    </span>
+  );
+}
 
 export function Home() {
   const t = useT();
@@ -60,8 +75,11 @@ export function Home() {
   const [asking, setAsking] = useState<string | null>(null);
   /** Projet dont la suppression a échoué : un message sous sa ligne. */
   const [failed, setFailed] = useState<string | null>(null);
-  const ids = { title: useId(), recent: useId(), fresh: useId(), search: useId(), sort: useId(), kind: useId() };
-  // Recherche, tri et filtre (#27) quand la liste grandit : tri et filtre gardés sur l'appareil, pas la recherche.
+  const ids = { title: useId(), recent: useId(), fresh: useId(), search: useId(), sort: useId(), kind: useId(), side: useId() };
+  const titleRef = useRef<HTMLInputElement>(null);
+  const examplesRef = useRef<HTMLDivElement>(null);
+  const hiddenRef = useRef<HTMLDetailsElement>(null);
+  // Recherche, tri, filtre (#27) et présentation : tri, filtre et présentation gardés sur l'appareil, pas la recherche.
   const [query, setQuery] = useState("");
   const [prefs, setPrefsState] = useState<ListPrefs>(() => readListPrefs());
   const setPrefs = (next: ListPrefs) => {
@@ -86,12 +104,24 @@ export function Home() {
     run(() => createProject({ title: title.trim() || h.untitled, kind, interactive: wantsInteractive }));
   };
 
+  /** « Nouveau projet » de la barre : amène le formulaire et place le curseur dans le titre. */
+  const goToNew = () => {
+    const field = titleRef.current;
+    if (!field) return;
+    field.scrollIntoView({ block: "center", behavior: "smooth" });
+    field.focus({ preventScroll: true });
+  };
+  const reveal = (el: HTMLElement | null) => el?.scrollIntoView({ block: "start", behavior: "smooth" });
+
   const nameOf = (p: ProjectEntry) => p.title || p.name || h.untitled;
   const tools = projects.length >= LIST_TOOLS_MIN;
   const bothKinds = hasBothKinds(projects);
+  const counts = useMemo(() => kindCounts(projects), [projects]);
   // Filtre sur un type absent de la liste (le dernier scénario masqué) : on ne le garde pas en silence.
-  const shownPrefs: ListPrefs = tools ? { ...prefs, kind: bothKinds ? prefs.kind : "all" } : { sort: "recent", kind: "all" };
-  const shown = useMemo(() => listProjects(projects, tools ? query : "", shownPrefs, lang, nameOf), [projects, query, shownPrefs.sort, shownPrefs.kind, tools, lang, h.untitled]);
+  const kindShown: KindFilter = bothKinds ? prefs.kind : "all";
+  const sortShown: ProjectSort = tools ? prefs.sort : "recent";
+  const view: ProjectView = prefs.view;
+  const shown = useMemo(() => listProjects(projects, tools ? query : "", { sort: sortShown, kind: kindShown }, lang, nameOf), [projects, query, sortShown, kindShown, tools, lang, h.untitled]);
   const filtered = shown.length !== projects.length;
   // « Reprendre là où j'en étais » (#27) : le dernier projet ouvert, s'il a une position gardée sur l'appareil.
   const last = useMemo(() => projects.reduce<ProjectEntry | null>((best, p) => (p.openedAt > (best?.openedAt ?? 0) ? p : best), null), [projects]);
@@ -104,20 +134,26 @@ export function Home() {
   })();
   const kindHints: Record<ProjectKind, string> = { roman: h.novelHint, scenario: h.screenplayHint };
   const kindNames: Record<ProjectKind, string> = { roman: h.novel, scenario: h.screenplay };
+  const signed = authorName(profile);
 
   const deletable = (p: ProjectEntry) => !!storage.deleteProject && p.id !== "@dossier";
-  /** Une ligne de projet : l'ouvrir, le masquer (ou le réafficher), le supprimer après confirmation. */
-  const projectRow = (p: ProjectEntry, hidden = false) => (
-    <li key={p.id} className={hidden ? "is-hidden" : undefined}>
+  const metaOf = (p: ProjectEntry) =>
+    [
+      p.kind ? t.kinds[p.kind] : "",
+      p.openedAt > 0 ? fmt(h.openedOn, { date: date.format(p.openedAt) }) : "",
+      // Sur ordinateur, le nom du dossier aide à distinguer deux projets du même titre.
+      storage.canPickFolder && p.title && p.name !== p.title ? p.name : "",
+    ]
+      .filter(Boolean)
+      .join(" · ");
+
+  /** Un projet : l'ouvrir, le masquer (ou le réafficher), le supprimer après confirmation. En couverture ou en ligne. */
+  const projectItem = (p: ProjectEntry, hidden = false, asCover = false) => (
+    <li key={p.id} className={`${hidden ? "is-hidden" : ""}${asCover ? " home-tile" : ""}`.trim() || undefined}>
       <button type="button" className="home-project" disabled={busy} onClick={() => run(() => openProject(p.id))}>
+        {asCover && <Cover p={p} title={nameOf(p)} kindLabel={t.kinds[p.kind ?? "roman"]} />}
         <span className="home-project-title">{nameOf(p)}</span>
-        <span className="home-project-meta">
-          {p.kind ? t.kinds[p.kind] : ""}
-          {p.kind && p.openedAt > 0 ? " · " : ""}
-          {p.openedAt > 0 ? fmt(h.openedOn, { date: date.format(p.openedAt) }) : ""}
-          {/* Sur ordinateur, le nom du dossier aide à distinguer deux projets du même titre. */}
-          {storage.canPickFolder && p.title && p.name !== p.title ? ` · ${p.name}` : ""}
-        </span>
+        <span className="home-project-meta">{metaOf(p)}</span>
       </button>
       {hidden && (
         <button type="button" className="ghost-button home-show" disabled={busy} aria-label={fmt(h.showAgainLabel, { title: nameOf(p) })} onClick={() => run(() => showProject(p.id))}>
@@ -128,6 +164,7 @@ export function Home() {
           demande toujours une confirmation. */}
       {asking !== p.id && (
         <MoreMenu
+          className={asCover ? "home-tile-more" : ""}
           label={fmt(t.app.moreActionsFor, { title: nameOf(p) })}
           items={[
             !hidden && { label: h.hideShort, title: h.hideHint, disabled: busy, onSelect: () => run(() => hideProject(p.id)) },
@@ -176,6 +213,15 @@ export function Home() {
     </li>
   );
 
+  const kindButton = (k: KindFilter) => (
+    <li key={k}>
+      <button type="button" className="home-nav-item" aria-pressed={kindShown === k} onClick={() => setPrefs({ ...prefs, kind: k })}>
+        <span>{h.listKinds[k]}</span>
+        <span className="home-nav-count">{counts[k]}</span>
+      </button>
+    </li>
+  );
+
   return (
     <div className="home">
       <LoadingProject />
@@ -192,192 +238,276 @@ export function Home() {
         </div>
       </header>
 
-      <main className="home-main">
-        {/* Phrase d'accueil (greeting.ts) : bonjour selon l'heure, le prénom, le dernier projet ouvert. */}
-        <h1 className="home-greeting">{welcome}</h1>
-        {(openFailed || notice || importNotice) && (
-          <p className="home-alert" role="alert">
-            {importNotice === "taken"
-              ? h.importTaken
-              : importNotice === "empty"
-                ? h.importEmpty
-                : importNotice === "scrivener"
-                  ? h.importScrivener
-                  : importNotice === "scrivenerOld"
-                    ? h.importScrivenerOld
-                : openFailed
-                  ? openError && !(storage.canPickFolder && openError.kind !== "icloud" && openError.kind !== "other")
-                    ? h.openFailedWhy[openError.kind]
-                    : storage.canPickFolder
-                      ? t.app.openFailed
-                      : h.openFailed
-                  : h.notAProject}
-            {/* Un accroc passager (iCloud) se règle souvent en relisant : le geste est là, sans relancer l'app (1.30.1). */}
-            {openFailed && openError && !importNotice && (
-              <>
-                {" "}
-                <button type="button" className="link-button" disabled={busy} onClick={() => run(() => openProject(openError.id))}>
-                  {h.retryOpen}
+      <div className="home-body">
+        <nav className="home-sidebar" aria-labelledby={ids.side}>
+          <h2 id={ids.side} className="sr-only">
+            {h.sideLabel}
+          </h2>
+          {/* Bibliothèque : le filtre par type, dès qu'il y a des romans et des scénarios. */}
+          {bothKinds && (
+            <div className="home-nav-group">
+              <h3 className="home-nav-title">{h.library}</h3>
+              <ul className="home-nav">{(["all", "roman", "scenario"] as KindFilter[]).map(kindButton)}</ul>
+            </div>
+          )}
+          <div className="home-nav-group">
+            <h3 className="home-nav-title">{h.start}</h3>
+            <ul className="home-nav">
+              <li>
+                <button type="button" className="home-nav-item" onClick={goToNew}>
+                  {h.newTitle}
                 </button>
-              </>
-            )}
-          </p>
-        )}
-
-        {cloudIssue && (
-          <p className="home-alert is-info" role="status">
-            {cloudIssue === "waiting"
-              ? h.icloudWaitingPc
-              : cloudIssue === "icloud"
-                ? storage.canPickFolder
-                  ? h.icloudGonePc
-                  : h.icloudGone
-                : fmt(h.cloudGone, { name: storage.cloud?.name() ?? "" })}
-            {/* Le choix du dossier s'ouvre dans le dossier iCloud de l'app (syncFolderHint) : le geste qui dépanne. */}
-            {storage.cloud && storage.canPickFolder && (
-              <>
-                {" "}
-                <button type="button" className="link-button" disabled={busy} onClick={() => run(chooseCloudFolder)}>
-                  {h.cloudFind}
+              </li>
+              {storage.canImportZip && (
+                <li>
+                  <button type="button" className="home-nav-item" onClick={() => reveal(examplesRef.current)}>
+                    {h.examplesTitle}
+                  </button>
+                </li>
+              )}
+              {storage.canPickFolder && (
+                <li>
+                  <button type="button" className="home-nav-item" disabled={busy} onClick={() => run(openFolder)}>
+                    {h.openFolder}
+                  </button>
+                </li>
+              )}
+              <li>
+                <button type="button" className="home-nav-item" disabled={busy} title={h.importHint} onClick={() => run(importFile)}>
+                  {h.importFountain}
                 </button>
-              </>
-            )}
-          </p>
-        )}
+              </li>
+              {/* Sauvegardes hors des projets (#15) : aussi celles d'un projet dont le dossier a disparu. */}
+              {storage.backups && (
+                <li>
+                  <button type="button" className="home-nav-item" disabled={busy} title={t.backups.homeHint} onClick={() => useCosmos.getState().openBackups(null)}>
+                    {t.backups.homeButton}
+                  </button>
+                </li>
+              )}
+              {hiddenProjects.length > 0 && (
+                <li>
+                  <button
+                    type="button"
+                    className="home-nav-item"
+                    onClick={() => {
+                      if (hiddenRef.current) hiddenRef.current.open = true;
+                      reveal(hiddenRef.current);
+                    }}
+                  >
+                    {fmt(h.hiddenTitle, { n: hiddenProjects.length })}
+                  </button>
+                </li>
+              )}
+            </ul>
+          </div>
+          {storage.cloud && (
+            <div className="home-nav-group">
+              <h3 className="home-nav-title">{h.cloudTitle}</h3>
+              {storage.cloud.name() && <p className="home-nav-note">{fmt(storage.canPickFolder ? h.cloudActivePc : h.cloudActive, { name: storage.cloud.name() ?? "" })}</p>}
+              <ul className="home-nav">
+                <li>
+                  <button type="button" className="home-nav-item" disabled={busy} title={storage.canPickFolder ? h.cloudHintPc : h.cloudHint} onClick={() => run(chooseCloudFolder)}>
+                    {storage.cloud.name() ? h.cloudChange : h.cloudChoose}
+                  </button>
+                </li>
+                {storage.cloud.name() && (
+                  <li>
+                    <button type="button" className="home-nav-item" disabled={busy} title={storage.canPickFolder ? h.cloudLeaveHintPc : h.cloudLeaveHint} onClick={() => run(leaveCloudFolder)}>
+                      {storage.canPickFolder ? h.cloudLeavePc : storage.icloud?.enabled() ? h.cloudLeaveIcloud : h.cloudLeave}
+                    </button>
+                  </li>
+                )}
+              </ul>
+            </div>
+          )}
+          {/* Profil de l'auteur : son nom s'il est rempli, sinon l'invitation à le remplir (fenêtre « Toi, l'auteur »). */}
+          <button type="button" className="home-profile" aria-label={h.profileOpen} onClick={() => useCosmos.getState().setDialog("profile")}>
+            <span className="home-profile-mark" aria-hidden="true">
+              {signed ? (
+                signed.trim().charAt(0).toUpperCase()
+              ) : (
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+                  <circle cx="12" cy="8" r="4" />
+                  <path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" />
+                </svg>
+              )}
+            </span>
+            <span className="home-profile-text">
+              <span className="home-profile-name">{hasProfile(profile) && signed ? signed : h.profile.nudgeLink}</span>
+              <span className="home-profile-hint">{h.profileLabel}</span>
+            </span>
+          </button>
+        </nav>
 
-        {stray > 0 && (
-          <p className="home-alert is-info" role="status">
-            {stray === 1 ? h.strayOne : fmt(h.strayMany, { n: stray })}{" "}
-            <button
-              type="button"
-              className="link-button"
-              disabled={busy}
-              onClick={() =>
-                run(async () => {
-                  await gatherStrayProjects();
-                  setStray((await storage.strayProjects?.().catch(() => 0)) ?? 0);
-                })
-              }
-            >
-              {h.strayGather}
-            </button>
-          </p>
-        )}
+        <main className="home-main">
+          {/* Phrase d'accueil (greeting.ts) : bonjour selon l'heure, le prénom, le dernier projet ouvert. */}
+          <h1 className="home-greeting">{welcome}</h1>
+          {(openFailed || notice || importNotice) && (
+            <p className="home-alert" role="alert">
+              {importNotice === "taken"
+                ? h.importTaken
+                : importNotice === "empty"
+                  ? h.importEmpty
+                  : importNotice === "scrivener"
+                    ? h.importScrivener
+                    : importNotice === "scrivenerOld"
+                      ? h.importScrivenerOld
+                      : openFailed
+                        ? openError && !(storage.canPickFolder && openError.kind !== "icloud" && openError.kind !== "other")
+                          ? h.openFailedWhy[openError.kind]
+                          : storage.canPickFolder
+                            ? t.app.openFailed
+                            : h.openFailed
+                        : h.notAProject}
+              {/* Un accroc passager (iCloud) se règle souvent en relisant : le geste est là, sans relancer l'app (1.30.1). */}
+              {openFailed && openError && !importNotice && (
+                <>
+                  {" "}
+                  <button type="button" className="link-button" disabled={busy} onClick={() => run(() => openProject(openError.id))}>
+                    {h.retryOpen}
+                  </button>
+                </>
+              )}
+            </p>
+          )}
 
-        <section className="home-panel" aria-labelledby={ids.recent}>
-          <h2 id={ids.recent}>{h.title}</h2>
+          {cloudIssue && (
+            <p className="home-alert is-info" role="status">
+              {cloudIssue === "waiting"
+                ? h.icloudWaitingPc
+                : cloudIssue === "icloud"
+                  ? storage.canPickFolder
+                    ? h.icloudGonePc
+                    : h.icloudGone
+                  : fmt(h.cloudGone, { name: storage.cloud?.name() ?? "" })}
+              {/* Le choix du dossier s'ouvre dans le dossier iCloud de l'app (syncFolderHint) : le geste qui dépanne. */}
+              {storage.cloud && storage.canPickFolder && (
+                <>
+                  {" "}
+                  <button type="button" className="link-button" disabled={busy} onClick={() => run(chooseCloudFolder)}>
+                    {h.cloudFind}
+                  </button>
+                </>
+              )}
+            </p>
+          )}
+
+          {stray > 0 && (
+            <p className="home-alert is-info" role="status">
+              {stray === 1 ? h.strayOne : fmt(h.strayMany, { n: stray })}{" "}
+              <button
+                type="button"
+                className="link-button"
+                disabled={busy}
+                onClick={() =>
+                  run(async () => {
+                    await gatherStrayProjects();
+                    setStray((await storage.strayProjects?.().catch(() => 0)) ?? 0);
+                  })
+                }
+              >
+                {h.strayGather}
+              </button>
+            </p>
+          )}
+
           {last && spot && (
             <button type="button" className="home-resume" disabled={busy} title={fmt(h.resumeHint, { title: nameOf(last) })} onClick={() => run(() => useCosmos.getState().resumeProject(last.id))}>
-              <span className="home-resume-title">{h.resume}</span>
-              <span className="home-resume-where">{resumeLine}</span>
+              <Cover p={last} title={nameOf(last)} kindLabel={t.kinds[last.kind ?? "roman"]} small />
+              <span className="home-resume-text">
+                <span className="home-resume-title">{h.resume}</span>
+                <span className="home-resume-where">{resumeLine}</span>
+              </span>
             </button>
           )}
-          {tools && (
-            <div className="home-tools" role="group" aria-label={h.listSearch}>
-              <label className="home-tool home-tool-search">
-                <span className="sr-only">{h.listSearch}</span>
-                <input id={ids.search} type="search" value={query} placeholder={h.listSearchPlaceholder} autoComplete="off" spellCheck={false} onChange={(e) => setQuery(e.target.value)} />
-              </label>
-              <label className="home-tool">
-                <span>{h.listSort}</span>
-                <select id={ids.sort} value={shownPrefs.sort} onChange={(e) => setPrefs({ ...prefs, sort: e.target.value as ProjectSort })}>
-                  {PROJECT_SORTS.map((k) => (
-                    <option key={k} value={k}>
-                      {h.listSorts[k]}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              {bothKinds && (
-                <label className="home-tool">
-                  <span>{h.listKind}</span>
-                  <select id={ids.kind} value={shownPrefs.kind} onChange={(e) => setPrefs({ ...prefs, kind: e.target.value as KindFilter })}>
-                    {(["all", ...PROJECT_KINDS] as KindFilter[]).map((k) => (
-                      <option key={k} value={k}>
-                        {h.listKinds[k]}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              )}
+
+          <section className="home-section" aria-labelledby={ids.recent}>
+            <div className="home-toolbar">
+              <h2 id={ids.recent}>{h.title}</h2>
               {filtered && (
                 <span className="home-tool-count" role="status">
                   {fmt(h.listCount, { n: shown.length, total: projects.length })}
                 </span>
               )}
+              <div className="home-toolbar-end">
+                {tools && (
+                  <>
+                    <label className="home-tool home-tool-search">
+                      <span className="sr-only">{h.listSearch}</span>
+                      <input id={ids.search} type="search" value={query} placeholder={h.listSearchPlaceholder} autoComplete="off" spellCheck={false} onChange={(e) => setQuery(e.target.value)} />
+                    </label>
+                    <label className="home-tool">
+                      <span className="sr-only">{h.listSort}</span>
+                      <select id={ids.sort} value={sortShown} onChange={(e) => setPrefs({ ...prefs, sort: e.target.value as ProjectSort })}>
+                        {PROJECT_SORTS.map((k) => (
+                          <option key={k} value={k}>
+                            {h.listSorts[k]}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  </>
+                )}
+                {projects.length > 0 && (
+                  <div className="home-views" role="group" aria-label={h.view}>
+                    {(["grid", "list"] as ProjectView[]).map((v) => (
+                      <button key={v} type="button" className="home-view" aria-pressed={view === v} aria-label={v === "grid" ? h.viewGrid : h.viewList} title={v === "grid" ? h.viewGrid : h.viewList} onClick={() => setPrefs({ ...prefs, view: v })}>
+                        {v === "grid" ? (
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                            <rect x="4" y="4" width="7" height="7" rx="1.5" />
+                            <rect x="13" y="4" width="7" height="7" rx="1.5" />
+                            <rect x="4" y="13" width="7" height="7" rx="1.5" />
+                            <rect x="13" y="13" width="7" height="7" rx="1.5" />
+                          </svg>
+                        ) : (
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+                            <path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" />
+                          </svg>
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                <button type="button" className="home-new" onClick={goToNew}>
+                  {h.newTitle}
+                </button>
+              </div>
             </div>
-          )}
-          {projects.length === 0 ? (
-            <p className="sp-empty">{h.empty}</p>
-          ) : shown.length === 0 ? (
-            <p className="sp-empty">
-              {h.listNone}{" "}
-              <button
-                type="button"
-                className="link-button"
-                onClick={() => {
-                  setQuery("");
-                  setPrefs({ ...prefs, kind: "all" });
-                }}
-              >
-                {h.listClear}
-              </button>
-            </p>
-          ) : (
-            <ul className="home-list">
-              {shown.map((p) => projectRow(p))}
-            </ul>
-          )}
-          {hiddenProjects.length > 0 && (
-            <details className="home-hidden">
-              <summary>{fmt(h.hiddenTitle, { n: hiddenProjects.length })}</summary>
-              <ul className="home-list">{hiddenProjects.map((p) => projectRow(p, true))}</ul>
-            </details>
-          )}
-          {storage.cloud?.name() && <p className="settings-hint">{fmt(storage.canPickFolder ? h.cloudActivePc : h.cloudActive, { name: storage.cloud.name() ?? "" })}</p>}
-          <div className="home-buttons">
-            {storage.canPickFolder && (
-              <button type="button" className="ghost-button" disabled={busy} onClick={() => run(openFolder)}>
-                {h.openFolder}
-              </button>
-            )}
-            {storage.cloud && (
-              <button type="button" className="ghost-button" disabled={busy} title={storage.canPickFolder ? h.cloudHintPc : h.cloudHint} onClick={() => run(chooseCloudFolder)}>
-                {storage.cloud.name() ? h.cloudChange : h.cloudChoose}
-              </button>
-            )}
-            {storage.cloud?.name() && (
-              <button type="button" className="ghost-button" disabled={busy} title={storage.canPickFolder ? h.cloudLeaveHintPc : h.cloudLeaveHint} onClick={() => run(leaveCloudFolder)}>
-                {storage.canPickFolder ? h.cloudLeavePc : storage.icloud?.enabled() ? h.cloudLeaveIcloud : h.cloudLeave}
-              </button>
-            )}
-            <button type="button" className="ghost-button" disabled={busy} title={h.importHint} onClick={() => run(importFile)}>
-              {h.importFountain}
-            </button>
-            {/* Sauvegardes hors des projets (#15) : aussi celles d'un projet dont le dossier a disparu. */}
-            {storage.backups && (
-              <button type="button" className="ghost-button" disabled={busy} title={t.backups.homeHint} onClick={() => useCosmos.getState().openBackups(null)}>
-                {t.backups.homeButton}
-              </button>
-            )}
-          </div>
-        </section>
 
-        {/* Colonne de droite : nouveau projet puis profil. La liste des projets peut s'allonger sans les repousser. */}
-        <div className="home-side">
-          <section className="home-panel" aria-labelledby={ids.fresh}>
+            {projects.length === 0 ? (
+              <p className="sp-empty">{h.empty}</p>
+            ) : shown.length === 0 ? (
+              <p className="sp-empty">
+                {h.listNone}{" "}
+                <button
+                  type="button"
+                  className="link-button"
+                  onClick={() => {
+                    setQuery("");
+                    setPrefs({ ...prefs, kind: "all" });
+                  }}
+                >
+                  {h.listClear}
+                </button>
+              </p>
+            ) : (
+              <ul className={view === "grid" ? "home-grid" : "home-list"}>{shown.map((p) => projectItem(p, false, view === "grid"))}</ul>
+            )}
+            {hiddenProjects.length > 0 && (
+              <details className="home-hidden" ref={hiddenRef}>
+                <summary>{fmt(h.hiddenTitle, { n: hiddenProjects.length })}</summary>
+                <ul className="home-list">{hiddenProjects.map((p) => projectItem(p, true))}</ul>
+              </details>
+            )}
+          </section>
+
+          <section className="home-section home-new-section" aria-labelledby={ids.fresh}>
             <h2 id={ids.fresh}>{h.newTitle}</h2>
             <p className="sp-empty">{h.newHint}</p>
             <form onSubmit={submit} className="home-form">
               <label htmlFor={ids.title}>{h.workingTitle}</label>
-              <input
-                id={ids.title}
-                type="text"
-                value={title}
-                placeholder={h.titlePlaceholder}
-                autoComplete="off"
-                onChange={(e) => setTitle(e.target.value)}
-              />
+              <input ref={titleRef} id={ids.title} type="text" value={title} placeholder={h.titlePlaceholder} autoComplete="off" onChange={(e) => setTitle(e.target.value)} />
 
               <fieldset className="home-kinds">
                 <legend>{h.youWrite}</legend>
@@ -415,9 +545,7 @@ export function Home() {
                 )}
               </fieldset>
 
-              {storage.canPickFolder && (
-                <p className="settings-hint">{storage.cloud?.name() ? fmt(h.folderHintCloud, { name: storage.cloud.name() ?? "" }) : h.folderHint}</p>
-              )}
+              {storage.canPickFolder && <p className="settings-hint">{storage.cloud?.name() ? fmt(h.folderHintCloud, { name: storage.cloud.name() ?? "" }) : h.folderHint}</p>}
               <div className="home-buttons">
                 <button type="submit" className="home-create" disabled={busy}>
                   {h.create}
@@ -436,20 +564,13 @@ export function Home() {
                 </button>
               </div>
             </form>
-            {/* Profil encore vide : une ligne pour le remplir (fenêtre « Toi, l'auteur », aussi dans les Réglages). */}
-            {!hasProfile(profile) && (
-              <p className="settings-hint home-profile-nudge">
-                {h.profile.nudge}{" "}
-                <button type="button" className="link-button" onClick={() => useCosmos.getState().setDialog("profile")}>
-                  {h.profile.nudgeLink}
-                </button>
-              </p>
-            )}
           </section>
 
-          <ExamplesPanel disabled={busy} />
-        </div>
-      </main>
+          <div className="home-section home-examples-wrap" ref={examplesRef}>
+            <ExamplesPanel disabled={busy} />
+          </div>
+        </main>
+      </div>
       <ScrivenerChoice />
     </div>
   );

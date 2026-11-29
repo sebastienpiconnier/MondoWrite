@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useCosmos } from "../store";
 import { useSettings } from "../settings";
 import { storage, type ProjectEntry } from "../storage";
-import { LIST_TOOLS_MIN, hasBothKinds, listProjects, readListPrefs } from "../projectList";
+import { COVER_TONES, LIST_TOOLS_MIN, coverTone, hasBothKinds, kindCounts, listProjects, readListPrefs } from "../projectList";
 import { captureSpot, cleanSpot, nextSpot, pruneSpots, readSpot, setCaretSource } from "../resume";
 import { COMMANDS, acceleratorKeys, commandById, foldCommand, matchCommands, paletteEntries } from "../commandList";
 import { fr } from "../i18n/fr";
@@ -46,10 +46,24 @@ describe("liste des projets (#27)", () => {
   });
 
   it("réglages relus prudemment", () => {
-    expect(readListPrefs({ sort: "name", kind: "scenario" })).toEqual({ sort: "name", kind: "scenario" });
-    expect(readListPrefs({ sort: "taille", kind: "poème" })).toEqual({ sort: "recent", kind: "all" });
-    expect(readListPrefs(null)).toEqual({ sort: "recent", kind: "all" });
+    expect(readListPrefs({ sort: "name", kind: "scenario" })).toEqual({ sort: "name", kind: "scenario", view: "grid" });
+    expect(readListPrefs({ sort: "taille", kind: "poème" })).toEqual({ sort: "recent", kind: "all", view: "grid" });
+    expect(readListPrefs(null)).toEqual({ sort: "recent", kind: "all", view: "grid" });
+    expect(readListPrefs({ view: "list" }).view).toBe("list");
+    expect(readListPrefs({ view: "mosaïque" }).view).toBe("grid");
     expect(LIST_TOOLS_MIN).toBeGreaterThan(1);
+  });
+
+  it("couvertures de la grille : teinte stable, tirée de l'identifiant", () => {
+    const tones = ["a", "b", "/Users/x/Le Phare", "projet-123", ""].map(coverTone);
+    for (const n of tones) expect(n >= 1 && n <= COVER_TONES && Number.isInteger(n)).toBe(true);
+    expect(coverTone("/Users/x/Le Phare")).toBe(coverTone("/Users/x/Le Phare"));
+    expect(new Set(Array.from({ length: 40 }, (_, i) => coverTone(`p${i}`))).size).toBeGreaterThan(4);
+  });
+
+  it("compte des projets par type pour la barre latérale", () => {
+    expect(kindCounts(list)).toEqual({ all: 5, roman: 4, scenario: 1 });
+    expect(kindCounts([])).toEqual({ all: 0, roman: 0, scenario: 0 });
   });
 });
 
