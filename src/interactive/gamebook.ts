@@ -122,6 +122,44 @@ const around = (template: string, vars: Record<string, string>): [string, string
 /** Texte replié pour comparer deux fins (« FIN. » et « Fin. ») : sans casse, accents ni ponctuation. */
 const folded = (s: string) => s.normalize("NFD").replace(/[^\p{L}\p{N}]/gu, "").toLocaleLowerCase();
 
+/**
+ * Retire le mot de fin (« FIN », « Fin. ») écrit par l'auteur en tête du dernier paragraphe de la scène ; le
+ * paragraphe disparaît s'il ne disait que cela. Casse, accents et ponctuation qui le suivent ne comptent pas.
+ */
+export function dropEndMark(blocks: Block[], end: string): void {
+  const word = folded(end);
+  if (!word) return;
+  let at = blocks.length - 1;
+  while (at >= 0 && blocks[at].kind !== "paragraph") at--;
+  const last = blocks[at];
+  if (!last || last.kind !== "paragraph") return;
+  const text = last.runs.map((r) => r.text).join("");
+  // Préfixe : le mot de fin (lettres repliées), puis ponctuation et espaces.
+  let i = 0;
+  let letters = "";
+  while (i < text.length && letters.length < word.length) {
+    const ch = text[i++];
+    const f = folded(ch);
+    if (!f && /\s/.test(ch) && letters === "") continue;
+    if (!f && !/\s/.test(ch)) return;
+    letters += f;
+  }
+  if (letters !== word || /[\p{L}\p{N}]/u.test(text[i] ?? "")) return;
+  while (i < text.length && /[\s.!…:\u00a0\u202f]/u.test(text[i])) i++;
+  let cut = i;
+  const runs: Run[] = [];
+  for (const r of last.runs) {
+    if (cut >= r.text.length) {
+      cut -= r.text.length;
+      continue;
+    }
+    runs.push({ ...r, text: r.text.slice(cut) });
+    cut = 0;
+  }
+  if (runs.some((r) => r.text.trim())) blocks[at] = { ...last, runs };
+  else blocks.splice(at, 1);
+}
+
 /** Lettre capitale en tête (« Si vous… » après une condition, sinon le libellé tel quel). */
 const capital = (s: string) => s.charAt(0).toLocaleUpperCase() + s.slice(1);
 
@@ -153,8 +191,6 @@ export function gamebookDoc(input: GamebookInput): { doc: ExportDoc; sections: S
   };
   // Une condition que le livre ne sait pas dire : le choix s'imprime sans elle (le vérificateur le signale).
   const condText = (cond: string | undefined): string => condPhrase(cond, texts, names) ?? "";
-  // Phrase de fin selon son type (lot 14) : une bonne fin laisse le texte de l'auteur conclure.
-  const endText = (kind: EndingKind | null) => (kind === "good" ? "" : kind === "bad" ? texts.endBad : texts.end);
 
   const chapters: Chapter[] = [
     {
@@ -166,17 +202,15 @@ export function gamebookDoc(input: GamebookInput): { doc: ExportDoc; sections: S
     const blocks: Block[] = htmlToBlocks(input.manuscript[s.id]);
     const lines: Run[][] = [];
     let ends = true;
-    let closing = "";
+    // Fin de l'histoire (undefined : la section continue) ; une mauvaise fin le dit avant « FIN ».
+    let ending: EndingKind | null | undefined;
     for (const line of choicesIn(input.manuscript[s.id])) {
       if (line.kind === "raw") {
         const target = /^\s*->\s*([\p{L}\p{N}_]+)(?:\s+#(?:good|bad))?\s*$/u.exec(line.text)?.[1];
         const id = target ? resolveTarget(target, input.slugs) : null;
         if (!id) continue;
         ends = false;
-        if (id === END_TARGET) {
-          const close = endText(divertEnding(line.text) ?? null);
-          if (close) closing = close;
-        }
+        if (id === END_TARGET) ending = divertEnding(line.text) ?? null;
         else {
           const [before, after] = around(texts.goTo, {});
           lines.push([{ text: before }, link(id), { text: after }]);
@@ -207,13 +241,14 @@ export function gamebookDoc(input: GamebookInput): { doc: ExportDoc; sections: S
       lines.push([{ text: capital(before) }, link(id), { text: after }]);
     }
     // Une scène sans aucun choix finit l'histoire, sans type (un type s'écrit en `-> END #bad`, lu plus haut).
-    if (ends) closing = texts.end;
+    if (ends) ending = null;
+    // Un « FIN. » écrit par l'auteur en tête de son dernier paragraphe s'efface : le livre écrit la fin lui-même.
+    if (ending !== undefined) dropEndMark(blocks, texts.end);
     for (const runs of lines) blocks.push({ kind: "paragraph", runs: runs.filter((r) => r.text) });
-    if (closing) {
-      // La fin, une seule fois, centrée et en gras : un « FIN. » déjà écrit par l'auteur en dernier n'est pas répété.
-      const last = blocks.at(-1);
-      if (last?.kind === "paragraph" && folded(last.runs.map((r) => r.text).join("")) === folded(closing)) blocks.pop();
-      blocks.push({ kind: "paragraph", runs: [{ text: closing, bold: true }], center: true });
+    if (ending !== undefined) {
+      // Toutes les fins de la même façon (lot 14, #84) : la phrase d'une mauvaise fin, puis « FIN », centré, en gras.
+      if (ending === "bad") blocks.push({ kind: "paragraph", runs: [{ text: texts.endBad }] });
+      blocks.push({ kind: "paragraph", runs: [{ text: texts.end, bold: true }], center: true });
     }
     chapters.push({ title: String(s.n), blocks });
   }

@@ -4376,7 +4376,7 @@ export const fr = {
       choiceEnd: "{label} : fin de l’histoire.",
       choiceEndBad: "{label} : votre aventure s’arrête ici.",
       goTo: "Rendez-vous au {n}.",
-      end: "Fin.",
+      end: "FIN",
       endBad: "Votre aventure s’arrête ici.",
       cond: "Si {conds},",
       has: "vous avez noté {fact}",

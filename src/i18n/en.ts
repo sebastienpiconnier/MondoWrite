@@ -4309,7 +4309,7 @@ export const en: Messages = {
       choiceEnd: "{label}: the end.",
       choiceEndBad: "{label}: your adventure ends here.",
       goTo: "Turn to {n}.",
-      end: "The end.",
+      end: "THE END",
       endBad: "Your adventure ends here.",
       cond: "If {conds},",
       has: "you have noted {fact}",

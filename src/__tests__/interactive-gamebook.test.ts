@@ -75,18 +75,27 @@ describe("livre-jeu", () => {
       "Partir : fin de l’histoire.",
     ]);
     expect(lines(doc, n("s3"))[1]).toBe(`Repartir : ajoutez 2 à « Pièces », puis rendez-vous au 1.`);
-    expect(lines(doc, n("s4"))).toEqual(["La tour est haute.", "Fin."]);
+    expect(lines(doc, n("s4"))).toEqual(["La tour est haute.", "FIN"]);
     expect(lines(doc, n("s5"))).toEqual(["Le puits est sec.", `Rendez-vous au ${n("s2")}.`]);
     // Le bloc de choix n'est jamais imprimé tel quel.
     expect(JSON.stringify(doc)).not.toContain("->");
   });
 
-  it("écrit la fin une seule fois, centrée et en gras, même quand l'auteur l'a déjà écrite", () => {
-    const doc = gamebookDoc({ ...input(), manuscript: { ...manuscript, s4: "<p>La tour est haute.</p><p><strong>FIN.</strong></p>" } }).doc;
+  it("écrit toutes les fins de la même façon : « FIN » seul, centré, en gras, sans point", () => {
     const n4 = numberSections(input()).findIndex((s) => s.id === "s4") + 1;
-    expect(lines(doc, n4)).toEqual(["La tour est haute.", "Fin."]);
-    const end = doc.chapters[n4].blocks.at(-1)!;
-    expect(end.kind === "paragraph" && end.center && end.runs[0].bold).toBe(true);
+    const end = (s4: string) => {
+      const doc = gamebookDoc({ ...input(), manuscript: { ...manuscript, s4 } }).doc;
+      const last = doc.chapters[n4].blocks.at(-1)!;
+      expect(last.kind === "paragraph" && last.center && last.runs[0].bold).toBe(true);
+      return lines(doc, n4);
+    };
+    // « FIN. » de l'auteur, seul ou en tête de son dernier paragraphe : effacé, jamais doublé.
+    expect(end("<p>La tour est haute.</p><p><strong>FIN</strong>.</p>")).toEqual(["La tour est haute.", "FIN"]);
+    expect(end("<p>La tour est haute.</p><p><strong>FIN.</strong> <em>Il existe une fin où Paul remonte.</em></p>")).toEqual(["La tour est haute.", "Il existe une fin où Paul remonte.", "FIN"]);
+    // Un mot qui commence comme « fin » reste.
+    expect(end("<p>Finalement, la tour.</p>")).toEqual(["Finalement, la tour.", "FIN"]);
+    // Mauvaise fin : la phrase, puis la même fin.
+    expect(end(`<p>Tu tombes.</p><p>FIN.</p>${choicesHtml("-> END #bad")}`)).toEqual(["Tu tombes.", "Votre aventure s’arrête ici.", "FIN"]);
   });
 
   it("fait des numéros des liens vers leur section", () => {

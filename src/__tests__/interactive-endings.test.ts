@@ -79,8 +79,8 @@ describe("types de fin", () => {
     const text = (id: string) =>
       doc.chapters[sections.findIndex((s) => s.id === id) + 1].blocks.flatMap((b) => (b.kind === "paragraph" ? [b.runs.map((r: Run) => r.text).join("")] : []));
     expect(text("s1")).toContain("Sauter : votre aventure s’arrête ici.");
-    expect(text("s2")).toEqual(["Tu tombes.", "Votre aventure s’arrête ici."]);
-    expect(text("s3")).toEqual(["Tu es libre."]);
+    expect(text("s2")).toEqual(["Tu tombes.", "Votre aventure s’arrête ici.", "FIN"]);
+    expect(text("s3")).toEqual(["Tu es libre.", "FIN"]);
     const { ink } = projectToInk(scenes, slugs, manuscript);
     expect(ink).not.toMatch(/#(good|bad)/);
     const { Compiler } = await import("inkjs/full");
