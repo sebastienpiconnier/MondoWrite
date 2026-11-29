@@ -310,7 +310,7 @@ export function chapterXhtml(blocks: Block[], image?: (name: string) => string |
       out.push(`<li>${htmlRuns(block.runs, chapterHref)}</li>`);
     } else {
       close();
-      out.push(block.quote ? `<blockquote><p>${htmlRuns(block.runs, chapterHref)}</p></blockquote>` : `<p>${htmlRuns(block.runs, chapterHref)}</p>`);
+      out.push(block.quote ? `<blockquote><p>${htmlRuns(block.runs, chapterHref)}</p></blockquote>` : `<p${block.center ? ' style="text-align: center; text-indent: 0"' : ""}>${htmlRuns(block.runs, chapterHref)}</p>`);
     }
   }
   close();

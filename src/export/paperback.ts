@@ -537,8 +537,8 @@ function compose(book: BookDoc, options: PrintOptions, strings: BookStrings, met
   };
 
   /** Image dans le texte : centrée, sur la largeur du texte au plus ; sur la page suivante si elle ne tient plus. */
-  const inlineImage = (name: string, role: PageRole) => {
-    const { w, h } = fit(name, g.measure, g.textHeight * INLINE_MAX);
+  const inlineImage = (name: string, role: PageRole, maxHeight = g.textHeight * INLINE_MAX) => {
+    const { w, h } = fit(name, g.measure, maxHeight);
     const gap = leading / 2;
     if (y > 0 && y + gap + h > g.textHeight + 0.01) newPage(role);
     if (y > 0) y += gap;
@@ -569,6 +569,13 @@ function compose(book: BookDoc, options: PrintOptions, strings: BookStrings, met
     for (const block of blocks) {
       if (block.kind === "image") {
         if (!book.images?.[block.name]) continue;
+        if (o.section !== undefined) {
+          // Livre-jeu : l'image reste dans sa section, à la suite du texte, sans légende (ni numéro ni description) ;
+          // « seule sur sa page » prend toute la hauteur, sur la page suivante si elle ne tient plus.
+          inlineImage(block.name, o.role, block.place === "page" ? (y > 0 ? Math.max(g.textHeight - y - leading / 2, g.textHeight * INLINE_MAX) : g.textHeight) : g.textHeight * INLINE_MAX);
+          fresh = true;
+          continue;
+        }
         if (block.place === "page") {
           // Légende d'une illustration : le numéro de la section (livre-jeu) puis la description de l'image.
           const caption: Run[] = [
@@ -594,6 +601,12 @@ function compose(book: BookDoc, options: PrintOptions, strings: BookStrings, met
       if (plain === SCENE_BREAK || isSceneBreak(plain)) {
         sceneBreak(o.role);
         fresh = true;
+        continue;
+      }
+      if (block.center) {
+        paragraph(block.runs, { align: "center", role: o.role });
+        fresh = true;
+        first = false;
         continue;
       }
       const mark = block.list ? (block.list === "number" ? `${block.index ?? 1}. ` : "• ") : "";
@@ -626,6 +639,8 @@ function compose(book: BookDoc, options: PrintOptions, strings: BookStrings, met
   };
 
   const sections = book.sections;
+  // Livre-jeu (roman interactif) : on s'y retrouve par les numéros des sections, ni folio ni titre courant.
+  const gamebook = sections.some((s) => s.kind === "chapter" && s.section !== undefined);
   const pageOf = (kind: PageKind) => sections.find((s) => s.kind === "page" && s.page === kind) as Extract<BookSection, { kind: "page" }> | undefined;
 
   // Page de titre (page 1 du fichier, à droite) : celle de l'auteur s'il l'a écrite.
@@ -704,7 +719,7 @@ function compose(book: BookDoc, options: PrintOptions, strings: BookStrings, met
     y += 0.45 * INCH;
     tocTitles.forEach((title, i) => {
       const n = folios?.[i];
-      const label = n ? String(n) : "";
+      const label = n && !gamebook ? String(n) : "";
       const numberWidth = measure(label || "000", "regular", size) + size;
       const words = title.split(/\s+/).filter(Boolean).map((t) => ({ pieces: [{ text: t, font: "regular" as FontStyle }] }));
       const lines = breakLines(words, size, measure, () => ({ width: g.measure - numberWidth, offset: 0 }));
@@ -727,11 +742,16 @@ function compose(book: BookDoc, options: PrintOptions, strings: BookStrings, met
   for (const s of story) {
     const section = s.kind === "chapter" ? s.section : undefined;
     if (section !== undefined) {
-      // Le numéro garde au moins deux lignes de sa section avec lui (sinon il passe à la page suivante).
+      // Le numéro garde avec lui le début de sa section : deux lignes, ou l'image entière si elle vient d'abord
+      // (sinon il passe à la page suivante, jamais seul en bas de page).
       const sz = size * 1.3;
       const gap = y > 0 ? leading * 1.2 : 0;
+      const head = sz * 1.3 + leading * 0.4;
+      const lead = s.blocks.find((b) => b.kind !== "image" || !!book.images?.[b.name]);
+      const need =
+        lead?.kind === "image" ? leading / 2 + fit(lead.name, g.measure, lead.place === "page" ? g.textHeight - head - leading / 2 : g.textHeight * INLINE_MAX).h : leading * 2;
       if (!inSections) recto("story", true);
-      else if (g.textHeight - y < gap + sz * 1.3 + leading * 0.4 + leading * 2 - 0.01) newPage("story");
+      else if (g.textHeight - y < gap + head + need - 0.01) newPage("story");
       else y += gap;
       if (firstStory < 0) firstStory = pages.length - 1;
       entries.push({ title: titleOf(s), page: pages.length - 1 });
@@ -751,22 +771,6 @@ function compose(book: BookDoc, options: PrintOptions, strings: BookStrings, met
     prose(s.blocks, { opening: true, role: "story" });
   }
   flushPlates();
-  // Livre-jeu : en haut de chaque page, les numéros des sections qu'on y lit (celle qui continue, puis celles qui
-  // y commencent), comme dans les livres-jeux imprimés, pour s'y retrouver en feuilletant.
-  const sectionRange = new Map<number, string>();
-  if (marks.length > 0) {
-    let current = -1;
-    let at = 0;
-    for (let i = marks[0].page; i < pages.length && pages[i].role === "story"; i++) {
-      if (pages[i].plate) continue;
-      const started: number[] = [];
-      while (at < marks.length && marks[at].page === i) started.push(marks[at++].n);
-      const shown = [...(current >= 0 && !(started.length && pages[i].texts.length && startsWithSection(pages[i], started[0])) ? [current] : []), ...started];
-      if (started.length) current = started[started.length - 1];
-      if (shown.length) sectionRange.set(i, shown.length > 1 ? `${shown[0]}\u2013${shown[shown.length - 1]}` : String(shown[0]));
-    }
-  }
-
   // Les pages de fin : la première en belle page, les suivantes à la suite.
   let firstBack = true;
   const backPage = (title: string) => {
@@ -820,20 +824,15 @@ function compose(book: BookDoc, options: PrintOptions, strings: BookStrings, met
     }
     if (firstStory >= 0 && i >= firstStory && (p.role === "story" || p.role === "back")) {
       p.folio = i - firstStory + 1;
-      // Une illustration compte dans la pagination, sans numéro ni titre courant imprimés.
-      if (p.plate) return;
+      // Une illustration compte dans la pagination, sans numéro ni titre courant imprimés ; un livre-jeu n'imprime
+      // ni folio ni titre courant.
+      if (p.plate || gamebook) return;
       const label = String(p.folio);
       const w = measure(label, "regular", folioSize);
       const by = g.height - BOTTOM * INCH + 0.2 * INCH + folioSize * 0.8;
       p.texts.push({ x: p.recto ? g.width - g.outside - w : g.outside, y: by, text: label, font: "regular", size: folioSize, muted: true });
     }
-    const range = sectionRange.get(i);
-    if (range) {
-      const w = measure(range, "bold", headSize * 1.15);
-      p.texts.push({ x: left(p) + Math.max(0, (g.measure - w) / 2), y: g.top - 0.18 * INCH, text: range, font: "bold", size: headSize * 1.15 });
-      return;
-    }
-    if (p.role === "story" && !p.opening) {
+    if (p.role === "story" && !p.opening && !gamebook) {
       const head = upper((p.recto ? book.title : book.author || book.title).trim(), book.lang);
       const spacing = headSize * 0.16;
       const w = measure(head, "regular", headSize, spacing);

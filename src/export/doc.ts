@@ -28,7 +28,8 @@ export interface Run {
 export type Block =
   /** `anchor` : la carte dont c'est la fiche (titre visé par les liens des copies Markdown). */
   | { kind: "heading"; runs: Run[]; anchor?: string }
-  | { kind: "paragraph"; runs: Run[]; quote?: boolean; list?: "bullet" | "number"; index?: number }
+  /** `center` : ligne centrée (fin d'une section de livre-jeu). */
+  | { kind: "paragraph"; runs: Run[]; quote?: boolean; list?: "bullet" | "number"; index?: number; center?: boolean }
   /** Image d'une carte (nom d'un fichier de medias/) ; ses octets sont dans `ExportDoc.images`. */
   | { kind: "image"; name: string; alt?: string; place?: "page" | "chapter" };
 

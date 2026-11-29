@@ -273,18 +273,23 @@ describe("livre broché d'un livre-jeu (sections à la suite)", () => {
     expect(long[2][0]).toBeGreaterThanOrEqual(long[1][1]);
   });
 
-  it("rappelle en haut de page les numéros des sections qu'on y lit", () => {
-    const layout = layoutPaperback(gamebook(12, 1), options, strings, metrics);
-    const heads = layout.pages.map((p) => p.texts.find((t) => t.y < INCH && t.font === "bold")?.text).filter(Boolean);
-    expect(heads.length).toBeGreaterThan(0);
-    expect(heads[0]).toMatch(/^1(–\d+)?$/);
+  it("n'imprime ni numéros de section en haut de page, ni folios, ni titres courants", () => {
+    const layout = layoutPaperback(gamebook(3, 14), options, strings, metrics);
+    const height = KDP_TRIMS[DEFAULT_PRINT.trim].height * INCH;
+    const story = layout.pages.filter((p) => p.role === "story");
+    expect(story.length).toBeGreaterThan(2);
+    for (const p of story) {
+      expect(p.texts.every((t) => t.y > INCH * 0.6)).toBe(true);
+      expect(p.texts.every((t) => t.y < height - INCH * 0.6)).toBe(true);
+    }
   });
 
-  it("une section longue sur deux pages : la page suivante commence par son numéro", () => {
+  it("une section longue sur deux pages : la suite ne porte pas de numéro", () => {
     const layout = layoutPaperback(gamebook(3, 14), options, strings, metrics);
-    const heads = layout.pages.map((p) => p.texts.find((t) => t.y < INCH && t.font === "bold")?.text).filter(Boolean);
-    expect(heads).toContain("1");
-    expect(heads.some((h) => /^1–2$/.test(h!))).toBe(true);
+    const spans = layout.sections!;
+    expect(spans[1][1]).toBeGreaterThan(spans[1][0]);
+    const next = layout.pages[spans[1][0] + 1];
+    expect(next.texts.some((t) => t.font === "bold" && t.text === "1")).toBe(false);
   });
 
   it("le sommaire ne liste pas les sections numérotées", () => {
@@ -345,20 +350,31 @@ describe("images du livre broché", () => {
     expect(placed(layout)).toHaveLength(0);
   });
 
-  it("livre-jeu : la légende d'une illustration commence par le numéro de sa section", () => {
+  it("livre-jeu : l'image reste sous le numéro de sa section, sans légende", () => {
     const doc: BookDoc = {
       title: "Le Puits",
       author: "",
       lang: "fr",
       year: 2026,
       images: { a: img(800, 1200) },
-      sections: [1, 2, 3].map((n) => ({ kind: "chapter" as const, label: "", title: String(n), toc: String(n), section: n, blocks: [para(), ...(n === 2 ? [{ kind: "image" as const, name: "a", alt: "Le puits", place: "page" as const }] : []), para()] })),
+      sections: [1, 2, 3].map((n) => ({
+        kind: "chapter" as const,
+        label: "",
+        title: String(n),
+        toc: String(n),
+        section: n,
+        blocks: n === 2 ? [{ kind: "image" as const, name: "a", alt: "Margelle", place: "page" as const }, para()] : [para(), para()],
+      })),
     };
     const layout = layoutPaperback(doc, options(), strings, metrics);
     const [im] = placed(layout);
-    const caption = layout.pages[im.page].texts;
-    expect(caption.find((x) => x.font === "bold")?.text).toBe("2");
-    // Pas de rappel des sections en haut d'une illustration.
-    expect(caption.every((x) => x.y > INCH)).toBe(true);
+    const page = layout.pages[im.page];
+    const number = page.texts.find((x) => x.font === "bold" && x.text === "2");
+    // Le numéro est sur la page de l'image, juste au-dessus d'elle.
+    expect(number).toBeDefined();
+    expect(number!.y).toBeLessThan(im.y);
+    // Ni description ni numéro en légende.
+    expect(layout.pages.some((p) => p.texts.some((x) => x.text === "Margelle"))).toBe(false);
+    expect(page.plate).toBeUndefined();
   });
 });

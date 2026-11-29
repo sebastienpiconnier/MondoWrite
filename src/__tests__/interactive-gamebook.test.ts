@@ -81,6 +81,14 @@ describe("livre-jeu", () => {
     expect(JSON.stringify(doc)).not.toContain("->");
   });
 
+  it("écrit la fin une seule fois, centrée et en gras, même quand l'auteur l'a déjà écrite", () => {
+    const doc = gamebookDoc({ ...input(), manuscript: { ...manuscript, s4: "<p>La tour est haute.</p><p><strong>FIN.</strong></p>" } }).doc;
+    const n4 = numberSections(input()).findIndex((s) => s.id === "s4") + 1;
+    expect(lines(doc, n4)).toEqual(["La tour est haute.", "Fin."]);
+    const end = doc.chapters[n4].blocks.at(-1)!;
+    expect(end.kind === "paragraph" && end.center && end.runs[0].bold).toBe(true);
+  });
+
   it("fait des numéros des liens vers leur section", () => {
     const { doc, sections } = gamebookDoc(input());
     const run = doc.chapters[1].blocks.flatMap((b) => (b.kind === "paragraph" ? b.runs : [])).find((r) => r.chapter !== undefined)!;

@@ -115,6 +115,9 @@ const around = (template: string, vars: Record<string, string>): [string, string
   return i < 0 ? [text, ""] : [text.slice(0, i), text.slice(i + 3)];
 };
 
+/** Texte replié pour comparer deux fins (« FIN. » et « Fin. ») : sans casse, accents ni ponctuation. */
+const folded = (s: string) => s.normalize("NFD").replace(/[^\p{L}\p{N}]/gu, "").toLocaleLowerCase();
+
 /** Lettre capitale en tête (« Si vous… » après une condition, sinon le libellé tel quel). */
 const capital = (s: string) => s.charAt(0).toLocaleUpperCase() + s.slice(1);
 
@@ -159,6 +162,7 @@ export function gamebookDoc(input: GamebookInput): { doc: ExportDoc; sections: S
     const blocks: Block[] = htmlToBlocks(input.manuscript[s.id]);
     const lines: Run[][] = [];
     let ends = true;
+    let closing = "";
     for (const line of choicesIn(input.manuscript[s.id])) {
       if (line.kind === "raw") {
         const target = /^\s*->\s*([\p{L}\p{N}_]+)(?:\s+#(?:good|bad))?\s*$/u.exec(line.text)?.[1];
@@ -167,7 +171,7 @@ export function gamebookDoc(input: GamebookInput): { doc: ExportDoc; sections: S
         ends = false;
         if (id === END_TARGET) {
           const close = endText(divertEnding(line.text) ?? null);
-          if (close) lines.push([{ text: close }]);
+          if (close) closing = close;
         }
         else {
           const [before, after] = around(texts.goTo, {});
@@ -199,8 +203,14 @@ export function gamebookDoc(input: GamebookInput): { doc: ExportDoc; sections: S
       lines.push([{ text: capital(before) }, link(id), { text: after }]);
     }
     // Une scène sans aucun choix finit l'histoire, sans type (un type s'écrit en `-> END #bad`, lu plus haut).
-    if (ends) lines.push([{ text: texts.end }]);
+    if (ends) closing = texts.end;
     for (const runs of lines) blocks.push({ kind: "paragraph", runs: runs.filter((r) => r.text) });
+    if (closing) {
+      // La fin, une seule fois, centrée et en gras : un « FIN. » déjà écrit par l'auteur en dernier n'est pas répété.
+      const last = blocks.at(-1);
+      if (last?.kind === "paragraph" && folded(last.runs.map((r) => r.text).join("")) === folded(closing)) blocks.pop();
+      blocks.push({ kind: "paragraph", runs: [{ text: closing, bold: true }], center: true });
+    }
     chapters.push({ title: String(s.n), blocks });
   }
   return { doc: { title: input.title, author: input.author, lang, chapters }, sections };
