@@ -760,7 +760,7 @@ impl Server {
       {
         "name": "list_cards",
         "description": "Cartes de la Bible du projet (personnages, lieux, intrigues, objets…), avec leur accroche. Filtre facultatif par type. / The project's Bible cards (characters, places, plots…), optionally filtered by type.",
-        "inputSchema": { "type": "object", "properties": { "project": project, "type": { "type": "string", "description": "personnage, lieu, intrigue, theme, objet, groupe, evenement, regle, secret, question, idee… ou le libellé (Personnage, Character…)." } } },
+        "inputSchema": { "type": "object", "properties": { "project": project, "type": { "type": "string", "description": "personnage, lieu, intrigue, theme, objet, groupe, evenement, regle, terme (glossaire), secret, question, idee… ou le libellé (Personnage, Character…)." } } },
         "annotations": { "readOnlyHint": true }
       },
       {
@@ -780,7 +780,7 @@ impl Server {
         "description": "Crée une carte dans la Bible et sur le canevas (personnage, lieu, intrigue, objet, idée…), avec ses notes et des champs de sa fiche. Marquée « IA » et notée dans le journal de l'IA du projet ; l'auteur peut l'annuler. Projet ouvert en écriture dans MondoWrite. / Creates a card (marked as AI, logged, undoable).",
         "inputSchema": { "type": "object", "properties": {
           "project": project,
-          "type": { "type": "string", "description": "personnage, lieu, intrigue, theme, objet, groupe, evenement, regle, secret, question, idee… ou le libellé (Personnage, Character…)." },
+          "type": { "type": "string", "description": "personnage, lieu, intrigue, theme, objet, groupe, evenement, regle, terme (glossaire), secret, question, idee… ou le libellé (Personnage, Character…)." },
           "title": { "type": "string" },
           "notes": { "type": "string", "description": "Texte de la carte, en Markdown. [[Titre]] cite une autre carte (mention, fil tiré)." },
           "fields": { "type": "object", "additionalProperties": { "type": "string" }, "description": "Champs de la fiche, par libellé ou clé (Âge, Métier, Veut…)." }

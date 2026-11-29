@@ -29,6 +29,7 @@ import { wireFicheOf } from "../wires";
 import { PART_OF, partNumber, type PartKey } from "../bibleParts";
 import { COVER_NONE, type BibleExportOptions } from "../bibleExport";
 import { isMediaName } from "../media";
+import { punct } from "../typoRules";
 import { htmlToBlocks, runsText, type Block } from "./doc";
 
 export interface PackRun {
@@ -295,6 +296,8 @@ export function buildBiblePack(s: PackSource, options: BibleExportOptions, ctx: 
       // Les cartes du monde (lot 7) : groupes, objets, événements, règles.
       for (const type of ["groupe", "objet", "evenement", "regle"] as const) blocks.push(...worldBlocks(type));
       section(part, s.kind === "scenario" ? e.titles.universeScript : e.titles.universe, blocks);
+      // Glossaire (#175) : à part, en fin d'Univers, par ordre alphabétique. Le mot, sa définition, puis origine et variantes.
+      section(part, v.types.terme.section, glossaryBlocks());
     }
 
     if (part === "structure") {
@@ -472,6 +475,24 @@ export function buildBiblePack(s: PackSource, options: BibleExportOptions, ctx: 
       if (near.length > 0) out.push({ kind: "para", small: true, muted: true, runs: [{ text: `${t.bible.linkedTo} : `, bold: true }, { text: [...new Set(near)].join(", ") }] });
     }
     return out;
+  }
+
+  /** Glossaire (#175) : une ligne par terme, dans l'ordre alphabétique (byType), définition et détails dessous. */
+  function glossaryBlocks(): PackBlock[] {
+    const terms = byType("terme").filter((c) => c.title.trim());
+    if (terms.length === 0) return [];
+    const labels = { ...t.fiche.fields, ...((t.fiche.typeLabels as Partial<Record<string, Record<string, string>>>).terme ?? {}) } as Record<string, string>;
+    const colon = punct(":", lang);
+    const items = terms.map((c) => {
+      const variants = (c.fiche?.variantes ?? "").split(/\n+/).map((l) => l.trim()).filter(Boolean).join(", ");
+      const details = [
+        clean(c.fiche?.origine) ? `${labels.origine}${colon} ${clean(c.fiche?.origine)}` : "",
+        variants ? `${labels.variantes}${colon} ${variants}` : "",
+      ].filter(Boolean);
+      const note = [clean(c.fiche?.definition) || firstSentence(c.html), ...details].filter(Boolean).join(" · ");
+      return { mark: "", text: c.title.trim(), note: note || undefined };
+    });
+    return [{ kind: "list", columns: 1, items }];
   }
 
   /** Grille des fils de la saison : intrigues × épisodes, s'il y a au moins deux épisodes et un fil. */

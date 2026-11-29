@@ -40,6 +40,7 @@ const TYPE_HINTS: Partial<Record<CardType, string>> = {
   objet: "an object that matters to the story",
   evenement: "an event of the story world, past or offstage",
   regle: "a rule of the story world: magic, society, technology",
+  terme: "a word of the story world: invented word, demonym, expression, slang, title, curse",
   secret: "a secret someone keeps",
   theme: "a theme",
   question: "an open question the writer asks themself",

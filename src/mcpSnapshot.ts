@@ -146,7 +146,7 @@ const SCENE_SKIP = new Set(["synopsis", "statut", "pov", "intrigue"]);
 const CARD_SKIP = new Set(["principal", "accroche", "couleur"]);
 
 /** Types dont on relève les scènes qui les nomment. */
-const NAMED_TYPES = new Set(["personnage", "lieu", "objet", "groupe", "evenement"]);
+const NAMED_TYPES = new Set(["personnage", "lieu", "objet", "groupe", "evenement", "terme"]);
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const hasWord = (text: string, word: string) => new RegExp(`(?<![\\p{L}\\p{N}]-?)${escape(word)}(?!-?[\\p{L}\\p{N}])`, "u").test(text);

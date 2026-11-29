@@ -2984,6 +2984,31 @@ const scenarios = [
     },
   },
   {
+    name: "Terme et Glossaire (#175) : la rubrique n'apparaît qu'avec un premier terme, par ordre alphabétique",
+    async run(h) {
+      const { page } = h;
+      await h.create("Glossaire");
+      await h.view(3);
+      await until(() => page.locator(".bible, .bible-main").first().isVisible(), "la Bible ne s'affiche pas");
+      assert(!(await page.locator(".bible-toc").getByText("Glossaire", { exact: false }).count()), "le Glossaire est là sans aucun terme");
+      await h.view(1);
+      for (const word of ["Velours", "Avoine"]) {
+        await page.locator(".add-card-main").click();
+        await page.getByRole("menuitem", { name: /^Terme/ }).click();
+        await page.keyboard.type(word);
+        await page.keyboard.press("Escape");
+        await h.pane();
+      }
+      await h.view(3);
+      await until(() => page.locator(".bible-toc").getByText("Glossaire", { exact: false }).first().isVisible(), "pas de Glossaire dans le sommaire");
+      await page.locator(".bible-toc").getByText("Glossaire", { exact: false }).first().click();
+      await page.locator('[data-group="terme"] textarea.bible-title').first().waitFor();
+      const titles = await page.locator('[data-group="terme"] textarea.bible-title').evaluateAll((els) => els.map((e) => (e.value ?? e.textContent ?? "").trim()).filter(Boolean));
+      assert(titles.join(",") === "Avoine,Velours", `ordre du Glossaire : ${titles.join(",")}`);
+      await h.saved((f) => Object.values(f).some((v) => v.includes("type: terme") && v.includes("Avoine")), "la carte Terme n'est pas enregistrée");
+    },
+  },
+  {
     name: "iPhone (390 × 844) : quatre onglets, une carte créée s'ouvre en grand",
     context: { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 },
     async run(h) {

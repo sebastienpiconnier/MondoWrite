@@ -21,6 +21,7 @@ export const PART_OF: Record<CardType, PartKey> = {
   objet: "univers",
   evenement: "univers",
   regle: "univers",
+  terme: "univers",
   secret: "structure",
   intrigue: "structure",
   scene: "structure",

@@ -64,6 +64,7 @@ export function findCard<T extends Pick<CardData, "id" | "title">>(cards: readon
 const ENGLISH_TYPES: Record<string, CardType> = {
   idea: "idee", character: "personnage", place: "lieu", location: "lieu", setting: "lieu", scene: "scene", plot: "intrigue", subplot: "intrigue",
   storyline: "intrigue", group: "groupe", faction: "groupe", object: "objet", item: "objet", prop: "objet", event: "evenement", rule: "regle",
+  term: "terme", word: "terme", glossary: "terme", jargon: "terme", slang: "terme",
   secret: "secret", theme: "theme", question: "question", link: "lien", episode: "episode",
 };
 

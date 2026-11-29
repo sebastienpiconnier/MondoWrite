@@ -41,8 +41,9 @@ export function CardSheet({ card, startOpen, omit }: { card: CardData; startOpen
   const nodes = useCosmos((s) => (card.type === "episode" ? s.nodes : null));
   const people = (nodes ?? []).filter((n) => n.data.type === "personnage" && n.data.title.trim()).map((n) => n.data);
   const filled = fields.filter((key) => card.fiche?.[key]?.trim()).length;
-  // Ouverte d'office quand quelque chose est rempli ; sinon un bouton invite à la compléter.
-  const [open, setOpen] = useState(startOpen ?? filled > 0);
+  // Ouverte d'office quand quelque chose est rempli ; sinon un bouton invite à la compléter. Un terme (#175) l'a
+  // toujours ouverte : sa définition est l'essentiel de la carte.
+  const [open, setOpen] = useState(startOpen ?? (filled > 0 || card.type === "terme"));
   // Champs vides affichés. Une fiche vide les montre tous, et les garde à l'écran pendant qu'on la remplit
   // (sinon, le premier champ rempli faisait disparaître les autres).
   const [more, setMore] = useState(filled === 0);

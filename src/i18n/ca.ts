@@ -454,6 +454,11 @@ export const ca = {
       section: "Regles del món",
       titlePlaceholder: "La regla, en poques paraules",
     },
+    terme: {
+      label: "Terme",
+      section: "Glossari",
+      titlePlaceholder: "La paraula, tal com s’escriu",
+    },
     secret: {
       label: "Secret",
       section: "Secrets",
@@ -525,6 +530,7 @@ export const ca = {
       fit: "Mostra-ho tot",
     },
     newCard: {
+      terme: "Una paraula del món: nom inventat, gentilici, renec…",
       idee: "Una targeta buida (tecla N)",
       lien: "Enganxa o escriu una adreça",
       image: "Una foto lliure o una imatge d’aquest dispositiu",
@@ -3520,6 +3526,7 @@ export const ca = {
       objet: "Fitxa d’objecte",
       evenement: "Fitxa d’esdeveniment",
       regle: "Fitxa de regla",
+      terme: "Fitxa del terme",
       secret: "Fitxa de secret",
       question: "Estat de la pregunta",
       theme: "Fitxa de tema",
@@ -3560,6 +3567,8 @@ export const ca = {
       exceptions: "Excepcions",
       cout: "Què costa",
       transgression: "Si algú la trenca",
+      definition: "Definició",
+      variantes: "Variants",
       but: "Què vol",
       fonctionnement: "Com funciona",
       ressources: "Els seus recursos",
@@ -3610,12 +3619,14 @@ export const ca = {
     issueUntitled: "Personatge sense nom",
     valueNone: "Sense definir",
     typeLabels: {
+      terme: { origine: "Origen de la paraula" },
       scene: {
         but: "Objectiu de l’escena",
         tournant: "Gir",
       },
     },
     typePlaceholders: {
+      terme: { origine: "D’on ve la paraula: llengua, etimologia, qui la fa servir" },
       episode: {
         numero: "1",
         synopsis: "Tres o quatre frases: què passa, què canvia, on ens deixa l’episodi.",
@@ -3665,6 +3676,8 @@ export const ca = {
       exceptions: "Què se n’escapa",
       cout: "El preu de fer-la servir",
       transgression: "Què li passa a qui la trenca",
+      definition: "Què vol dir la paraula, en una o dues frases",
+      variantes: "Una forma per línia: plural, femení, derivats",
       fonctionnement: "Qui mana, com s’hi entra, les seves normes",
       ressources: "Diners, armes, influència, coneixement",
       verite: "Què va passar realment",

@@ -345,7 +345,7 @@ export interface CoherenceAlert {
 }
 
 /** Cartes de la bible d'abord (ce qui peut se contredire), puis le reste ; images, liens et documents en dernier. */
-const COHERENCE_ORDER: CardType[] = ["personnage", "lieu", "evenement", "scene", "intrigue", "episode", "groupe", "objet", "regle", "secret", "theme", "idee", "question"];
+const COHERENCE_ORDER: CardType[] = ["personnage", "lieu", "evenement", "scene", "intrigue", "episode", "groupe", "objet", "regle", "terme", "secret", "theme", "idee", "question"];
 const coherenceRank = (type: CardType) => {
   const i = COHERENCE_ORDER.indexOf(type);
   return i < 0 ? COHERENCE_ORDER.length : i;
