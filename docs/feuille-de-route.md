@@ -15,7 +15,7 @@ Règles :
 - on ne cite pas le logiciel qui a inspiré une idée ; un nom de logiciel n'apparaît que pour la compatibilité
   (import Scrivener, fichiers Final Draft, Fountain) ou pour du code repris (licence, `THIRD-PARTY-NOTICES.md`).
 
-Dernière mise à jour : 28 novembre 2026 (lot 20, 1.50.0 faite).
+Dernière mise à jour : 29 novembre 2026 (lot 20, 1.51.0 faite).
 
 ## Ordre / Order
 
@@ -29,7 +29,7 @@ batches (GitHub milestones), easiest first, by theme. Batches 1 (writing: #23, #
    séparées), #158, #161, #162
 2. Lot 20 · Frise et courbes / Timeline and arcs : la 1.50.0 (#169, #170, #171, #172, #173) est faite ; #176
    (préparations sur la frise, promesses ouvertes, « entraîne » / setups on the timeline, open promises, leads to)
-   aussi, et #175 (type Terme et glossaire / Term card type and glossary) aussi
+   aussi, et #175 (type Terme et glossaire / Term card type and glossary) aussi : 1.51.0
 3. Lot 6 · Import et narration / Import and narration : #28 finitions de
    l'import Scrivener
 4. Lot 7 · Mobile sur appareil / Mobile on device : #32 (iPad réel, Android)
