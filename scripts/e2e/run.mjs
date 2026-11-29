@@ -1177,7 +1177,9 @@ const scenarios = [
       await until(() => inCard.isVisible(), "la fin de scène n'est pas dans la carte agrandie");
       assert((await inCard.count()) === 1, "la question est posée deux fois dans la carte agrandie");
       // Statistiques › Courbes : la courbe de Sarah, en score cumulé (une seule scène notée : trop peu pour la lire).
-      await page.keyboard.press("Escape");
+      // Fermée par sa croix : sous charge, Échap partait avant que la fenêtre ait le focus.
+      await page.locator("dialog[open] .expanded-close").click();
+      await until(async () => (await page.locator("dialog[open]").count()) === 0, "la carte agrandie ne se ferme pas");
       await h.view(4);
       await page.locator(".ms-meta").getByRole("button", { name: "Plus d’actions", exact: true }).click();
       await page.getByRole("menuitem", { name: /Statistiques/ }).click();
@@ -2995,7 +2997,10 @@ const scenarios = [
       for (const word of ["Velours", "Avoine"]) {
         await page.locator(".add-card-main").click();
         await page.getByRole("menuitem", { name: /^Terme/ }).click();
+        // Le titre de la carte neuve prend le focus un peu plus tard sous charge : l'attendre avant de taper.
+        await until(() => page.evaluate(() => document.activeElement?.classList.contains("card-title") && !document.activeElement.value), "le titre du terme n'a pas le focus");
         await page.keyboard.type(word);
+        await until(() => page.evaluate((w) => document.activeElement?.value === w, word), "le titre du terme n'est pas écrit");
         await page.keyboard.press("Escape");
         await h.pane();
       }
@@ -3003,7 +3008,9 @@ const scenarios = [
       await until(() => page.locator(".bible-toc").getByText("Glossaire", { exact: false }).first().isVisible(), "pas de Glossaire dans le sommaire");
       await page.locator(".bible-toc").getByText("Glossaire", { exact: false }).first().click();
       await page.locator('[data-group="terme"] textarea.bible-title').first().waitFor();
-      const titles = await page.locator('[data-group="terme"] textarea.bible-title').evaluateAll((els) => els.map((e) => (e.value ?? e.textContent ?? "").trim()).filter(Boolean));
+      const read = () => page.locator('[data-group="terme"] textarea.bible-title').evaluateAll((els) => els.map((e) => (e.value ?? e.textContent ?? "").trim()).filter(Boolean));
+      await until(async () => (await read()).length === 2, "les deux termes ne sont pas dans le Glossaire");
+      const titles = await read();
       assert(titles.join(",") === "Avoine,Velours", `ordre du Glossaire : ${titles.join(",")}`);
       await h.saved((f) => Object.values(f).some((v) => v.includes("type: terme") && v.includes("Avoine")), "la carte Terme n'est pas enregistrée");
     },
