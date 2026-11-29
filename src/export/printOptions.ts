@@ -43,7 +43,10 @@ export interface PrintOptions {
   newsletter: string;
   /** « Du même auteur » : un titre par ligne. */
   alsoBy: string;
-  /** Livre-jeu pour l'écran (#123) : renvois cliquables, couverture en page 1, sans page blanche ni grand fond. */
+  /**
+   * Livre-jeu pour l'écran (#123) : renvois cliquables, couverture en page 1, sans page blanche ni grand fond. Posé
+   * par l'export « Livre-jeu (PDF) » seulement, jamais gardé dans le projet.
+   */
   screen: boolean;
 }
 
@@ -70,7 +73,7 @@ export function cleanPrint(raw: unknown): PrintOptions {
     website: text(p.website, 200),
     newsletter: text(p.newsletter, 200),
     alsoBy: text(p.alsoBy, 2000, true),
-    screen: flag(p.screen, DEFAULT_PRINT.screen),
+    screen: false,
   };
 }
 

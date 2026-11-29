@@ -153,6 +153,8 @@ export async function preparePaperback(book: BookDoc, options: PrintOptions, str
           if (target && printed[target.page]) {
             const w = fonts[t.font].widthOfTextAtSize(noThinSpace(t.text), t.size);
             const base = layout.height - t.y;
+            // Souligné, comme un lien.
+            page.drawLine({ start: { x: t.x, y: base - t.size * 0.12 }, end: { x: t.x + w, y: base - t.size * 0.12 }, thickness: Math.max(0.5, t.size * 0.06), color: linkInk });
             const annot = pdf.context.obj({
               Type: "Annot",
               Subtype: "Link",

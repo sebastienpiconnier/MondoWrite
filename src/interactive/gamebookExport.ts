@@ -2,7 +2,7 @@
 
 import { exportDocument } from "../export";
 import { fmt, getT } from "../i18n";
-import type { ExportedFile } from "../screenplay/export";
+import { fileName, type ExportedFile } from "../screenplay/export";
 import { storage } from "../storage";
 import { useCosmos } from "../store";
 import { useSettings } from "../settings";
@@ -63,4 +63,25 @@ export async function gamebookFile(format: "epub" | "pdf", title: string, author
   const t = getT();
   const full = await (await import("../export/images")).withImages(doc, (n) => storage.mediaUrl(n));
   return exportDocument(full, format, { name: fmt(t.interactive.gamebook.name, { title }), paper: useCosmos.getState().paper, contents: t.exports.contents });
+}
+
+/**
+ * Le livre-jeu en PDF pour l'écran (#123) : la mise en page du livre broché (format et réglages du projet), avec la
+ * couverture en première page, sans page blanche ni marge de reliure, et des renvois cliquables, en gras et soulignés.
+ */
+export async function gamebookScreenFile(): Promise<ExportedFile | null> {
+  const t = getT();
+  const state = useCosmos.getState();
+  const { lang, author } = useSettings.getState();
+  const { bookOf } = await import("../export/projectDocs");
+  const { bookImageNames } = await import("../export/paperback");
+  const base = bookOf(state, { t, lang, author }, new Date().getFullYear());
+  const doc = gamebookPaperback(base, true);
+  if (!doc.sections.some((s) => s.kind === "chapter" && s.section !== undefined)) return null;
+  const names = bookImageNames(doc);
+  const { loadImages, PRINT_SIDE } = await import("../export/images");
+  const images = names.length > 0 ? await loadImages(names, (n) => storage.mediaUrl(n), PRINT_SIDE) : {};
+  const prepared = await (await import("../export/paperbackPdf")).preparePaperback({ ...doc, images }, { ...state.print, screen: true }, t.paperback.book);
+  const title = state.title.trim() || t.home.untitled;
+  return { name: `${fileName(fmt(t.interactive.gamebook.name, { title }), "mondowrite")}.pdf`, extension: "pdf", mime: "application/pdf", data: await prepared.save() };
 }

@@ -1449,10 +1449,6 @@ export const fr = {
     saveCover: "Enregistrer le gabarit de couverture (PDF)",
     coverName: "{title}, gabarit de couverture",
     interiorName: "{title}, intérieur",
-    screen: "Pour l’écran (livre-jeu)",
-    screenHint: "Renvois cliquables, couverture en première page, sans marge de reliure ni page blanche. Pour lire sur une liseuse ou un ordinateur, pas pour KDP.",
-    screenName: "{title}, livre-jeu pour l’écran",
-    screenSave: "Enregistrer le PDF pour l’écran…",
     book: {
       copyright: "Copyright © {year} {name}",
       rights: "Tous droits réservés.",

@@ -1507,10 +1507,6 @@ export const en: Messages = {
     saveCover: "Save the cover template (PDF)",
     coverName: "{title}, cover template",
     interiorName: "{title}, interior",
-    screen: "For the screen (gamebook)",
-    screenHint: "Clickable references, cover on the first page, no binding margin or blank pages. For reading on an e-reader or computer, not for KDP.",
-    screenName: "{title}, gamebook for the screen",
-    screenSave: "Save the PDF for the screen…",
     book: {
       copyright: "Copyright © {year} {name}",
       rights: "All rights reserved.",

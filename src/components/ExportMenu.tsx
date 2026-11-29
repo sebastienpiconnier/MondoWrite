@@ -213,11 +213,15 @@ export function ExportMenu() {
     : { key: "ms-web", label: all.interactive.web.menuDialog, open: () => useCosmos.getState().setDialog("webPage") };
   // Lot 8 : le livre-jeu, sections mélangées et numérotées.
   // Le livre-jeu imprimé passe par le livre broché (même typographie, formats KDP) : ici, l'EPUB seulement.
-  const gamebookItems = (["epub"] as const).map((f) => ({
-    key: `ms-gamebook-${f}`,
-    label: all.interactive.gamebook[f],
-    build: async () => (await import("../interactive/gamebookExport")).gamebookFile(f, info().title, info().author),
-  }));
+  const gamebookItems = [
+    ...(["epub"] as const).map((f) => ({
+      key: `ms-gamebook-${f}`,
+      label: all.interactive.gamebook[f],
+      build: async () => (await import("../interactive/gamebookExport")).gamebookFile(f, info().title, info().author),
+    })),
+    // #123 : le livre-jeu en PDF pour l'écran (renvois cliquables), à part du livre broché pour KDP.
+    { key: "ms-gamebook-pdf", label: all.interactive.gamebook.pdf, build: async () => (await import("../interactive/gamebookExport")).gamebookScreenFile() },
+  ];
 
   type Group = { title: string; empty?: string; items: { key: string; label: string; extension?: string; build?: () => Promise<ExportedFile | null>; open?: () => void }[] };
   // Roman interactif : l'histoire d'abord (page web, livre-jeu, livre broché, Ink), puis le texte à la suite, qui

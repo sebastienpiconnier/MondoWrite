@@ -49,9 +49,18 @@ function gamebook(count = 6, extra: Partial<BookDoc> = {}): BookDoc {
 const print = (screen: boolean): PrintOptions => ({ ...DEFAULT_PRINT, screen });
 
 describe("livre-jeu pour l'écran (#123)", () => {
-  it("réglage gardé dans le projet, décoché par défaut", () => {
+  it("jamais gardé dans le projet : seul l'export « Livre-jeu (PDF) » le pose", () => {
     expect(cleanPrint({}).screen).toBe(false);
-    expect(cleanPrint({ screen: true }).screen).toBe(true);
+    expect(cleanPrint({ screen: true }).screen).toBe(false);
+  });
+
+  it("les renvois sont en gras", () => {
+    const layout = layoutPaperback(gamebook(), print(true), strings, metrics);
+    const refs = layout.pages.flatMap((p) => p.texts.filter((t) => t.link !== undefined));
+    expect(refs.every((r) => r.font === "bold")).toBe(true);
+    // La version imprimée ne change pas leur graisse.
+    const plain = layoutPaperback(gamebook(), print(false), strings, metrics).pages.flatMap((p) => p.texts.filter((t) => t.link !== undefined));
+    expect(plain.every((r) => r.font === "regular")).toBe(true);
   });
 
   it("chaque renvoi porte sa section, et chaque section dit où elle commence", () => {
@@ -63,7 +72,7 @@ describe("livre-jeu pour l'écran (#123)", () => {
       const at = layout.anchors![r.link!];
       expect(at).toBeDefined();
       // Le numéro de la section visée est bien là, sur cette page, en gras.
-      const number = layout.pages[at.page].texts.find((t) => t.font === "bold" && t.text === String(r.link));
+      const number = layout.pages[at.page].texts.find((t) => t.font === "bold" && t.link === undefined && t.text === String(r.link));
       expect(number).toBeDefined();
       expect(number!.y).toBeGreaterThanOrEqual(at.y);
     }

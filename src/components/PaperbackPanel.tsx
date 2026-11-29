@@ -40,13 +40,11 @@ export function PaperbackPanel() {
   const title = () => useCosmos.getState().title.trim() || t.home.untitled;
   // Roman interactif : l'intérieur est le livre-jeu (sections numérotées à la suite), pas le texte dans l'ordre du livre.
   const interactive = useInteractive();
-  // Livre-jeu pour l'écran (#123) : ni gabarit ni couverture KDP, ni limites de pages.
-  const screen = interactive && print.screen;
   // Images du livre, gardées d'une mise en page à l'autre (on ne relit que celles qui manquent).
   const images = useRef<Record<string, DocImage>>({});
   const book = async (): Promise<BookDoc> => {
     const base = bookOf(useCosmos.getState(), { t, lang, author: useSettings.getState().author }, new Date().getFullYear());
-    const doc = interactive ? (await import("../interactive/gamebookExport")).gamebookPaperback(base, print.screen) : base;
+    const doc = interactive ? (await import("../interactive/gamebookExport")).gamebookPaperback(base) : base;
     const names = bookImageNames(doc);
     const missing = names.filter((n) => !(n in images.current));
     if (missing.length > 0) {
@@ -71,7 +69,7 @@ export function PaperbackPanel() {
         if (id !== run.current) return;
         setState({ kind: "ready", prepared });
         // Livre-jeu (lot 13) : les pages de chaque section, lues par « Vérifier » tant que les numéros ne changent pas.
-        if (interactive && !print.screen) usePaperbackSpreads.setState({ key: numbersKey(projectSections(useCosmos.getState()).numbers), spans: prepared.layout.sections ?? null });
+        if (interactive) usePaperbackSpreads.setState({ key: numbersKey(projectSections(useCosmos.getState()).numbers), spans: prepared.layout.sections ?? null });
       } catch (err) {
         console.error(err);
         if (id === run.current) setState({ kind: "failed" });
@@ -87,7 +85,7 @@ export function PaperbackPanel() {
     setMessage(t.screenplay.export.working);
     try {
       const { prepared } = state;
-      const name = fmt(which === "interior" ? (screen ? k.screenName : k.interiorName) : k.coverName, { title: title() });
+      const name = fmt(which === "interior" ? k.interiorName : k.coverName, { title: title() });
       const data =
         which === "interior"
           ? await prepared.save()
@@ -162,16 +160,9 @@ export function PaperbackPanel() {
           <label>
             <input type="checkbox" checked={print.dropCap} onChange={(e) => setPrint({ dropCap: e.target.checked })} /> {k.dropCap}
           </label>
-          {/* Livre-jeu (#123) : la même mise en page, pour lire à l'écran (renvois cliquables). */}
-          {interactive && (
-            <label title={k.screenHint}>
-              <input type="checkbox" checked={print.screen} onChange={(e) => setPrint({ screen: e.target.checked })} /> {k.screen}
-            </label>
-          )}
         </fieldset>
       </div>
       {ownCopyright && <p className="paperback-note">{k.ownCopyright}</p>}
-      {screen && <p className="paperback-note">{k.screenHint}</p>}
       <div className="paperback-grid">
         <label className="replace-field">
           <span>{k.website}</span>
@@ -188,30 +179,28 @@ export function PaperbackPanel() {
       </label>
       <p className="replace-count" role="status">
         {status}
-        {state.kind === "ready" && !screen && state.prepared.tooFew && <span className="paperback-warning"> {fmt(k.tooFew, { n: KDP_MIN_PAGES })}</span>}
-        {state.kind === "ready" && !screen && state.prepared.tooMany && <span className="paperback-warning"> {fmt(k.tooMany, { n: KDP_MAX_PAGES[print.paper] })}</span>}
+        {state.kind === "ready" && state.prepared.tooFew && <span className="paperback-warning"> {fmt(k.tooFew, { n: KDP_MIN_PAGES })}</span>}
+        {state.kind === "ready" && state.prepared.tooMany && <span className="paperback-warning"> {fmt(k.tooMany, { n: KDP_MAX_PAGES[print.paper] })}</span>}
       </p>
-      {state.kind === "ready" && interactive && !screen && <SpreadNote />}
+      {state.kind === "ready" && interactive && <SpreadNote />}
       {message && (
         <p className="replace-count" role="status">
           {message}
         </p>
       )}
       {/* Couverture complète (#78) : elle attend le nombre de pages de l'intérieur pour la largeur du dos. */}
-      {!screen && (state.kind === "ready" || state.kind === "busy") && <FullCoverSection pages={state.kind === "ready" ? state.prepared.pages : null} />}
+      {(state.kind === "ready" || state.kind === "busy") && <FullCoverSection pages={state.kind === "ready" ? state.prepared.pages : null} />}
       {/* Le gabarit de couverture au-dessus ; Fermer et l'export de l'intérieur sur la même ligne. */}
       <div className="assistant-actions replace-actions paperback-actions">
-        {!screen && (
-          <button type="button" disabled={state.kind !== "ready" || saving} onClick={() => void save("cover")}>
-            {k.saveCover}
-          </button>
-        )}
+        <button type="button" disabled={state.kind !== "ready" || saving} onClick={() => void save("cover")}>
+          {k.saveCover}
+        </button>
         <div className="paperback-row">
           <button type="button" onClick={() => useCosmos.getState().setDialog(null)}>
             {t.gallery.close}
           </button>
           <button type="button" className="is-primary" disabled={state.kind !== "ready" || saving} onClick={() => void save("interior")}>
-            {screen ? k.screenSave : k.saveInterior}
+            {k.saveInterior}
           </button>
         </div>
       </div>

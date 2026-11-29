@@ -948,7 +948,11 @@ export function layoutPaperback(source: BookDoc, options: PrintOptions, strings:
   // Notes de bas de page : « [n] » dans le texte, les notes à la fin de leur chapitre ou de leur page du livre.
   const book: BookDoc = { ...source, sections: source.sections.map((sec) => ({ ...sec, blocks: endnotes(sec.blocks, source.notesTitle ?? "Notes") })) };
   // Livre-jeu pour l'écran (#123) : pas de reliure, les deux marges sont celles du bord extérieur.
-  if (options.screen && book.sections.some((s) => s.kind === "chapter" && s.section !== undefined)) return compose(book, options, strings, metrics, KDP_TRIMS[options.trim].outside);
+  if (options.screen && book.sections.some((s) => s.kind === "chapter" && s.section !== undefined)) {
+    // Les renvois en gras (et soulignés au dessin), pour qu'on les voie et qu'on les touche.
+    const bold = (blocks: Block[]) => blocks.map((b): Block => (b.kind === "paragraph" && b.runs.some((r) => r.chapter !== undefined) ? { ...b, runs: b.runs.map((r) => (r.chapter !== undefined ? { ...r, bold: true } : r)) } : b));
+    return compose({ ...book, sections: book.sections.map((s) => ({ ...s, blocks: bold(s.blocks) })) }, options, strings, metrics, KDP_TRIMS[options.trim].outside);
+  }
   let gutter = gutterFor(Math.max(KDP_MIN_PAGES, pagesGuess));
   let layout = compose(book, options, strings, metrics, gutter);
   for (let pass = 0; pass < 8; pass++) {
