@@ -204,7 +204,7 @@ export function Toile() {
     if (hidden.size === 0 && !hideWires && !onlySetups) return edges;
     const lit = new Set(wiresShown);
     return edges.map((e) =>
-      hidden.has(e.source) || hidden.has(e.target) || !wireShown(e, hideWires, lit) || (onlySetups && !setupOf(e)) ? { ...e, hidden: true } : e,
+      hidden.has(e.source) || hidden.has(e.target) || !wireShown(e, hideWires, lit) || (onlySetups && !setupOf(e) && !causeOf(e)) ? { ...e, hidden: true } : e,
     );
   }, [edges, hidden, hideWires, wiresShown, onlySetups]);
   // Roman interactif (lot 11, #91) : le canevas est la carte des choix. Les flèches de choix se lisent dans les blocs

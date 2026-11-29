@@ -112,6 +112,13 @@ export function setupScenes(edges: readonly SetupEdge[]): Set<string> {
   return new Set(setupsByScene(edges).keys());
 }
 
+/** Scènes reliées par une préparation ou une cause : ce que garde le filtre « Préparations et causes seulement ». */
+export function linkedScenes(edges: readonly SetupEdge[]): Set<string> {
+  const out = setupScenes(edges);
+  for (const e of edges) if (causeOf(e)) out.add(e.source).add(e.target);
+  return out;
+}
+
 /** La scène et celles qu'elle prépare ou qui la préparent : ce qui reste net quand on la met en avant. */
 export function setupCircle(edges: readonly SetupEdge[], id: string): Set<string> {
   const s = setupsOf(edges, id);

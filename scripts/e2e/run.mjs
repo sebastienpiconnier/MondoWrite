@@ -377,11 +377,11 @@ const scenarios = [
       await badge.click();
       await until(() => page.getByText("Préparations de « Le dîner »").isVisible(), "la pastille ne met pas les préparations en avant");
       await page.getByRole("button", { name: "Tout revoir" }).click();
-      // Filtre « Préparations seulement ».
+      // Filtre « Préparations et causes seulement ».
       await page.getByRole("button", { name: "Filtrer les cartes" }).click();
-      await page.getByLabel("Préparations seulement").check();
+      await page.getByLabel("Préparations et causes seulement").check();
       await page.keyboard.press("Escape");
-      await until(() => page.getByText("Filtre actif : préparations seulement").isVisible(), "le filtre des préparations n'est pas annoncé");
+      await until(() => page.getByText("Filtre actif : préparations et causes seulement").isVisible(), "le filtre des préparations n'est pas annoncé");
       await page.locator(".filter-banner").getByRole("button", { name: "Tout afficher" }).click();
       // L'onglet « Scène » du Manuscrit dit ce que la scène prépare.
       await h.view(4);
@@ -526,12 +526,10 @@ const scenarios = [
       await until(() => colored.count(), "aucune scène colorée dans le Plan");
       assert(/^Intrigues?\s:\s/u.test((await colored.getAttribute("title")) ?? ""), `pas de nom d'intrigue au survol : ${await colored.getAttribute("title")}`);
       assert(/Intrigue/.test(await colored.locator(".sr-only").first().innerText()), "pas de nom d'intrigue pour un lecteur d'écran");
-      if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/plot-157-plan.png` });
       await h.view(3);
       await page.locator(".bible-toc").getByRole("button", { name: /Intrigues/ }).first().click();
       await until(() => page.locator(".plot-color.is-named").count(), "la fiche d'une intrigue ne nomme pas ses couleurs");
       await until(() => page.getByRole("radio", { name: "Vermillon" }).count(), "la couleur « Vermillon » n'est pas proposée");
-      if (process.env.E2E_SHOTS) await page.locator(".plot-color").first().screenshot({ path: `${process.env.E2E_SHOTS}/plot-157-picker.png` });
     },
   },
   {
@@ -547,7 +545,6 @@ const scenarios = [
       const mark = ribbon.locator(".ribbon-mark").nth(1);
       await mark.click({ force: true });
       await until(async () => /%/.test((await ribbon.locator(".ribbon-peek").innerText().catch(() => "")) ?? ""), "toucher un trait ne dit pas le nom de l'étape");
-      if (process.env.E2E_SHOTS) await ribbon.screenshot({ path: `${process.env.E2E_SHOTS}/ribbon-163.png` });
       const hint = page.locator(".scene-setups-hint");
       if (await hint.count()) assert(/prépare ce qu’une autre paie/.test(await hint.first().innerText()), "l'aide des préparations manque");
     },
@@ -711,7 +708,6 @@ const scenarios = [
       const n = Number((await count.innerText()).split(" ")[0]);
       assert(n === (await page.locator(".search-result").count()), `${n} passages annoncés, ${await page.locator(".search-result").count()} listés`);
       assert((await count.getAttribute("aria-live")) === "polite", "le nombre n'est pas annoncé poliment");
-      if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/search-160.png` });
       await page.locator(".search-input").fill("zzzz");
       await until(async () => (await count.innerText()) === "", "un nombre reste affiché sans résultat");
       await page.keyboard.press("Escape");
@@ -1306,7 +1302,7 @@ const scenarios = [
       const { page } = h;
       await h.create("Promesses et causes");
       await h.view(2);
-      for (const title of ["Alpha", "Bravo", "Charlie"]) {
+      for (const title of ["Alpha", "Bravo", "Charlie", "Delta"]) {
         await page.getByPlaceholder("Nouvelle scène…").fill(title);
         await page.getByPlaceholder("Nouvelle scène…").press("Enter");
         await h.wait(150);
@@ -1315,14 +1311,16 @@ const scenarios = [
       await until(async () => (await page.locator(".ms-title").inputValue()) === "Alpha", "le Manuscrit ne s'ouvre pas sur la première scène");
       const box = page.locator(".sp-side .scene-setups");
       // Alpha promet « le fusil » : la promesse est dans l'onglet Scène, dans la fiche et dans « À faire ».
-      await box.getByRole("button", { name: "Promet…" }).click();
+      await box.getByRole("button", { name: "Relier cette scène à une autre" }).click();
+      await page.getByRole("menuitem", { name: "Cette scène promet…" }).click();
       await page.getByRole("textbox", { name: "Ce que la scène promet" }).fill("le fusil");
       await page.keyboard.press("Enter");
       await until(() => box.locator(".scene-promise-text", { hasText: "le fusil" }).count(), "la promesse n'est pas montrée");
       await h.saved((f) => Object.entries(f).some(([k, v]) => k.startsWith("cartes/") && /promesses/.test(v) && /le fusil/.test(v)), "la promesse n'est pas dans la fiche de la scène");
       assert(/\(\d+\)/.test((await page.locator(".todo-button").getAttribute("aria-label")) ?? "") && /\(1\)/.test((await page.locator(".todo-button").getAttribute("aria-label")) ?? ""), "« À faire » ne compte pas la promesse");
       // Alpha entraîne Bravo.
-      await box.getByRole("button", { name: "Entraîne…" }).click();
+      await box.getByRole("button", { name: "Relier cette scène à une autre" }).click();
+      await page.getByRole("menuitem", { name: "Cette scène entraîne…" }).click();
       await page.getByRole("searchbox", { name: "Chercher par numéro, titre ou synopsis" }).fill("Bravo");
       await page.locator(".scene-setups-choices button", { hasText: "Bravo" }).click();
       await page.getByRole("button", { name: "Relier", exact: true }).click();
@@ -1356,6 +1354,17 @@ const scenarios = [
       await until(async () => (await box.locator(".scene-promise").count()) === 0, "la promesse payée reste ouverte");
       await until(() => box.locator(".scene-setups-linklabel", { hasText: "le fusil" }).count(), "la promesse payée n'est pas devenue une préparation nommée");
       await h.saved((f) => /"setups"/.test(f["cosmos.json"] ?? "") && !Object.values(f).some((v) => /promesses/.test(v)), "la préparation n'est pas enregistrée, ou la promesse reste dans la fiche");
+      // Le volet de Charlie dit qui la prépare (« Préparée par », pas « Payée par »).
+      assert((await box.locator(".scene-setups-label").allTextContents()).includes("Prépare"), "Alpha ne dit pas ce qu'elle prépare");
+      // Canevas : « Préparations et causes seulement » garde Bravo (une cause seulement), cache Delta (rien).
+      await h.view(1);
+      const shown = async (title) => (await page.locator(".react-flow__node:not([style*='visibility: hidden']) .card-title").evaluateAll((els) => els.map((el) => el.value))).includes(title);
+      await until(() => shown("Delta"), "Delta n'est pas sur le canevas");
+      await page.getByRole("button", { name: "Filtrer les cartes" }).click();
+      await page.getByLabel("Préparations et causes seulement").check();
+      await page.keyboard.press("Escape");
+      await until(async () => !(await shown("Delta")), "le filtre garde une scène sans lien");
+      assert(await shown("Bravo"), "le filtre cache une scène reliée par une cause");
     },
   },
   {
@@ -1372,7 +1381,8 @@ const scenarios = [
       // Alpha prépare Charlie, depuis l'onglet Scène du Manuscrit.
       await h.view(4);
       await until(async () => (await page.locator(".ms-title").inputValue()) === "Alpha", "le Manuscrit ne s'ouvre pas sur la première scène");
-      await page.locator(".sp-side .scene-setups").getByRole("button", { name: "Prépare…" }).click();
+      await page.locator(".sp-side .scene-setups").getByRole("button", { name: "Relier cette scène à une autre" }).click();
+      await page.getByRole("menuitem", { name: "Cette scène prépare…" }).click();
       await page.getByRole("searchbox", { name: "Chercher par numéro, titre ou synopsis" }).fill("Charlie");
       await page.locator(".scene-setups-choices button", { hasText: "Charlie" }).click();
       await page.getByRole("textbox", { name: "Nom du lien (facultatif)" }).fill("le fusil");
@@ -1848,7 +1858,6 @@ const scenarios = [
         return !!act && !!seq && seq.r.left >= act.r.left && seq.r.right <= act.r.right && seq.r.top >= act.r.top && seq.r.bottom <= act.r.bottom;
       });
       assert(inside, "le cadre de la séquence 2 n'est pas dans celui de l'acte 1");
-      if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/structure-148.png` });
       // « + Séquence » dans l'épisode 2 : sa structure livrée devient celle de l'auteur, la séquence une sous-case.
       await h.view(4);
       await page.locator(".sp-editor [data-el=action]", { hasText: "Le café." }).click();
@@ -1882,7 +1891,6 @@ const scenarios = [
       const ask = page.getByRole("alertdialog");
       await until(() => ask.isVisible(), "pas de confirmation avant de retirer la séquence");
       assert(/1 séquence/.test(await ask.innerText()), `la confirmation ne compte pas la séquence : ${await ask.innerText()}`);
-      if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/structure-154.png` });
       assert(await ask.getByRole("button", { name: "Annuler" }).evaluate((el) => el === document.activeElement), "« Annuler » n'a pas le focus");
       await ask.getByRole("button", { name: "Annuler" }).click();
       await h.wait(800);
@@ -1917,7 +1925,6 @@ const scenarios = [
       assert(along.rail[0] <= along.second + 2 && along.rail[0] > along.first + 2, `le trait n'est pas le long de la seconde scène : ${JSON.stringify(along)}`);
       const bar = await page.locator(".sp-scene-list button.is-current").evaluate((el) => getComputedStyle(el).boxShadow);
       assert(/inset/.test(bar), `pas de barre sur la scène en cours de la liste : ${bar}`);
-      if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/scene-156.png` });
       await page.keyboard.press("Control+Shift+F");
       await until(() => page.locator(".screenplay.is-focus").count(), "le mode focus ne s'ouvre pas");
       await h.wait(300);
@@ -1930,7 +1937,6 @@ const scenarios = [
       await until(() => rows.count(), "le volet des scènes est vide");
       await rows.nth(1).click();
       await until(() => page.locator(".ms-page .scene-rail").count(), "pas de trait dans le manuscrit");
-      if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/scene-156-ms.png` });
     },
   },
   {
@@ -1951,7 +1957,6 @@ const scenarios = [
       const ask = page.locator(".sp-sections-ask");
       await until(() => ask.isVisible(), "la proposition de lire les sections n'apparaît pas");
       assert(/3 sections/.test(await ask.innerText()), `mauvais décompte : ${await ask.innerText()}`);
-      if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/sections-155-ask.png` });
       // Rien n'est écrit avant le clic.
       assert(!/cosmos:(act|seq)/.test((await h.files())["scenario.fountain"] ?? ""), "les sections ont changé sans clic");
       await ask.getByRole("button", { name: "Les lire ainsi" }).click();
@@ -1986,7 +1991,6 @@ const scenarios = [
       await sections.nth(1).dblclick();
       const menu = page.getByRole("group", { name: /Transformer « Départ »/ });
       await until(() => menu.isVisible(), "pas de menu « Transformer en… » au double-clic");
-      if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/sections-155-menu.png` });
       await menu.getByRole("button", { name: "Acte", exact: true }).click();
       await h.saved((f) => /^# Départ \[\[cosmos:beat:u\d+\]\] \[\[cosmos:act:/m.test(f["scenario.fountain"] ?? ""), "« Départ » n'est pas devenu un acte");
       // Le curseur sur la première section : « + Séquence » la transforme, sans ligne de plus.
@@ -2036,7 +2040,6 @@ const scenarios = [
       await page.getByRole("button", { name: "Réordonner Soir. Utilise les flèches haut et bas." }).click();
       await page.getByRole("menuitem", { name: "Descendre « Soir » avec ses scènes" }).click();
       await h.saved((f) => /Matin\|\.?INT\. CHAMBRE\|## Soir\|\.?EXT\. ROUTE/.test(order(f)), "la séquence n'est pas redescendue");
-      if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/part-159.png` });
       await page.keyboard.press(process.platform === "darwin" ? "Meta+z" : "Control+z");
       await h.saved((f) => /Soir\|\.?EXT\. ROUTE\|## Matin/.test(order(f)), "Ctrl Z ne rend pas l'ordre d'avant");
     },
@@ -2165,7 +2168,8 @@ const scenarios = [
       const pill = page.locator(".sp-side .scene-links .link-pill", { hasText: "INÈS" });
       await until(() => pill.count(), "le personnage qui parle n'est pas dans la rangée Personnages");
       assert(/1 réplique/.test(await pill.innerText()), `pas de nombre de répliques : ${await pill.innerText()}`);
-      await page.locator(".sp-side .scene-setups").getByRole("button", { name: "Prépare…" }).click();
+      await page.locator(".sp-side .scene-setups").getByRole("button", { name: "Relier cette scène à une autre" }).click();
+      await page.getByRole("menuitem", { name: "Cette scène prépare…" }).click();
       await page.getByRole("searchbox", { name: "Chercher par numéro, titre ou synopsis" }).fill("2");
       await page.locator(".scene-setups-choices button", { hasText: "EXT. QUAI" }).click();
       await page.getByRole("textbox", { name: "Nom du lien (facultatif)" }).fill("le bateau");
@@ -2176,10 +2180,10 @@ const scenarios = [
       await page.locator(".sp-side .side-part-head", { hasText: "Synopsis" }).click();
       await until(async () => (await page.locator('.sp-side .side-part[data-part="synopsis"] .side-part-body').count()) === 0, "le synopsis ne se replie pas");
       await page.locator(".sp-side").getByRole("button", { name: "Personnaliser le volet" }).click();
-      await page.locator(".side-parts-list label", { hasText: "Préparations" }).locator("input").uncheck();
+      await page.locator(".side-parts-list label", { hasText: "Liens entre scènes" }).locator("input").uncheck();
       await until(async () => (await page.locator('.sp-side .side-part[data-part="setups"]').count()) === 0, "les préparations ne se masquent pas");
       assert(/"hidden":\["setups"\]/.test(await page.evaluate(() => localStorage.getItem("mondowrite.sidePanel") ?? "")), "le volet n'est pas gardé sur l'appareil");
-      await page.locator(".side-parts-list label", { hasText: "Préparations" }).locator("input").check();
+      await page.locator(".side-parts-list label", { hasText: "Liens entre scènes" }).locator("input").check();
       await page.locator(".sp-side").getByRole("button", { name: "Terminé" }).click();
       // Renommer une séquence dans la feuille : double-clic sur sa ligne.
       await page.locator(".sp-editor [data-el=action]").first().click();
@@ -2375,6 +2379,71 @@ const scenarios = [
     },
   },
   {
+    name: "ruban agrandi du Scénario : la vue ne remonte jamais sous la barre du haut",
+    async run(h) {
+      const { page } = h;
+      await h.home();
+      const chooser = page.waitForEvent("filechooser");
+      await page.getByRole("button", { name: "Importer…" }).click();
+      const scenes = ["PHARE", "PORT", "LANDE", "MANOIR", "GARE", "CRIQUE"].map((p, i) => `INT. ${p} - NUIT\n\n= Scène ${i + 1}.\n\nUne action courte.\n\nINÈS\nBonjour.\n\nYANN\nBonsoir.`);
+      await (await chooser).setFiles({ name: "Ruban.fountain", mimeType: "text/plain", buffer: Buffer.from(scenes.join("\n\n")) });
+      await page.locator(".views").waitFor();
+      await h.closeTour();
+      await h.view(4);
+      await page.locator(".sp-bar").getByRole("button", { name: "Plus d’actions" }).click();
+      await page.getByRole("menuitem", { name: "Agrandir le ruban" }).click();
+      const board = page.locator(".frise-board.is-ribbon");
+      await until(() => board.isVisible(), "le ruban agrandi n'apparaît pas");
+      const pinned = () => page.evaluate(() => {
+        const out = [];
+        for (let el = document.querySelector(".screenplay"); el && el !== document.body; el = el.parentElement) if (el.scrollTop || el.scrollLeft) out.push(el.className);
+        const box = document.querySelector(".frise-ribbon-box");
+        if (box?.scrollTop) out.push(box.className);
+        return out.join(" | ");
+      });
+      // La dernière scène : la colonne du texte ne peut pas la monter tout en haut, le navigateur faisait défiler la vue.
+      await board.getByRole("button", { name: /^Scène 6 : / }).click();
+      await h.wait(300);
+      assert((await pinned()) === "", `la vue a défilé sous la barre du haut (${await pinned()})`);
+      // Le ruban réduit à sa plus petite hauteur, puis le focus sur la dernière piste : seule la ligne défile.
+      const splitter = page.getByRole("separator", { name: /Hauteur du ruban/ });
+      await splitter.focus();
+      for (let i = 0; i < 30; i++) await page.keyboard.press("ArrowUp");
+      await board.locator(".frise-lane-group-title button").last().focus();
+      await h.wait(200);
+      assert((await pinned()) === "", `un focus dans le ruban a fait défiler la vue (${await pinned()})`);
+      // Aller au séquencier et revenir au Scénario.
+      await h.view(2);
+      await page.locator(".sq-modes").getByRole("button", { name: "Frise", exact: true }).click();
+      await page.locator(".frise-board.is-plan").getByRole("button", { name: /^Scène 2 : / }).click();
+      await h.wait(200);
+      await h.view(4);
+      await until(() => board.isVisible(), "le ruban agrandi ne revient pas");
+      await h.wait(400);
+      assert((await pinned()) === "", `la vue a défilé au retour du séquencier (${await pinned()})`);
+      // WebKit (app Mac) fait défiler les ancêtres coupés au focus de l'éditeur : quoi qui les fasse défiler, ils
+      // reviennent en haut.
+      await page.setViewportSize({ width: 1280, height: 520 });
+      await splitter.focus();
+      for (let i = 0; i < 40; i++) await page.keyboard.press("ArrowDown");
+      await h.wait(200);
+      await page.evaluate(() => {
+        for (const sel of [".screenplay", ".frise-ribbon-box"]) {
+          const el = document.querySelector(sel);
+          if (el) el.scrollTop = 80;
+        }
+      });
+      await h.wait(200);
+      assert((await pinned()) === "", `la vue reste défilée sous la barre du haut (${await pinned()})`);
+      const ruler = await board.locator(".frise-ruler").evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        const bar = document.querySelector(".topbar")?.getBoundingClientRect();
+        return r.top >= (bar?.bottom ?? 0) - 1;
+      });
+      assert(ruler, "la règle du ruban est cachée sous la barre du haut");
+    },
+  },
+  {
     name: "import Fountain (#169) : synopsis en trop changés en notes, « Cacher les notes »",
     async run(h) {
       const { page } = h;
@@ -2486,14 +2555,12 @@ const scenarios = [
       await field.nth(1).fill("INT. PHARE - NUIT");
       await field.nth(1).press("Enter");
       await until(() => page.locator(".sq-scene").filter({ hasText: "INT. PHARE - NUIT" }).count(), "la scène ajoutée n'est pas dans le séquencier");
-      if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/sequencier.png` });
       await page.keyboard.press("Control+s");
       await h.saved((f) => /\[\[cosmos:beat:[a-z_]+\]\][\s\S]*\[\[cosmos:beat:[a-z_]+\]\]\n\n(?:=[^\n]*\n\n)?INT\. PHARE - NUIT/.test(f["scenario.fountain"] ?? ""), "la scène n'est pas sous la deuxième case du gabarit");
       await h.view(1);
       await page.locator(".plan-organize, .canvas-dock button").filter({ hasText: "Organiser" }).first().click();
       await h.wait(600);
       await until(() => page.locator(".frame-hint").count(), "les cadres des cases n'ont pas leur description");
-      if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/canevas.png` });
     },
   },
   {
@@ -2520,7 +2587,6 @@ const scenarios = [
       await h.view(1);
       await page.locator(".canvas-dock button").filter({ hasText: "Organiser" }).first().click();
       await until(() => page.locator(".frame-hint").filter({ hasText: "Le monde changé" }).count(), "le cadre de la case n'a pas sa description");
-      if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/canevas-gabarit.png` });
     },
   },
   {

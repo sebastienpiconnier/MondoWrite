@@ -1951,6 +1951,9 @@ button.comment-quote { cursor: pointer; min-height: 32px; }
 
 /* Préparations : « Prépare… » et « Payée par… » de l'onglet Scène (lot 17). */
 .scene-setups-add { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+/* « Relier… » : un bouton à libellé qui ouvre le menu des cinq liens. */
+.more-button.is-text { width: auto; min-width: 0; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; font: 500 0.875rem var(--font-ui); }
+@media (pointer: coarse) { .more-button.is-text { min-height: 44px; } }
 .scene-setups-pick { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; font: 0.8125rem var(--font-ui); color: var(--ink-2); }
 .scene-setups-pick input, .scene-setups-rename { min-height: 36px; font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line-2); border-radius: 8px; padding: 0 8px; }
 .scene-setups-choices { list-style: none; margin: 0; padding: 0; max-height: 260px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; }

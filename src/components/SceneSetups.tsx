@@ -5,6 +5,7 @@
 //   y mène.
 // Rien dans un roman interactif (les préparations n'y sont pas proposées).
 
+import { MoreMenu } from "./MoreMenu";
 import { useMemo, useState } from "react";
 import { fmt, useT } from "../i18n";
 import { sceneNumbers } from "../sceneNumbers";
@@ -190,30 +191,35 @@ export function SceneSetupsBox({ id }: { id: string | null | undefined }) {
   if (interactive || !id) return null;
   const picker =
     adding === "promise" ? <PromiseField id={id} onClose={() => setAdding(null)} /> : adding && <SetupPicker id={id} mode={adding} onClose={() => setAdding(null)} />;
+  // Un seul bouton (cinq sur trois lignes chargeaient le volet) : chaque lien dit en phrase entière, préparations puis causes.
   const addButtons = (
     <div className="scene-setups-add">
-      <button type="button" className="ghost-button" onClick={() => setAdding("prepares")}>
-        {t.toile.setupsAddPrepares}
-      </button>
-      <button type="button" className="ghost-button" onClick={() => setAdding("paidBy")}>
-        {t.toile.setupsAddPaidBy}
-      </button>
-      <button type="button" className="ghost-button" onClick={() => setAdding("promise")}>
-        {t.toile.promisesAdd}
-      </button>
-      <button type="button" className="ghost-button" onClick={() => setAdding("leadsTo")}>
-        {t.toile.causesAddLeadsTo}
-      </button>
-      <button type="button" className="ghost-button" onClick={() => setAdding("ledBy")}>
-        {t.toile.causesAddLedBy}
-      </button>
+      <MoreMenu
+        className="is-text scene-setups-relate"
+        label={t.toile.relateAria}
+        icon={
+          <>
+            <span>{t.toile.relate}</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </>
+        }
+        items={[
+          { label: `${t.toile.setupsPickPrepares}…`, onSelect: () => setAdding("prepares") },
+          { label: `${t.toile.setupsPickPaidBy}…`, onSelect: () => setAdding("paidBy") },
+          { label: `${t.toile.promisesPick}…`, onSelect: () => setAdding("promise") },
+          { label: `${t.toile.causesPickLeadsTo}…`, onSelect: () => setAdding("leadsTo"), rule: true },
+          { label: `${t.toile.causesPickLedBy}…`, onSelect: () => setAdding("ledBy") },
+        ]}
+      />
     </div>
   );
   if (!state) {
     return (
       <section className="sp-box scene-setups">
         <h2 className="sp-box-title">{t.toile.setupsTitle}</h2>
-        {/* Rien encore (#163) : ce qu'est une préparation, en une phrase. */}
+        {/* Rien encore (#163) : ce que sont ces liens, en une phrase. */}
         {!picker && <p className="scene-setups-hint">{t.toile.setupsEmptyHint}</p>}
         {picker || addButtons}
       </section>

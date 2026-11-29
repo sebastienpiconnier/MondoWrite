@@ -9,6 +9,7 @@
 // scène encore vide, en fait l'ouverture d'un nouveau chapitre. Retour arrière dans la scène vide annule
 // la coupure. Une scène peut aussi devenir une page du livre (page de titre, dédicace, prologue…, voir book.ts).
 
+import { useNoScroll } from "./useNoScroll";
 import { usePlotColor } from "./usePlotColor";
 import { useInteractive } from "../interactive/useInteractive";
 import { projectSections } from "../interactive/projectSections";
@@ -152,6 +153,7 @@ export function Manuscript() {
   // Mode focus à la iA Writer : barre et pointeur cachés pendant la frappe, compteur à la pause.
   const rootRef = useRef<HTMLDivElement>(null);
   const chrome = useFocusChrome(focusMode, rootRef);
+  useNoScroll(rootRef);
   const key = useKeyHint();
   const phone = usePhone();
   const setFocusMode = useCosmos((s) => s.setFocusMode);

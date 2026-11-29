@@ -12,7 +12,7 @@ import { useVocab } from "../vocab";
 import { useCosmos } from "../store";
 import { filterActive } from "../canvasFilter";
 import { typesFor, typeColor } from "../types";
-import { setupScenes } from "../setups";
+import { linkedScenes } from "../setups";
 import { EyeIcon } from "./EyeIcon";
 
 const NO_NODES: readonly { id: string; data: CardData }[] = [];
@@ -39,7 +39,7 @@ export function CanvasFilterMenu() {
   }, [nodes, lang, t.untitled]);
   // Préparations (#119) : proposées dès qu'un fil entre deux scènes dit laquelle prépare l'autre.
   const edges = useCosmos((s) => (open ? s.edges : NO_EDGES));
-  const anySetup = useMemo(() => setupScenes(edges).size > 0, [edges]);
+  const anySetup = useMemo(() => linkedScenes(edges).size > 0, [edges]);
   const setFilterSetups = useCosmos((s) => s.setFilterSetups);
   const clearFilter = useCosmos((s) => s.clearFilter);
   const rootRef = useRef<HTMLDivElement>(null);

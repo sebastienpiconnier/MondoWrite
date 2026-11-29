@@ -380,7 +380,17 @@ export function FriseBoard({ mode, currentId = null, progress = 0, onGo, beforeM
     const id = refocus.current;
     if (!id) return;
     refocus.current = null;
-    rootRef.current?.querySelector<HTMLElement>(`[data-scene-id="${CSS.escape(id)}"]`)?.focus();
+    const el = rootRef.current?.querySelector<HTMLElement>(`[data-scene-id="${CSS.escape(id)}"]`);
+    el?.focus({ preventScroll: true });
+    // La carte reste visible, mais seule la ligne défile (un focus ordinaire faisait aussi défiler la boîte du ruban).
+    const box = scrollRef.current;
+    if (el && box) {
+      const r = el.getBoundingClientRect();
+      const b = box.getBoundingClientRect();
+      const head = box.querySelector<HTMLElement>(".frise-lane-head")?.offsetWidth ?? 0;
+      if (r.left < b.left + head) box.scrollLeft -= b.left + head - r.left + 16;
+      else if (r.right > b.right) box.scrollLeft += r.right - b.right + 16;
+    }
   });
 
   // Ruban : la ligne défile avec le texte, la tête de lecture reste au milieu (comme sur un banc de montage). Le
@@ -402,7 +412,7 @@ export function FriseBoard({ mode, currentId = null, progress = 0, onGo, beforeM
     else setSelected((v) => (v === id ? null : id));
   };
   const focusScene = (id: string | undefined) => {
-    if (id) rootRef.current?.querySelector<HTMLElement>(`[data-scene-id="${CSS.escape(id)}"]`)?.focus();
+    if (id) rootRef.current?.querySelector<HTMLElement>(`[data-scene-id="${CSS.escape(id)}"]`)?.focus({ preventScroll: true });
   };
   const onCardKey = (e: KeyboardEvent, s: FriseScene) => {
     const i = index.get(s.id) ?? 0;
@@ -1092,7 +1102,9 @@ export function RibbonBoard({ currentId, progress, onGo, beforeMove }: { current
   const h = Math.min(height, max);
   return (
     <div className="frise-ribbon">
-      <div className="frise-ribbon-box" style={{ maxHeight: h }}>
+      {/* La boîte coupe ce qui dépasse sans défiler : un focus dans la frise la faisait défiler, et la règle et les
+          outils passaient hors de vue, sans moyen de les faire revenir. */}
+      <div className="frise-ribbon-box" style={{ maxHeight: h }} onScroll={(e) => { if (e.currentTarget.scrollTop) e.currentTarget.scrollTop = 0; }}>
         <FriseBoard mode="ribbon" currentId={currentId} progress={progress} onGo={onGo} beforeMove={beforeMove} />
       </div>
       <div

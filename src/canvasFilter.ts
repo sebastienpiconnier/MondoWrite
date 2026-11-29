@@ -8,7 +8,7 @@
 import type { Edge } from "@xyflow/react";
 import { mentionedIds } from "./mentions";
 import type { CardData, CardType } from "./types";
-import { setupScenes, type SetupEdge } from "./setups";
+import { linkedScenes, type SetupEdge } from "./setups";
 
 export interface CanvasFilter {
   /** Types masqués. */
@@ -43,7 +43,7 @@ export function neighbourhood(id: string, cards: Pick<CardData, "id" | "html">[]
 /** Cartes masquées par le filtre. */
 export function hiddenCards(cards: Pick<CardData, "id" | "type" | "html" | "fiche">[], edges: (Pick<Edge, "source" | "target"> & Partial<SetupEdge>)[], f: CanvasFilter): Set<string> {
   if (!filterActive(f)) return new Set();
-  const setups = f.setups ? setupScenes(edges.filter((e): e is SetupEdge => typeof e.id === "string")) : null;
+  const setups = f.setups ? linkedScenes(edges.filter((e): e is SetupEdge => typeof e.id === "string")) : null;
   const base = f.base ? new Set(f.base) : null;
   const near = f.card ? neighbourhood(f.card, cards, edges) : null;
   const hidden = new Set<string>();

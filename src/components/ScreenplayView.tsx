@@ -2,6 +2,7 @@
 // « Dans cette scène ». Le texte vit dans scenario.fountain (store.screenplay) : l'éditeur en est
 // une lecture, reconvertie en modèle un court instant après chaque modification.
 
+import { useNoScroll } from "./useNoScroll";
 import { useTouchGestures } from "./useTouchGestures";
 import { panelAfterSwipe } from "../touchGestures";
 import { useStoryFindings } from "./useStoryFindings";
@@ -1235,6 +1236,7 @@ export function ScreenplayView() {
   const listed = (s: { index: number; cardId?: string }) =>
     keptScenes ? keptScenes.has(s.index) : threadFold ? !!s.cardId && (threadFold.kept.has(s.cardId) || !threadFold.known.has(s.cardId)) : true;
 
+  useNoScroll(rootRef, !!editor && !!screenplay);
   if (!editor || !screenplay) return null;
 
   const plural = (n: number, one: string, many: string) =>
