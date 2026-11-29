@@ -310,6 +310,15 @@ html[data-app="desktop"] :is(button, select, summary, [role="button"], [role="me
 .home-new { min-height: 44px; padding: 0 18px; border: 0; border-radius: 999px; background: var(--accent); color: var(--surface); font: inherit; font-size: 0.9375rem; font-weight: 600; cursor: pointer; }
 @media (any-hover: hover) { .home-new:hover { background: var(--accent-ink); } }
 /* Projets en couvertures : une couverture dessinée par projet (teinte `--pov-N` tirée de l'identifiant, coverTone). */
+/* Barre d'outils native du Mac (nativeToolbar.ts, `data-native-toolbar`) : elle occupe le haut de la fenêtre (52 px,
+   style unifié). La barre HTML s'efface ; seul le panneau des Réglages reste, ouvert depuis la barre native, sous elle. */
+html[data-native-toolbar] .home { position: relative; }
+html[data-native-toolbar] .home > .topbar { position: absolute; top: 52px; right: 16px; z-index: 60; display: block; min-height: 0; height: 0; padding: 0; border: 0; background: none; box-shadow: none; }
+html[data-native-toolbar] .home > .topbar > .brand, html[data-native-toolbar] .home > .topbar .settings-button { display: none; }
+html[data-native-toolbar] .home-body { padding-top: 52px; }
+.home-side-brand { display: flex; align-items: center; gap: 10px; padding: 0 8px 6px; }
+.home-side-brand .brand-name { font-size: 1.125rem; }
+.home-side-brand .brand-tagline { font-size: 0.5625rem; }
 .home-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 22px 18px; }
 .home-tile { position: relative; min-width: 0; display: flex; flex-direction: column; }
 .home-grid .home-project { flex: none; min-height: 0; padding: 0; gap: 2px; border: 0; background: transparent; justify-content: flex-start; }
@@ -319,10 +328,14 @@ html[data-app="desktop"] :is(button, select, summary, [role="button"], [role="me
 .home-grid .home-project-title { margin-top: 8px; font-size: 0.875rem; }
 .home-grid .home-project-meta { font-size: 0.75rem; }
 .home-cover { aspect-ratio: 5 / 7; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; padding: 14px 12px 14px 16px; border-radius: 4px 10px 10px 4px; background: var(--cover); color: var(--plot-fg); box-shadow: inset 5px 0 0 color-mix(in srgb, var(--cover) 70%, var(--ink)), var(--shadow-card); transition: transform 0.15s, box-shadow 0.15s; overflow: hidden; }
+/* Vraie couverture (vignette de pitch.visuel, coverThumbs.ts) : l'image remplit la couverture. */
+.home-cover.has-image { padding: 0; background: var(--ground); box-shadow: var(--shadow-card); }
+.home-cover.has-image img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .home-cover-kind { font-size: 0.625rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; }
 .home-cover-title { font-family: var(--font-brand); font-weight: 700; font-size: 1.0625rem; line-height: 1.15; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
 .home-cover.is-scenario .home-cover-title { font-family: var(--font-script); font-weight: 400; font-size: 0.9375rem; text-transform: uppercase; }
 .home-cover.is-small { flex: none; width: 46px; aspect-ratio: 5 / 7; padding: 6px 5px 6px 8px; justify-content: flex-end; box-shadow: inset 3px 0 0 color-mix(in srgb, var(--cover) 70%, var(--ink)); }
+.home-cover.has-image.is-small { padding: 0; }
 .home-tile-more.icon-button { position: absolute; top: 6px; right: 6px; width: 36px; height: 36px; border-color: transparent; background: color-mix(in srgb, var(--surface) 85%, transparent); }
 .home-grid .home-confirm { position: relative; z-index: 1; margin-top: 8px; background: var(--surface); }
 /* Une erreur a le trait rouge ; une information (iCloud, projets à remettre) le trait d'accent (1.11.2). */

@@ -220,6 +220,8 @@ src/
   backups.ts            Sauvegardes hors du projet (#14, #15) : clé du projet (`backupKey`), noms datés (`backupName`, `backupDate`), rotation (`backupsToRemove`), rythme (`backupDue`), fiche `projet.json`, images citées (`mediaNamesOf`) (fonctions pures)
   updates.ts            Nouvelles versions (app de bureau) : comparaison des versions, dernière Release GitHub, plugin de mise à jour, état partagé (useUpdates)
   storeReview.ts        Note sur l'App Store (iPhone et iPad) : jours d'utilisation, moment de la demande (`reviewDue`, pure, testée), commandes `store_review` (lib.rs, StoreKit par dlopen), bouton d'À propos
+  coverThumbs.ts        Vraie couverture des projets à l'accueil : vignette JPEG de `pitch.visuel` gardée sur l'appareil (`mondowrite.covers`, `MAX_THUMBS`, relue par `cleanThumbs`), faite à l'ouverture d'un projet et quand sa couverture change (`useCoverThumbCapture`, App) ; un projet jamais ouvert ici garde la couverture dessinée
+  nativeToolbar.ts      Barre d'outils native du Mac à l'accueil (`useNativeHomeToolbar`, `data-native-toolbar` sur <html>) : présentation, recherche, Nouveau projet, Réglages ; côté Rust `src-tauri/src/mac_toolbar.rs`
   greeting.ts           Phrase d'accueil de la page des projets : moment de la journée, prénom, dernier projet (fonction pure)
   examples.ts           Grands exemples sur mondowrite.app : liste exemples.json, téléchargement vérifié (SHA-256), état de l'accueil
   feasibility.ts        Libellés de la couverture selon la forme (pitchLabels) et faisabilité d'un film tirée du scénario
@@ -426,6 +428,7 @@ src/
 src-tauri/              Coquille Rust (peu de code : plugins + permissions)
 src-tauri/src/secrets.rs   Commandes `secret_get`, `secret_set`, `secret_delete` (crate keyring : une seule entrée, service `app.cosmos.ecriture`, compte `api-keys` ; Android : « non pris en charge »)
 src-tauri/src/mcp.rs       Assistant externe (#62) : serveur MCP de `--mcp` (main.rs, avant Tauri ; JSON-RPC sur stdio, lecture seule des instantanés de `$APPDATA/mcp/`) et commandes `mcp_publish`, `mcp_keep`, `mcp_live`, `mcp_take`, `mcp_answer`, `mcp_client_config`, `mcp_claude_state`, `mcp_connect_claude` ; outils d'écriture transmis à l'app ouverte
+src-tauri/src/mac_toolbar.rs  Barre d'outils native de l'accueil (macOS 11 et plus, objc2-app-kit) : `mac_toolbar_set` (rend false ailleurs), `mac_toolbar_update`, `mac_toolbar_clear` ; une NSToolbar unifiée (segmenté grille/liste, NSSearchToolbarItem, Nouveau projet, Réglages), gestes envoyés par l'événement `mac-toolbar`. Aucune API privée ni fenêtre transparente
 src-tauri/src/fonts.rs     Commande `system_fonts` (crate fontdb, MIT : familles des polices installées, ordinateur seulement)
 src-tauri/src/apple_fm.rs  Commandes `fm_availability`, `fm_complete`, `fm_cancel` (pont Swift si `cfg(mondowrite_fm)`, sinon « non pris en charge »)
 src-tauri/apple/MondoWriteFM/  Paquet Swift du pont vers FoundationModels (trois fonctions C), compilé par build.rs (swift-rs) sur Mac pour macOS et iOS arm64

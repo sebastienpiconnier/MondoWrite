@@ -24,6 +24,7 @@ import { TrashNotice } from "./components/TrashList";
 import { AssistantNotice } from "./components/AssistantNotice";
 import { AssistantImages } from "./components/AssistantImages";
 import { UpdateNotice, useLaunchUpdateCheck } from "./components/Updates";
+import { useCoverThumbCapture } from "./coverThumbs";
 import { fmt, useT } from "./i18n";
 import { storage } from "./storage";
 import { forgetMediaUrls } from "./components/useMediaUrl";
@@ -65,6 +66,8 @@ export function App() {
   const takeOver = useCosmos((s) => s.takeOver);
   // App de bureau : une nouvelle version est cherchée peu après le lancement (une fois par jour au plus).
   useLaunchUpdateCheck();
+  // Vignette de la couverture du projet ouvert, pour l'accueil (coverThumbs.ts).
+  useCoverThumbCapture();
 
   // Au lancement : la liste des projets, puis l'accueil.
   useEffect(() => {

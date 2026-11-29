@@ -23,10 +23,23 @@ import { MoreMenu } from "./MoreMenu";
 import { LIST_TOOLS_MIN, PROJECT_SORTS, coverTone, hasBothKinds, kindCounts, listProjects, readListPrefs, writeListPrefs, type KindFilter, type ListPrefs, type ProjectSort, type ProjectView } from "../projectList";
 import { readSpot } from "../resume";
 import { vocab } from "../vocab";
+import { sendCommand } from "../commands";
+import { useNativeHomeToolbar } from "../nativeToolbar";
+import { readCoverThumbs } from "../coverThumbs";
 
-/** Couverture dessinée d'un projet : teinte tirée de son identifiant, type en petites capitales, titre. */
-function Cover({ p, title, kindLabel, small = false }: { p: ProjectEntry; title: string; kindLabel: string; small?: boolean }) {
+/**
+ * Couverture d'un projet : son image (`pitch.visuel`, vignette gardée sur l'appareil par coverThumbs.ts) si elle
+ * est connue, sinon une couverture dessinée (teinte tirée de son identifiant, type en petites capitales, titre).
+ */
+function Cover({ p, title, kindLabel, thumb, small = false }: { p: ProjectEntry; title: string; kindLabel: string; thumb?: string; small?: boolean }) {
   const kind = p.kind ?? "roman";
+  if (thumb) {
+    return (
+      <span className={`home-cover has-image${small ? " is-small" : ""}`} aria-hidden="true">
+        <img src={thumb} alt="" loading="lazy" decoding="async" />
+      </span>
+    );
+  }
   return (
     <span className={`home-cover is-${kind}${small ? " is-small" : ""}`} style={{ "--cover": `var(--pov-${coverTone(p.id)})` } as CSSProperties} aria-hidden="true">
       {/* Petite couverture (reprise) : la teinte seule, le titre est écrit à côté. */}
@@ -113,15 +126,32 @@ export function Home() {
   };
   const reveal = (el: HTMLElement | null) => el?.scrollIntoView({ block: "start", behavior: "smooth" });
 
+  // Barre d'outils native du Mac (nativeToolbar.ts) : présentation, recherche, nouveau projet et Réglages y passent.
+  const native = useNativeHomeToolbar(
+    { viewLabel: h.view, grid: h.viewGrid, list: h.viewList, search: h.listSearch, newProject: h.newTitle, settings: t.settings.open },
+    prefs.view,
+    query,
+    ({ action, value }) => {
+      if (action === "view") setPrefs({ ...prefs, view: value === "list" ? "list" : "grid" });
+      else if (action === "search") setQuery(value);
+      else if (action === "new") goToNew();
+      else sendCommand("settings");
+    },
+  );
+
   const nameOf = (p: ProjectEntry) => p.title || p.name || h.untitled;
+  // La recherche native est toujours là : elle filtre alors dès le premier projet.
   const tools = projects.length >= LIST_TOOLS_MIN;
+  const searching = tools || native;
   const bothKinds = hasBothKinds(projects);
   const counts = useMemo(() => kindCounts(projects), [projects]);
+  // Vignettes des vraies couvertures, relues quand la liste change (retour d'un projet compris).
+  const thumbs = useMemo(() => readCoverThumbs(), [projects]);
   // Filtre sur un type absent de la liste (le dernier scénario masqué) : on ne le garde pas en silence.
   const kindShown: KindFilter = bothKinds ? prefs.kind : "all";
   const sortShown: ProjectSort = tools ? prefs.sort : "recent";
   const view: ProjectView = prefs.view;
-  const shown = useMemo(() => listProjects(projects, tools ? query : "", { sort: sortShown, kind: kindShown }, lang, nameOf), [projects, query, sortShown, kindShown, tools, lang, h.untitled]);
+  const shown = useMemo(() => listProjects(projects, searching ? query : "", { sort: sortShown, kind: kindShown }, lang, nameOf), [projects, query, sortShown, kindShown, searching, lang, h.untitled]);
   const filtered = shown.length !== projects.length;
   // « Reprendre là où j'en étais » (#27) : le dernier projet ouvert, s'il a une position gardée sur l'appareil.
   const last = useMemo(() => projects.reduce<ProjectEntry | null>((best, p) => (p.openedAt > (best?.openedAt ?? 0) ? p : best), null), [projects]);
@@ -151,7 +181,7 @@ export function Home() {
   const projectItem = (p: ProjectEntry, hidden = false, asCover = false) => (
     <li key={p.id} className={`${hidden ? "is-hidden" : ""}${asCover ? " home-tile" : ""}`.trim() || undefined}>
       <button type="button" className="home-project" disabled={busy} onClick={() => run(() => openProject(p.id))}>
-        {asCover && <Cover p={p} title={nameOf(p)} kindLabel={t.kinds[p.kind ?? "roman"]} />}
+        {asCover && <Cover p={p} title={nameOf(p)} kindLabel={t.kinds[p.kind ?? "roman"]} thumb={thumbs[p.id]?.data} />}
         <span className="home-project-title">{nameOf(p)}</span>
         <span className="home-project-meta">{metaOf(p)}</span>
       </button>
@@ -243,6 +273,16 @@ export function Home() {
           <h2 id={ids.side} className="sr-only">
             {h.sideLabel}
           </h2>
+          {/* Barre native du Mac : la barre du haut HTML s'efface, le logo passe en tête de la barre latérale. */}
+          {native && (
+            <div className="brand home-side-brand">
+              <BrandMark size={30} />
+              <span className="brand-text">
+                <Wordmark className="brand-name" />
+                <span className="brand-tagline">{t.app.tagline}</span>
+              </span>
+            </div>
+          )}
           {/* Bibliothèque : le filtre par type, dès qu'il y a des romans et des scénarios. */}
           {bothKinds && (
             <div className="home-nav-group">
@@ -414,7 +454,7 @@ export function Home() {
 
           {last && spot && (
             <button type="button" className="home-resume" disabled={busy} title={fmt(h.resumeHint, { title: nameOf(last) })} onClick={() => run(() => useCosmos.getState().resumeProject(last.id))}>
-              <Cover p={last} title={nameOf(last)} kindLabel={t.kinds[last.kind ?? "roman"]} small />
+              <Cover p={last} title={nameOf(last)} kindLabel={t.kinds[last.kind ?? "roman"]} thumb={thumbs[last.id]?.data} small />
               <span className="home-resume-text">
                 <span className="home-resume-title">{h.resume}</span>
                 <span className="home-resume-where">{resumeLine}</span>
@@ -433,10 +473,12 @@ export function Home() {
               <div className="home-toolbar-end">
                 {tools && (
                   <>
-                    <label className="home-tool home-tool-search">
-                      <span className="sr-only">{h.listSearch}</span>
-                      <input id={ids.search} type="search" value={query} placeholder={h.listSearchPlaceholder} autoComplete="off" spellCheck={false} onChange={(e) => setQuery(e.target.value)} />
-                    </label>
+                    {!native && (
+                      <label className="home-tool home-tool-search">
+                        <span className="sr-only">{h.listSearch}</span>
+                        <input id={ids.search} type="search" value={query} placeholder={h.listSearchPlaceholder} autoComplete="off" spellCheck={false} onChange={(e) => setQuery(e.target.value)} />
+                      </label>
+                    )}
                     <label className="home-tool">
                       <span className="sr-only">{h.listSort}</span>
                       <select id={ids.sort} value={sortShown} onChange={(e) => setPrefs({ ...prefs, sort: e.target.value as ProjectSort })}>
@@ -449,7 +491,7 @@ export function Home() {
                     </label>
                   </>
                 )}
-                {projects.length > 0 && (
+                {projects.length > 0 && !native && (
                   <div className="home-views" role="group" aria-label={h.view}>
                     {(["grid", "list"] as ProjectView[]).map((v) => (
                       <button key={v} type="button" className="home-view" aria-pressed={view === v} aria-label={v === "grid" ? h.viewGrid : h.viewList} title={v === "grid" ? h.viewGrid : h.viewList} onClick={() => setPrefs({ ...prefs, view: v })}>
@@ -469,9 +511,11 @@ export function Home() {
                     ))}
                   </div>
                 )}
-                <button type="button" className="home-new" onClick={goToNew}>
-                  {h.newTitle}
-                </button>
+                {!native && (
+                  <button type="button" className="home-new" onClick={goToNew}>
+                    {h.newTitle}
+                  </button>
+                )}
               </div>
             </div>
 
