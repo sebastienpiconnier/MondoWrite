@@ -11,7 +11,7 @@ import { fmt, useT } from "../i18n";
 import { sceneNumbers } from "../sceneNumbers";
 import { matchChoices, sceneChoices } from "../setupChoices";
 import { useInteractive } from "../interactive/useInteractive";
-import { causeOf, effectOf, payoffOf, setupOf } from "../setups";
+import { causeOf, causesOf, effectOf, payoffOf, setupOf } from "../setups";
 import { PROMISES, PROMISE_MAX, readPromises } from "../promises";
 import { projectSetupLetters } from "../projectJunctions";
 import { useCosmos, type CosmosState } from "../store";
@@ -41,6 +41,43 @@ export function SetupBadge({ id }: { id: string }) {
       onClick={() => useCosmos.getState().focusSetups(on ? null : id)}
     >
       <span className="card-setups-dot" aria-hidden="true" />
+      {parts.join(" · ")}
+    </button>
+  );
+}
+
+/** Numéros des scènes qu'elle entraîne et de celles dont elle est la conséquence, en une chaîne stable (« 3,5|1 »).
+ *  Vide : aucune cause. */
+const causesKey = (s: CosmosState, id: string) => {
+  const { leadsTo, from } = causesOf(s.edges, id);
+  if (leadsTo.length === 0 && from.length === 0) return "";
+  const numbers = sceneNumbers(s);
+  const num = (x: string) => numbers.get(x) ?? "?";
+  return `${leadsTo.map(num).join(",")}|${from.map(num).join(",")}`;
+};
+
+/** Pastille des causes d'une carte Scène (« Entraîne 3 · Conséquence de 1 », numéros des scènes) ; un clic met en
+ *  avant la scène, ses préparations et ses causes, comme la pastille des préparations. */
+export function CauseBadge({ id }: { id: string }) {
+  const t = useT().toile;
+  const interactive = useInteractive();
+  const key = useCosmos((s) => causesKey(s, id));
+  const on = useCosmos((s) => s.setupFocus === id);
+  if (interactive || !key) return null;
+  const [a, b] = key.split("|");
+  const list = (x: string) => x.split(",").join(", ");
+  const parts = [a ? fmt(t.causeBadgeLeads, { list: list(a) }) : "", b ? fmt(t.causeBadgeFrom, { list: list(b) }) : ""].filter(Boolean);
+  return (
+    <button
+      type="button"
+      className={`card-setups is-cause nodrag${on ? " is-on" : ""}`}
+      aria-pressed={on}
+      title={on ? t.followClear : t.causeBadgeShow}
+      onClick={() => useCosmos.getState().focusSetups(on ? null : id)}
+    >
+      <svg className="card-cause-arrow" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M4 12h15M13 6l6 6-6 6" />
+      </svg>
       {parts.join(" · ")}
     </button>
   );

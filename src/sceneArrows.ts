@@ -20,7 +20,8 @@ export function sceneIdsKey(nodes: readonly { id: string; type?: string; data: u
  *  tableau quand aucun fil ne relie deux scènes (pur). */
 //  Un fil qui prépare (#119) va toujours de la scène qui prépare vers celle qui paie : la pointe est au départ du fil
 //  quand il a été tiré dans l'autre sens, et un fil sans étiquette prend le libellé `prepares`.
-//  Un fil qui entraîne (#176) va de la cause vers la scène entraînée, trait plein et plus épais ; sans étiquette, `leadsTo`.
+//  Un fil qui entraîne (#176) va de la cause vers la scène entraînée, de la couleur des préparations en trait plein,
+//  en arc par le bas ; sans étiquette, `leadsTo`.
 export function withSceneArrows<E extends Edge>(edges: E[], scenes: ReadonlySet<string>, prepares = "", letters?: ReadonlyMap<string, string>, leadsTo = ""): E[] {
   if (scenes.size < 2) return edges;
   let changed = false;
@@ -30,9 +31,10 @@ export function withSceneArrows<E extends Edge>(edges: E[], scenes: ReadonlySet<
     const setup = setupOf(e as { id: string; source: string; target: string; data?: Record<string, unknown> });
     // Une préparation a sa couleur (`--setup`) et passe en arc par le haut des deux cartes (`arc`, lu par
     // FloatingEdge) : elle ne se confond pas avec le fil qui mène d'une scène à la suivante.
-    const color = setup ? "var(--setup)" : "var(--accent)";
-    const marker = { type: MarkerType.ArrowClosed, width: 18, height: 18, color };
     const cause = causeOf(e as { id: string; source: string; target: string; data?: Record<string, unknown> });
+    // Une cause a la même couleur, en trait plein, et passe en arc par le bas des deux cartes (`arc: "below"`).
+    const color = setup || cause ? "var(--setup)" : "var(--accent)";
+    const marker = { type: MarkerType.ArrowClosed, width: 18, height: 18, color };
     const backward = (setup !== null && setup === e.target) || (cause !== null && cause === e.target);
     return {
       ...e,
@@ -41,8 +43,8 @@ export function withSceneArrows<E extends Edge>(edges: E[], scenes: ReadonlySet<
       // Étiquette de l'auteur précédée de la lettre de la paire (« A · le fusil ») ; sans étiquette, « prépare A ».
       ...(setup ? setupLabel(String(e.label ?? "").trim(), prepares, letters?.get(e.id)) : {}),
       ...(cause && !String(e.label ?? "").trim() && leadsTo ? { label: leadsTo } : {}),
-      ...(setup ? { data: { ...e.data, arc: true } } : {}),
-      style: { ...e.style, stroke: color, strokeWidth: cause ? 2.6 : 1.8, ...(setup ? { strokeDasharray: "6 4" } : {}) },
+      ...(setup ? { data: { ...e.data, arc: true } } : cause ? { data: { ...e.data, arc: "below" } } : {}),
+      style: { ...e.style, stroke: color, strokeWidth: cause ? 2.2 : 1.8, ...(setup ? { strokeDasharray: "6 4" } : {}) },
     };
   });
   return changed ? out : edges;

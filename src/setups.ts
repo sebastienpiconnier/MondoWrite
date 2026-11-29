@@ -125,6 +125,33 @@ export function setupCircle(edges: readonly SetupEdge[], id: string): Set<string
   return new Set([id, ...s.prepares, ...s.paidBy]);
 }
 
+/** La scène, ses préparations et ses causes et conséquences : ce qui reste net sur le canevas quand on la met en
+ *  avant par une de ses pastilles. */
+export function linkCircle(edges: readonly SetupEdge[], id: string): Set<string> {
+  const out = setupCircle(edges, id);
+  for (const e of edges) {
+    if (!causeOf(e)) continue;
+    if (e.source === id) out.add(e.target);
+    if (e.target === id) out.add(e.source);
+  }
+  return out;
+}
+
+/** Scènes qu'une scène entraîne et celles dont elle est la conséquence (pur). */
+export function causesOf(edges: readonly SetupEdge[], id: string): { leadsTo: string[]; from: string[] } {
+  const leadsTo: string[] = [];
+  const from: string[] = [];
+  for (const e of edges) {
+    const cause = causeOf(e);
+    if (!cause) continue;
+    const effect = effectOf(e);
+    if (!effect) continue;
+    if (cause === id) leadsTo.push(effect);
+    else if (effect === id) from.push(cause);
+  }
+  return { leadsTo, from };
+}
+
 /** Lettre d'une paire : A à Z, puis AA, AB… (pur). */
 export function setupLetter(n: number): string {
   let s = "";

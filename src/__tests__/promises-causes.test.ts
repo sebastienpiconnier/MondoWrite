@@ -80,5 +80,37 @@ describe("flèche « entraîne » sur le canevas", () => {
     expect(e.label).toBe("entraîne");
     expect(e.markerStart).toBeTruthy();
     expect(e.markerEnd).toBeUndefined();
+    // Même couleur que les préparations, trait plein, en arc par le bas.
+    expect(e.style?.stroke).toBe("var(--setup)");
+    expect(e.style?.strokeDasharray).toBeUndefined();
+    expect((e.data as { arc?: unknown }).arc).toBe("below");
+  });
+
+  it("l'arc d'une cause passe sous les deux cartes, celui d'une préparation au-dessus", async () => {
+    const { arcPath } = await import("../components/FloatingEdge");
+    const a = { x: 0, y: 0, w: 200, h: 100 }, b = { x: 600, y: 0, w: 200, h: 100 };
+    const [, , above] = arcPath(a, b);
+    const [path, , below] = arcPath(a, b, true);
+    expect(above).toBeLessThan(0);
+    expect(below).toBeGreaterThan(100);
+    expect(path.startsWith("M 100,100")).toBe(true);
+    // L'une sous l'autre : par la droite.
+    const [side] = arcPath(a, { x: 0, y: 600, w: 200, h: 100 }, true);
+    expect(side.startsWith("M 200,50")).toBe(true);
+  });
+});
+
+describe("pastilles et mise en avant des causes", () => {
+  it("scènes entraînées et causes d'une scène ; la mise en avant les garde", async () => {
+    const { causesOf, linkCircle } = await import("../setups");
+    const edges = [
+      { id: "w1", source: "a", target: "b", data: { cause: "a" } },
+      { id: "w2", source: "c", target: "a", data: { cause: "c" } },
+      { id: "w3", source: "a", target: "d", data: { setup: "a" } },
+      { id: "w4", source: "a", target: "e" },
+    ];
+    expect(causesOf(edges, "a")).toEqual({ leadsTo: ["b"], from: ["c"] });
+    expect(causesOf(edges, "e")).toEqual({ leadsTo: [], from: [] });
+    expect([...linkCircle(edges, "a")].sort()).toEqual(["a", "b", "c", "d"]);
   });
 });

@@ -208,12 +208,12 @@
 .frise-lane.is-promise .frise-setup-line { border-top-style: dashed; }
 .frise-setup-letter.is-open { border-style: dashed; }
 .frise-setup-open { color: var(--ink-2); font-size: 0.6875rem; line-height: 1.2; }
-/* « Entraîne » : trait plein à l'accent, plus épais, pointe de flèche à l'arrivée. */
-.frise-lane.is-cause .frise-setup-line { border-top: 3px solid var(--accent); top: 13px; }
-.frise-lane.is-cause .frise-setup-dot { background: var(--accent); }
-.frise-lane.is-cause .frise-setup-letter { border-style: solid; border-color: var(--accent); }
-.frise-cause-head { position: absolute; top: 8px; width: 0; height: 0; margin-left: -10px; border: 7px solid transparent; border-left: 10px solid var(--accent); border-right-width: 0; }
-.frise-cause-head.is-left { margin-left: 0; border-left-width: 0; border-right: 10px solid var(--accent); }
+/* « Entraîne » : trait plein de la couleur des préparations, plus épais, pointe de flèche à l'arrivée. */
+.frise-lane.is-cause .frise-setup-line { border-top: 3px solid var(--setup); top: 13px; }
+.frise-lane.is-cause .frise-setup-dot { background: var(--setup); }
+.frise-lane.is-cause .frise-setup-letter { border-style: solid; border-color: var(--setup); }
+.frise-cause-head { position: absolute; top: 8px; width: 0; height: 0; margin-left: -10px; border: 7px solid transparent; border-left: 10px solid var(--setup); border-right-width: 0; }
+.frise-cause-head.is-left { margin-left: 0; border-left-width: 0; border-right: 10px solid var(--setup); }
 .frise-lane.is-cause.is-backwards .frise-setup-line { border-top-style: dashed; border-top-color: var(--danger); }
 .frise-lane.is-cause.is-backwards .frise-setup-dot { background: var(--danger); }
 .frise-lane.is-cause.is-backwards .frise-cause-head { border-left-color: var(--danger); }

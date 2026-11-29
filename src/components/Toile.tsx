@@ -45,7 +45,7 @@ import { useStoryMap } from "../interactive/useStoryMap";
 import { isChoiceEdgeId, readChoiceEdgeId } from "../interactive/storyMap";
 import { sceneIdsKey, withSceneArrows } from "../sceneArrows";
 import { junctionOrder, projectSetupLetters } from "../projectJunctions";
-import { causeOf, setupCircle, setupOf } from "../setups";
+import { causeOf, linkCircle, setupOf } from "../setups";
 import { END_TARGET } from "../interactive/choices";
 import { EdgeEditor, STORY_CHOICE_EVENT, TargetPicker, type StoryChoiceAsk } from "./StoryChoices";
 import { PaneMenu, type PaneMenuItem } from "./PaneMenu";
@@ -181,7 +181,7 @@ export function Toile() {
   // Préparations mises en avant (pastille d'une carte Scène) : la scène et ses préparations restent nettes.
   const setupFocus = useCosmos((s) => s.setupFocus);
   const lit = useMemo(
-    () => (setupFocus ? setupCircle(edges, setupFocus) : litCards(hideWires, wiresShown, edges)),
+    () => (setupFocus ? linkCircle(edges, setupFocus) : litCards(hideWires, wiresShown, edges)),
     [setupFocus, hideWires, wiresShown, edges],
   );
   const allNodes = useMemo(() => {
@@ -1132,7 +1132,7 @@ export function Toile() {
       {/* Suivre les fils (#81) : ce qui est estompé, et le chemin pour tout revoir (souris, doigt, clavier). */}
       {setupFocus && (
         <div className="filter-banner follow-banner" role="status">
-          <span>{fmt(t.toile.setupFocus, { title: nodes.find((n) => n.id === setupFocus)?.data.title.trim() || t.manuscript.untitled })}</span>
+          <span>{fmt(t.toile.linksFocus, { title: nodes.find((n) => n.id === setupFocus)?.data.title.trim() || t.manuscript.untitled })}</span>
           <button type="button" className="ghost-button" onClick={() => useCosmos.getState().focusSetups(null)}>
             {t.toile.followClear}
           </button>

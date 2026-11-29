@@ -28,18 +28,29 @@ function borderPoint(a: Rect, b: Rect) {
   return { x: ax + dx * sy, y: ay + dy * sy, pos: dy > 0 ? Position.Bottom : Position.Top };
 }
 
-type EdgeData = { offset?: number; labelAt?: number; pill?: boolean; pillClass?: string; pillTitle?: string; arc?: boolean } | undefined;
+type EdgeData = { offset?: number; labelAt?: number; pill?: boolean; pillClass?: string; pillTitle?: string; arc?: boolean | "below" } | undefined;
 
 /**
  * Arc d'une préparation entre deux scènes (#119), par une autre sortie que le fil d'une scène à la suivante : du
  * milieu du bord haut de l'une à celui de l'autre quand elles sont côte à côte, du bord gauche quand elles sont l'une
  * au-dessus de l'autre. Rend le tracé SVG et le milieu de la courbe, pour l'étiquette (pur).
  */
-export function arcPath(a: Rect, b: Rect): [string, number, number] {
+//  Une cause (#176, `below`) prend la sortie opposée : bord bas, ou bord droit quand les scènes sont l'une sous l'autre.
+export function arcPath(a: Rect, b: Rect, below = false): [string, number, number] {
   const dx = b.x + b.w / 2 - (a.x + a.w / 2);
   const dy = b.y + b.h / 2 - (a.y + a.h / 2);
   const lift = (d: number) => Math.min(220, Math.max(60, d * 0.3));
   // Milieu d'une courbe de Bézier cubique : (P0 + 3 P1 + 3 P2 + P3) / 8.
+  if (below) {
+    if (Math.abs(dy) > Math.abs(dx)) {
+      const x1 = a.x + a.w, y1 = a.y + a.h / 2, x2 = b.x + b.w, y2 = b.y + b.h / 2;
+      const right = Math.max(x1, x2) + lift(Math.hypot(dx, dy));
+      return [`M ${x1},${y1} C ${right},${y1} ${right},${y2} ${x2},${y2}`, (x1 + 6 * right + x2) / 8, (y1 + y2) / 2];
+    }
+    const x1 = a.x + a.w / 2, y1 = a.y + a.h, x2 = b.x + b.w / 2, y2 = b.y + b.h;
+    const bottom = Math.max(y1, y2) + lift(Math.hypot(dx, dy));
+    return [`M ${x1},${y1} C ${x1},${bottom} ${x2},${bottom} ${x2},${y2}`, (x1 + x2) / 2, (y1 + 6 * bottom + y2) / 8];
+  }
   if (Math.abs(dy) > Math.abs(dx)) {
     const x1 = a.x, y1 = a.y + a.h / 2, x2 = b.x, y2 = b.y + b.h / 2;
     const left = Math.min(x1, x2) - lift(Math.hypot(dx, dy));
@@ -118,7 +129,7 @@ export function FloatingEdge(props: EdgeProps) {
   if (!s || !t) return null;
 
   if (data?.arc && !data.pill) {
-    const [path, labelX, labelY] = arcPath(rectOf(s), rectOf(t));
+    const [path, labelX, labelY] = arcPath(rectOf(s), rectOf(t), data.arc === "below");
     return (
       <BaseEdge
         id={id}

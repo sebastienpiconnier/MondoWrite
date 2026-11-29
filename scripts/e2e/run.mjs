@@ -375,7 +375,7 @@ const scenarios = [
       await until(() => badge.isVisible(), "la carte qui prépare n'a pas de pastille");
       assert((await badge.textContent())?.includes("Prépare A"), `pastille inattendue : ${await badge.textContent()}`);
       await badge.click();
-      await until(() => page.getByText("Préparations de « Le dîner »").isVisible(), "la pastille ne met pas les préparations en avant");
+      await until(() => page.getByText("Liens de « Le dîner »").isVisible(), "la pastille ne met pas les préparations en avant");
       await page.getByRole("button", { name: "Tout revoir" }).click();
       // Filtre « Préparations et causes seulement ».
       await page.getByRole("button", { name: "Filtrer les cartes" }).click();
@@ -1358,6 +1358,12 @@ const scenarios = [
       assert((await box.locator(".scene-setups-label").allTextContents()).includes("Prépare"), "Alpha ne dit pas ce qu'elle prépare");
       // Canevas : « Préparations et causes seulement » garde Bravo (une cause seulement), cache Delta (rien).
       await h.view(1);
+      // Pastilles des causes sur les cartes : « Entraîne … » sur Alpha, « Conséquence de … » sur Bravo.
+      await until(async () => (await page.locator(".card-setups.is-cause", { hasText: "Entraîne" }).count()) === 1, "la carte qui entraîne n'a pas sa pastille");
+      await until(async () => (await page.locator(".card-setups.is-cause", { hasText: "Conséquence de" }).count()) === 1, "la carte entraînée n'a pas sa pastille");
+      await page.locator(".card-setups.is-cause", { hasText: "Entraîne" }).click();
+      await until(() => page.getByText("Liens de « Alpha »").isVisible(), "la pastille des causes ne met pas la scène en avant");
+      await page.getByRole("button", { name: "Tout revoir" }).click();
       const shown = async (title) => (await page.locator(".react-flow__node:not([style*='visibility: hidden']) .card-title").evaluateAll((els) => els.map((el) => el.value))).includes(title);
       await until(() => shown("Delta"), "Delta n'est pas sur le canevas");
       await page.getByRole("button", { name: "Filtrer les cartes" }).click();
