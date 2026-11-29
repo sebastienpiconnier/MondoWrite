@@ -11,6 +11,7 @@ import type { Block, DocImage, Run } from "./doc";
 import { SCENE_BREAK, endnotes, runsText } from "./doc";
 import type { PageKind } from "../book";
 import { isSceneBreak } from "../import/manuscript";
+import { punct } from "../typoRules";
 
 import { KDP_MIN_PAGES, KDP_TRIMS, SPINE_TEXT_PAGES, gutterFor, spineInches, type PaperId, type PrintOptions, type TrimId } from "./printOptions";
 export * from "./printOptions";
@@ -50,6 +51,17 @@ export interface BookDoc {
   sections: BookSection[];
   /** Images citées par les blocs `image` (octets et taille en pixels), chargées avant la mise en page. Une image absente est ignorée. */
   images?: Record<string, DocImage>;
+  /** Livre-jeu pour l'écran (#123) : image de couverture (nom de `images`), en première page. */
+  cover?: string;
+  /** Livre-jeu (#123) : feuille d'aventure en fin de livre, tirée des faits et des compteurs. */
+  sheet?: AdventureSheet;
+}
+
+/** Feuille d'aventure (#123) : une case par fait, une ligne à remplir par compteur. */
+export interface AdventureSheet {
+  title: string;
+  intro: string;
+  facts: { label: string; kind: "bool" | "int" }[];
 }
 
 /** Textes des pages ajoutées, dans la langue de l'interface. */
@@ -90,6 +102,17 @@ export interface PrintText {
   spacing?: number;
   /** Gris (titre courant, folio). */
   muted?: boolean;
+  /** Renvoi d'un livre-jeu (#123) : numéro de la section visée, cliquable dans la version pour l'écran. */
+  link?: number;
+}
+
+/** Trait ou case dessinés (feuille d'aventure) : `y` est le bord haut, depuis le haut de la page (points). */
+export interface PrintShape {
+  kind: "box" | "line";
+  x: number;
+  y: number;
+  width: number;
+  height: number;
 }
 
 export type PageRole = "front" | "story" | "back" | "blank";
@@ -113,6 +136,7 @@ export interface PrintPage {
   images?: PrintImage[];
   /** Page d'illustration (image en pleine page) : ni titre courant ni folio imprimé. */
   plate?: boolean;
+  shapes?: PrintShape[];
 }
 
 export interface BookEntry {
@@ -132,6 +156,10 @@ export interface BookLayout {
   entries: BookEntry[];
   /** Livre-jeu (lot 13) : pages (rang dans `pages`, de la première à la dernière) de chaque section, par numéro. */
   sections?: Record<number, [number, number]>;
+  /** Livre-jeu (#123) : où commence chaque section (page et haut de son numéro, depuis le haut de la page). */
+  anchors?: Record<number, { page: number; y: number }>;
+  /** Version pour l'écran : renvois cliquables. */
+  screen?: boolean;
 }
 
 // ---------------------------------------------------------------------------------------------------------
@@ -188,7 +216,7 @@ export function hyphenateBook(book: BookDoc, hy: (word: string) => string, joine
 }
 
 /** Noms des images citées par le livre, sans doublon. */
-export const bookImageNames = (book: BookDoc) => [...new Set(book.sections.flatMap((s) => s.blocks.flatMap((b) => (b.kind === "image" ? [b.name] : []))))];
+export const bookImageNames = (book: BookDoc) => [...new Set([...(book.cover ? [book.cover] : []), ...book.sections.flatMap((s) => s.blocks.flatMap((b) => (b.kind === "image" ? [b.name] : [])))])];
 
 // ---------------------------------------------------------------------------------------------------------
 // Lignes
@@ -196,6 +224,7 @@ export const bookImageNames = (book: BookDoc) => [...new Set(book.sections.flatM
 interface Piece {
   text: string;
   font: FontStyle;
+  link?: number;
 }
 interface Word {
   pieces: Piece[];
@@ -233,7 +262,9 @@ function wordsOf(runs: Run[], italicBase: boolean): Word[][] {
           continue;
         }
         const words = out[out.length - 1];
-        const piece = { text: token, font: fontOf(run, italicBase) };
+        // Un renvoi de livre-jeu : le numéro porte sa section (`chapter` n'est posé que sur ces numéros).
+        const link = run.chapter !== undefined && /^\d+$/.test(token) ? Number(token) : undefined;
+        const piece = { text: token, font: fontOf(run, italicBase), ...(link !== undefined ? { link } : {}) };
         if (glue && words.length > 0) words[words.length - 1].pieces.push(piece);
         else words.push({ pieces: [piece] });
         glue = true;
@@ -356,7 +387,7 @@ function placeLine(line: Line, x: number, y: number, size: number, measure: Meas
     let px = at;
     for (const piece of word.pieces) {
       const t = stripShy(piece.text);
-      if (t) out.push({ x: px, y, text: t, font: piece.font, size });
+      if (t) out.push({ x: px, y, text: t, font: piece.font, size, ...(piece.link !== undefined ? { link: piece.link } : {}) });
       px += measure(piece.text, piece.font, size);
     }
     at += widths[i] + gap;
@@ -407,6 +438,10 @@ function compose(book: BookDoc, options: PrintOptions, strings: BookStrings, met
   const { size, leading } = g;
   const pages: PrintPage[] = [];
   const entries: BookEntry[] = [];
+  // Livre-jeu (roman interactif) : on s'y retrouve par les numéros des sections, ni folio ni titre courant.
+  const gamebook = book.sections.some((s) => s.kind === "chapter" && s.section !== undefined);
+  // Livre-jeu pour l'écran (#123) : pas de belle page (donc pas de page blanche), renvois cliquables.
+  const screen = gamebook && options.screen;
   let page: PrintPage = { recto: true, role: "front", texts: [] };
   let y = 0;
 
@@ -433,7 +468,7 @@ function compose(book: BookDoc, options: PrintOptions, strings: BookStrings, met
   /** Nouvelle belle page (page de droite), précédée d'une page blanche si besoin. */
   const recto = (role: PageRole, opening = false) => {
     flushPlates();
-    if (pages.length % 2 === 1) newPage("blank");
+    if (pages.length % 2 === 1 && !screen) newPage("blank");
     newPage(role, opening);
   };
   const baseline = (lineTop: number, lead: number, sz: number) => g.top + lineTop + (lead - sz) / 2 + sz * 0.8;
@@ -639,9 +674,18 @@ function compose(book: BookDoc, options: PrintOptions, strings: BookStrings, met
   };
 
   const sections = book.sections;
-  // Livre-jeu (roman interactif) : on s'y retrouve par les numéros des sections, ni folio ni titre courant.
-  const gamebook = sections.some((s) => s.kind === "chapter" && s.section !== undefined);
   const pageOf = (kind: PageKind) => sections.find((s) => s.kind === "page" && s.page === kind) as Extract<BookSection, { kind: "page" }> | undefined;
+
+  // Livre-jeu pour l'écran (#123) : la couverture en première page, à fond perdu (rognée au format de la page).
+  if (screen && book.cover && book.images?.[book.cover]) {
+    const img = book.images[book.cover];
+    newPage("front");
+    page.plate = true;
+    const scale = Math.max(g.width / Math.max(img.width, 1), g.height / Math.max(img.height, 1));
+    const w = img.width * scale;
+    const h = img.height * scale;
+    page.images = [{ name: book.cover, x: (g.width - w) / 2, y: (g.height - h) / 2, width: w, height: h }];
+  }
 
   // Page de titre (page 1 du fichier, à droite) : celle de l'auteur s'il l'a écrite.
   newPage("front");
@@ -738,6 +782,7 @@ function compose(book: BookDoc, options: PrintOptions, strings: BookStrings, met
   // la première en belle page, les autres sous la précédente, jamais leur numéro seul en bas de page.
   let firstStory = -1;
   const marks: { page: number; n: number }[] = [];
+  const anchors: Record<number, { page: number; y: number }> = {};
   let inSections = false;
   for (const s of story) {
     const section = s.kind === "chapter" ? s.section : undefined;
@@ -756,6 +801,7 @@ function compose(book: BookDoc, options: PrintOptions, strings: BookStrings, met
       if (firstStory < 0) firstStory = pages.length - 1;
       entries.push({ title: titleOf(s), page: pages.length - 1 });
       marks.push({ page: pages.length - 1, n: section });
+      anchors[section] = { page: pages.length - 1, y: g.top + y };
       centered(String(section), "bold", sz, sz * 1.3);
       y += leading * 0.4;
       prose(s.blocks, { opening: false, role: "story", section });
@@ -771,6 +817,38 @@ function compose(book: BookDoc, options: PrintOptions, strings: BookStrings, met
     prose(s.blocks, { opening: true, role: "story" });
   }
   flushPlates();
+  // Feuille d'aventure (#123) : une case par fait à cocher, une ligne par compteur, à photocopier.
+  if (gamebook && book.sheet && book.sheet.facts.length > 0) {
+    recto("back", true);
+    entries.push({ title: book.sheet.title, page: pages.length - 1 });
+    chapterHead("", book.sheet.title);
+    if (book.sheet.intro) {
+      paragraph([{ text: book.sheet.intro }], { align: "center", role: "back", italic: true });
+      y += leading;
+    }
+    const box = size * 0.85;
+    for (const fact of book.sheet.facts) {
+      const rows = fact.kind === "int" ? 2 : 1;
+      if (roomLines(leading * 1.6) < rows) newPage("back");
+      const by = baseline(y, leading, size);
+      const x = left(page);
+      if (fact.kind === "bool") {
+        (page.shapes ??= []).push({ kind: "box", x, y: by - box * 0.85, width: box, height: box });
+        const words = fact.label.split(/\s+/).filter(Boolean).map((t) => ({ pieces: [{ text: t, font: "regular" as FontStyle }] }));
+        const line = breakLines(words, size, measure, () => ({ width: g.measure - box * 1.8, offset: 0 }))[0];
+        page.texts.push(...placeLine(line, x + box * 1.8, by, size, measure, "left"));
+      } else {
+        const label = `${fact.label}${punct(":", book.lang)}`;
+        const w = Math.min(measure(label, "regular", size) + size * 0.6, g.measure * 0.6);
+        page.texts.push({ x, y: by, text: label, font: "regular", size });
+        (page.shapes ??= []).push({ kind: "line", x: x + w, y: by + 2, width: g.measure - w, height: 0 });
+        y += leading * 1.6;
+        (page.shapes ??= []).push({ kind: "line", x: x + w, y: baseline(y, leading, size) + 2, width: g.measure - w, height: 0 });
+      }
+      y += leading * 1.6;
+    }
+  }
+
   // Les pages de fin : la première en belle page, les suivantes à la suite.
   let firstBack = true;
   const backPage = (title: string) => {
@@ -810,9 +888,9 @@ function compose(book: BookDoc, options: PrintOptions, strings: BookStrings, met
     }
   }
 
-  // Nombre de pages pair : le livre finit sur une page de gauche.
+  // Nombre de pages pair : le livre finit sur une page de gauche (pas pour l'écran, qui n'a pas de feuillets).
   flushPlates();
-  if (pages.length % 2 === 1) newPage("blank");
+  if (pages.length % 2 === 1 && !screen) newPage("blank");
 
   // Titres courants (auteur à gauche, titre à droite) et folios aux coins extérieurs.
   const headSize = size * 0.7;
@@ -853,7 +931,7 @@ function compose(book: BookDoc, options: PrintOptions, strings: BookStrings, met
     });
   }
 
-  return { width: g.width, height: g.height, gutter, pages, entries, ...(spans ? { sections: spans } : {}) };
+  return { width: g.width, height: g.height, gutter, pages, entries, ...(spans ? { sections: spans, anchors } : {}), ...(screen ? { screen: true } : {}) };
 }
 
 /** La page commence-t-elle par le numéro de la section `n` (sinon, elle commence par la suite de la précédente) ? */
@@ -869,6 +947,8 @@ function startsWithSection(page: PrintPage, n: number): boolean {
 export function layoutPaperback(source: BookDoc, options: PrintOptions, strings: BookStrings, metrics: Metrics, pagesGuess = 200): BookLayout {
   // Notes de bas de page : « [n] » dans le texte, les notes à la fin de leur chapitre ou de leur page du livre.
   const book: BookDoc = { ...source, sections: source.sections.map((sec) => ({ ...sec, blocks: endnotes(sec.blocks, source.notesTitle ?? "Notes") })) };
+  // Livre-jeu pour l'écran (#123) : pas de reliure, les deux marges sont celles du bord extérieur.
+  if (options.screen && book.sections.some((s) => s.kind === "chapter" && s.section !== undefined)) return compose(book, options, strings, metrics, KDP_TRIMS[options.trim].outside);
   let gutter = gutterFor(Math.max(KDP_MIN_PAGES, pagesGuess));
   let layout = compose(book, options, strings, metrics, gutter);
   for (let pass = 0; pass < 8; pass++) {

@@ -28,6 +28,7 @@ import { FOCUS_HIGHLIGHTS } from "../focusText";
 import { useCosmos } from "../store";
 import { PROJECT_KINDS, isProjectKind } from "../types";
 import { INTERACTIVE_BUILD, showsInteractive } from "../interactive";
+import { readGamebookPrefs } from "../interactive/address";
 import { PAPERS, isPaper } from "../screenplay/layout";
 import { AI_PROVIDERS, aiErrorText, PROVIDERS, isAiProvider, isLoopback, isReady, listModels } from "../ai/providers";
 import { canEmbed, isEmbedModel, proposeEmbedModel } from "../ai/semantic";
@@ -145,7 +146,7 @@ export function Settings({ project = true }: { project?: boolean }) {
     return () => q.removeEventListener("change", on);
   }, []);
   const rootRef = useRef<HTMLDivElement>(null);
-  const ids = { panel: useId(), lang: useId(), theme: useId(), palette: useId(), kind: useId(), kindHint: useId(), paper: useId(), paperHint: useId(), numbers: useId(), numbersHint: useId(), author: useId(), pixabay: useId(), unsplash: useId(), photosHint: useId(), ai: useId(), aiModel: useId(), aiHint: useId(), aiEmbed: useId(), aiEmbedHint: useId(), updates: useId(), copies: useId(), copiesHint: useId(), typography: useId(), typographyHint: useId(), spell: useId(), spellHint: useId(), suggestions: useId(), suggestionsHint: useId(), glossary: useId(), glossaryHint: useId(), focusHl: useId(), focusTw: useId(), icloud: useId(), icloudHint: useId(), wheel: useId(), plotPalette: useId(), plotPaletteHint: useId(), pageZoom: useId(), pageFont: useId(), lineSpacing: useId(), pageLookHint: useId(), writerHint: useId(), atelierHint: useId(), experimental: useId(), experimentalHint: useId(), lt: useId(), ltHint: useId(), ltUser: useId(), ltKey: useId(), ltKeyHint: useId(), ltUrl: useId(), ltUrlHint: useId(), ltLive: useId(), ltLiveHint: useId() };
+  const ids = { panel: useId(), lang: useId(), theme: useId(), palette: useId(), kind: useId(), kindHint: useId(), paper: useId(), paperHint: useId(), numbers: useId(), numbersHint: useId(), author: useId(), pixabay: useId(), unsplash: useId(), photosHint: useId(), ai: useId(), aiModel: useId(), aiHint: useId(), aiEmbed: useId(), aiEmbedHint: useId(), updates: useId(), copies: useId(), copiesHint: useId(), typography: useId(), typographyHint: useId(), spell: useId(), spellHint: useId(), suggestions: useId(), suggestionsHint: useId(), glossary: useId(), glossaryHint: useId(), focusHl: useId(), focusTw: useId(), icloud: useId(), icloudHint: useId(), wheel: useId(), plotPalette: useId(), plotPaletteHint: useId(), pageZoom: useId(), pageFont: useId(), lineSpacing: useId(), pageLookHint: useId(), writerHint: useId(), atelierHint: useId(), experimental: useId(), experimentalHint: useId(), lt: useId(), ltHint: useId(), ltUser: useId(), ltKey: useId(), ltKeyHint: useId(), ltUrl: useId(), ltUrlHint: useId(), ltLive: useId(), ltLiveHint: useId(), informalHint: useId() };
 
   // Fermeture : Échap (retour du focus sur le bouton) ou clic/appui à l'extérieur.
   useEffect(() => {
@@ -302,6 +303,22 @@ export function Settings({ project = true }: { project?: boolean }) {
             {t.kinds.hint}
           </p>
           {interactiveProject && <p className="settings-hint">{t.interactive.projectNote}</p>}
+          {interactiveProject && (
+            <>
+              <label className="settings-check">
+                <input
+                  type="checkbox"
+                  checked={readGamebookPrefs(metaKeep).informal}
+                  aria-describedby={ids.informalHint}
+                  onChange={(e) => useCosmos.getState().setGamebookPrefs({ informal: e.target.checked })}
+                />
+                {t.interactive.informal}
+              </label>
+              <p className="settings-hint" id={ids.informalHint}>
+                {t.interactive.informalHint}
+              </p>
+            </>
+          )}
           {kind === "scenario" && (
             <>
               <div className="settings-field-row">

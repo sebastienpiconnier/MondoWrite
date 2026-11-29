@@ -6,14 +6,15 @@ import type { ExportedFile } from "../screenplay/export";
 import { storage } from "../storage";
 import { useCosmos } from "../store";
 import { useSettings } from "../settings";
-import { readFactLabels } from "./facts";
+import { readFactLabels, storyFacts } from "./facts";
+import { gamebookTexts, readGamebookPrefs } from "./address";
 import { gamebookBook, gamebookDoc } from "./gamebook";
-import type { BookDoc } from "../export/paperback";
+import type { AdventureSheet, BookDoc } from "../export/paperback";
 import { interactiveScenes, interactiveSlugs } from "./scenes";
 import { projectSections } from "./projectSections";
 
 /** Le livre-jeu du projet ouvert (document commun aux exports), ou null s'il n'y a pas encore de scène. */
-function projectGamebook(title: string, author: string) {
+function projectGamebook(title: string, author: string, sheet = false) {
   const t = getT();
   const state = useCosmos.getState();
   const { nodes, plan, manuscript, metaKeep } = state;
@@ -27,15 +28,32 @@ function projectGamebook(title: string, author: string) {
     slugs: interactiveSlugs(nodes, plan),
     manuscript,
     factLabels: readFactLabels(metaKeep),
-    texts: t.interactive.gamebook,
+    texts: gamebookTexts(t.interactive.gamebook, readGamebookPrefs(metaKeep).informal),
     numbers: projectSections(state).numbers,
+    sheet,
   }).doc;
 }
 
+/** Feuille d'aventure (#123) : les faits et les compteurs du livre, ou rien s'il n'en a pas. */
+function adventureSheet(): AdventureSheet | undefined {
+  const t = getT();
+  const { nodes, plan, manuscript, metaKeep } = useCosmos.getState();
+  const lang = useSettings.getState().lang;
+  const scenes = interactiveScenes(nodes, plan);
+  const facts = storyFacts(manuscript, scenes.map((s) => s.id), new Set(interactiveSlugs(nodes, plan).values()), readFactLabels(metaKeep), lang);
+  if (facts.length === 0) return undefined;
+  const texts = gamebookTexts(t.interactive.gamebook, readGamebookPrefs(metaKeep).informal);
+  return { title: texts.sheetTitle, intro: texts.sheetIntro, facts: facts.map((f) => ({ label: f.label, kind: f.kind })) };
+}
+
 /** Le livre broché d'un roman interactif : les pages du livre (`base`, celles du roman), puis le livre-jeu. */
-export function gamebookPaperback(base: BookDoc): BookDoc {
-  const doc = projectGamebook(base.title, base.author);
-  return doc ? gamebookBook(base, doc) : { ...base, sections: base.sections.filter((s) => s.kind === "page") };
+export function gamebookPaperback(base: BookDoc, screen = false): BookDoc {
+  const sheet = adventureSheet();
+  const doc = projectGamebook(base.title, base.author, !!sheet);
+  if (!doc) return { ...base, sections: base.sections.filter((s) => s.kind === "page") };
+  // Pour l'écran, la couverture du projet en première page (#123).
+  const cover = screen ? useCosmos.getState().pitch.visuel : undefined;
+  return { ...gamebookBook(base, doc), ...(sheet ? { sheet } : {}), ...(cover ? { cover } : {}) };
 }
 
 /** Le livre-jeu, ou null s'il n'y a pas encore de scène. */

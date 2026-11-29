@@ -20,6 +20,8 @@ export interface GamebookTexts {
   how: string;
   /** Phrase sur les mots à noter (seulement s'il y en a). */
   howFacts: string;
+  /** La même, quand le livre a sa feuille d'aventure (#123, livre broché). */
+  howSheet: string;
   /** « {label} : rendez-vous au {n}. » (le numéro est ajouté à part, `{n}` marque sa place) */
   choice: string;
   /** « {label} : {effects}, puis rendez-vous au {n}. » */
@@ -65,6 +67,8 @@ export interface GamebookInput {
   texts: GamebookTexts;
   /** Numéros figés (lot 12, projectSections) ; sans eux, le mélange de `numberSections`. */
   numbers?: Readonly<Record<string, number>>;
+  /** Le livre a une feuille d'aventure (#123) : « Avant de commencer » y renvoie. */
+  sheet?: boolean;
 }
 
 /** Une section du livre : sa scène et le numéro imprimé. */
@@ -155,7 +159,7 @@ export function gamebookDoc(input: GamebookInput): { doc: ExportDoc; sections: S
   const chapters: Chapter[] = [
     {
       title: texts.howTitle,
-      blocks: [{ kind: "paragraph", runs: [{ text: texts.how }] }, ...(usesFacts ? [{ kind: "paragraph" as const, runs: [{ text: texts.howFacts }] }] : [])],
+      blocks: [{ kind: "paragraph", runs: [{ text: texts.how }] }, ...(usesFacts ? [{ kind: "paragraph" as const, runs: [{ text: input.sheet ? texts.howSheet : texts.howFacts }] }] : [])],
     },
   ];
   for (const s of sections) {

@@ -30,6 +30,7 @@ import { interactiveScenes } from "./interactive/scenes";
 import { projectSections } from "./interactive/projectSections";
 import { verifyKey, verifyStory } from "./interactive/verify";
 import { readFactLabels } from "./interactive/facts";
+import { readGamebookPrefs } from "./interactive/address";
 
 /** Le projet ouvert, tel que les lectures le voient. */
 export interface LiveSource {
@@ -169,7 +170,7 @@ function interactivePoints(src: LiveSource): Finding[] {
   if (!src.interactive || !src.nodes || !src.plan) return [];
   const scenes = interactiveScenes(src.nodes, src.plan);
   const sections = projectSections({ nodes: src.nodes, plan: src.plan, manuscript: src.manuscript, metaKeep: src.metaKeep });
-  return verifyStory(scenes, src.manuscript, readFactLabels(src.metaKeep), sections).map((p) => ({
+  return verifyStory(scenes, src.manuscript, readFactLabels(src.metaKeep), sections, null, readGamebookPrefs(src.metaKeep)).map((p) => ({
     key: verifyKey(p),
     rule: p.rule,
     at: -1,

@@ -51,6 +51,7 @@ import { importExtensions, importFromFile } from "./import";
 import type { ScrivenerReport, ScrivenerSource } from "./import/scrivener/mapping";
 import type { StoryReport } from "./interactive/storyImport";
 import { withWebPage, type WebPageOptions } from "./interactive/webThemes";
+import { withGamebookPrefs, type GamebookPrefs } from "./interactive/address";
 import { CARD_SIZE, firstFreeCell, placeCard, placeFrame, type Occupied } from "./placement";
 import { clampCardWidth, documentExtension, imageExtension, isDocumentName, isMediaName } from "./media";
 import { documentFiche, documentTitle } from "./documents";
@@ -186,6 +187,8 @@ export interface CosmosState {
   setFactLabel: (name: string, label: string | null) => void;
   /** Thème et CSS de la page web jouable (#122), gardés dans `webPage` de cosmos.json. */
   setWebPage: (patch: Partial<WebPageOptions>) => void;
+  /** Livre-jeu (#127) : réglages gardés dans cosmos.json (`gamebook`, hors historique). */
+  setGamebookPrefs: (patch: Partial<GamebookPrefs>) => void;
   /** Roman interactif, lot 12 : numéros des sections gardés dans cosmos.json (hors historique). */
   /** Enchaînements à relire (#120) : retient sans les faire relire ceux des scènes nouvelles (et l'ordre du moment au premier passage). */
   syncJunctions: () => void;
@@ -2877,6 +2880,13 @@ export const useCosmos = create<CosmosState>((set, get) => {
     setWebPage: (patch) => {
       const metaKeep = get().metaKeep;
       const next = withWebPage(metaKeep, patch);
+      if (next === metaKeep) return;
+      set({ metaKeep: next });
+      touch();
+    },
+    setGamebookPrefs: (patch) => {
+      const metaKeep = get().metaKeep;
+      const next = withGamebookPrefs(metaKeep, patch);
       if (next === metaKeep) return;
       set({ metaKeep: next });
       touch();

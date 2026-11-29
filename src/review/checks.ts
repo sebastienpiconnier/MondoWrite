@@ -37,6 +37,7 @@ export const INTERACTIVE_RULES: readonly RuleKey[] = [
   "sameSpread",
   "imageNoAlt",
   "manyChoices",
+  "addressMismatch",
 ];
 
 /** Questions sur l'histoire (lot 6 de la Bible v2) : posées au projet, pas à un passage ; « C'est voulu » les écarte. */

@@ -27,6 +27,7 @@ import { useInteractive } from "../interactive/useInteractive";
 import { interactiveScenes } from "../interactive/scenes";
 import { verifyKey, verifyStory } from "../interactive/verify";
 import { readFactLabels } from "../interactive/facts";
+import { readGamebookPrefs } from "../interactive/address";
 import { projectSections } from "../interactive/projectSections";
 
 export function useStoryFindings(): Finding[] {
@@ -54,7 +55,7 @@ export function useStoryFindings(): Finding[] {
     const sections = projectSections({ nodes, plan, manuscript, metaKeep });
     // Pages du dernier livre broché composé, si les numéros n'ont pas changé depuis (lot 13).
     const spans = spreads.key === numbersKey(sections.numbers) ? spreads.spans : null;
-    return verifyStory(scenes, manuscript, readFactLabels(metaKeep), sections, spans).map((p) => ({
+    return verifyStory(scenes, manuscript, readFactLabels(metaKeep), sections, spans, readGamebookPrefs(metaKeep)).map((p) => ({
       key: `verify:${verifyKey(p)}`,
       rule: p.rule,
       at: -1,

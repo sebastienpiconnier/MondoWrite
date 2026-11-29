@@ -9,6 +9,7 @@ import { factLabel } from "./facts";
 import { condPhrase, effectPhrase, parseCond, type Cond, type CondTexts, type EffectTexts } from "./conditions";
 import { sectionGaps } from "./sections";
 import { sameSpread } from "./spreads";
+import { proseAddress } from "./address";
 
 export type VerifyRule =
   | "unreachableScene"
@@ -25,7 +26,8 @@ export type VerifyRule =
   | "hiddenNotPlayable"
   | "sameSpread"
   | "imageNoAlt"
-  | "manyChoices";
+  | "manyChoices"
+  | "addressMismatch";
 
 export interface VerifyPoint {
   rule: VerifyRule;
@@ -54,6 +56,7 @@ export const VERIFY_ORDER: readonly VerifyRule[] = [
   "sameSpread",
   "imageNoAlt",
   "manyChoices",
+  "addressMismatch",
 ];
 
 /**
@@ -127,6 +130,8 @@ export function verifyStory(
   sections?: { numbers: Readonly<Record<string, number>>; locked: readonly string[] },
   /** Pages de chaque section dans le dernier livre broché composé avec ces numéros (lot 13). */
   spans?: Readonly<Record<number, readonly [number, number]>> | null,
+  /** Réglage « Tutoyer le lecteur » du projet (#127) : comparé à la façon dont le texte s'adresse au lecteur. */
+  gamebook?: { informal: boolean },
 ): VerifyPoint[] {
   if (scenes.length === 0) return [];
   const exits = exitsOf(scenes, manuscript);
@@ -228,6 +233,11 @@ export function verifyStory(
   }
 
   const rank = new Map(scenes.map((s, i) => [s.id, i]));
+  // #127 : le texte tutoie et le livre-jeu vouvoie (ou l'inverse). Posé à la première scène, `name` dit le texte.
+  if (gamebook) {
+    const prose = proseAddress(scenes.map((sc) => manuscript[sc.id] ?? ""));
+    if (prose && prose !== (gamebook.informal ? "tu" : "vous")) out.push({ rule: "addressMismatch", scene: start, name: prose, label: prose });
+  }
   return out.sort((a, b) => VERIFY_ORDER.indexOf(a.rule) - VERIFY_ORDER.indexOf(b.rule) || (rank.get(a.scene ?? "") ?? 0) - (rank.get(b.scene ?? "") ?? 0));
 }
 

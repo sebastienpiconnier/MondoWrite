@@ -118,6 +118,8 @@ export function ReviewPanel({ findings, kind, where, onGo, onAiScene }: Props) {
         return fmt(t.items.verifyScene, { scene: f.text });
       case "manyChoices":
         return fmt(t.items.manyChoices, { scene: f.text, n: f.names?.[0] ?? "" });
+      case "addressMismatch":
+        return f.names?.[0] === "tu" ? t.items.addressTu : t.items.addressVous;
       case "sectionGap":
         return fmt(t.items.sectionGap, { n: f.names?.[0] ?? "" });
       case "factNeverGiven":

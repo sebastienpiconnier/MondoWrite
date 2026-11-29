@@ -43,9 +43,11 @@ export interface PrintOptions {
   newsletter: string;
   /** « Du même auteur » : un titre par ligne. */
   alsoBy: string;
+  /** Livre-jeu pour l'écran (#123) : renvois cliquables, couverture en page 1, sans page blanche ni grand fond. */
+  screen: boolean;
 }
 
-export const DEFAULT_PRINT: PrintOptions = { trim: "5x8", paper: "cream", isbn: "", fiction: true, toc: false, dropCap: true, thanks: false, website: "", newsletter: "", alsoBy: "" };
+export const DEFAULT_PRINT: PrintOptions = { trim: "5x8", paper: "cream", isbn: "", fiction: true, toc: false, dropCap: true, thanks: false, website: "", newsletter: "", alsoBy: "", screen: false };
 
 const text = (v: unknown, max: number, lines = false) => {
   if (typeof v !== "string") return "";
@@ -68,6 +70,7 @@ export function cleanPrint(raw: unknown): PrintOptions {
     website: text(p.website, 200),
     newsletter: text(p.newsletter, 200),
     alsoBy: text(p.alsoBy, 2000, true),
+    screen: flag(p.screen, DEFAULT_PRINT.screen),
   };
 }
 

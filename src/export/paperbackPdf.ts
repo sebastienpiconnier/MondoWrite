@@ -128,19 +128,40 @@ export async function preparePaperback(book: BookDoc, options: PrintOptions, str
         }
         return embedded.get(name) ?? null;
       };
-      for (const sheet of layout.pages) {
-        const page = pdf.addPage([layout.width, layout.height]);
+      // Livre-jeu pour l'écran (#123) : les renvois en couleur, cliquables vers le numéro de leur section.
+      const linkInk = rgb(0.1, 0.32, 0.62);
+      const links = layout.screen && layout.anchors ? layout.anchors : null;
+      const printed = layout.pages.map(() => pdf.addPage([layout.width, layout.height]));
+      for (const [i, sheet] of layout.pages.entries()) {
+        const page = printed[i];
         for (const im of sheet.images ?? []) {
           const image = await imageOf(im.name);
           if (image) page.drawImage(image, { x: im.x, y: layout.height - im.y - im.height, width: im.width, height: im.height });
         }
+        for (const sh of sheet.shapes ?? []) {
+          if (sh.kind === "box") page.drawRectangle({ x: sh.x, y: layout.height - sh.y - sh.height, width: sh.width, height: sh.height, borderColor: ink, borderWidth: 0.6 });
+          else page.drawLine({ start: { x: sh.x, y: layout.height - sh.y }, end: { x: sh.x + sh.width, y: layout.height - sh.y }, thickness: 0.4, color: muted });
+        }
         for (const t of sheet.texts) {
-          const draw = () => page.drawText(noThinSpace(t.text), { x: t.x, y: layout.height - t.y, size: t.size, font: fonts[t.font], color: t.muted ? muted : ink });
+          const target = links && t.link !== undefined ? links[t.link] : undefined;
+          const draw = () => page.drawText(noThinSpace(t.text), { x: t.x, y: layout.height - t.y, size: t.size, font: fonts[t.font], color: target ? linkInk : t.muted ? muted : ink });
           if (t.spacing) {
             page.pushOperators(pushGraphicsState(), setCharacterSpacing(t.spacing));
             draw();
             page.pushOperators(popGraphicsState());
           } else draw();
+          if (target && printed[target.page]) {
+            const w = fonts[t.font].widthOfTextAtSize(noThinSpace(t.text), t.size);
+            const base = layout.height - t.y;
+            const annot = pdf.context.obj({
+              Type: "Annot",
+              Subtype: "Link",
+              Rect: [t.x - 1, base - t.size * 0.3, t.x + w + 1, base + t.size * 0.9],
+              Border: [0, 0, 0],
+              Dest: [printed[target.page].ref, "XYZ", null, layout.height - target.y + t.size, null],
+            });
+            page.node.addAnnot(pdf.context.register(annot));
+          }
         }
       }
       addOutline(pdf, layout.entries);
