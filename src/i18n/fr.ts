@@ -1477,7 +1477,7 @@ export const fr = {
       spineAuto: "Reprendre la couleur de l’image",
       shadow: "Ombre portée sous le titre et mon nom",
       font: "Police du titre",
-      fontAuto: "Selon le genre ({font})",
+      fontAuto: "Selon le genre : {font}",
       fonts: {
         classic: "Classique (Crimson Text)",
         elegant: "Élégante (Playfair Display)",

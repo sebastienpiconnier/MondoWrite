@@ -726,6 +726,9 @@ kbd { display: inline-block; min-width: 1.6em; padding: 1px 6px; border: 1px sol
 @media (any-hover: hover) { .font-list-button:hover { background: var(--hover); } }
 .font-list-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .font-list-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Police de la couverture : le libellé « Selon le genre : Épique (Cinzel) » passe à la ligne plutôt que d'être coupé. */
+.cover-font .font-list-button { padding-block: 6px; }
+.cover-font .font-list-name { white-space: normal; overflow: visible; overflow-wrap: anywhere; }
 .font-list-menu { position: fixed; z-index: 2000; box-sizing: border-box; overflow-y: auto; padding: 6px; display: flex; flex-direction: column; gap: 2px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: var(--shadow-pop); }
 .font-list-menu.is-up { transform: translateY(-100%); }
 .font-list-option { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 32px; padding: 4px 10px; border: 0; border-radius: 8px; background: transparent; color: var(--ink); font-size: 16px; text-align: left; cursor: pointer; flex: none; }

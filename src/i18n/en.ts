@@ -1535,7 +1535,7 @@ export const en: Messages = {
       spineAuto: "Use the image color again",
       shadow: "Drop shadow under the title and my name",
       font: "Title font",
-      fontAuto: "By genre ({font})",
+      fontAuto: "By genre: {font}",
       fonts: {
         classic: "Classic (Crimson Text)",
         elegant: "Elegant (Playfair Display)",

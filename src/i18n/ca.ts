@@ -1583,7 +1583,7 @@ export const ca = {
       spineAuto: "Torna a fer servir el color de la imatge",
       shadow: "Ombra paral·lela sota el títol i el meu nom",
       font: "Tipus de lletra del títol",
-      fontAuto: "Segons el gènere ({font})",
+      fontAuto: "Segons el gènere: {font}",
       fonts: {
         classic: "Clàssic (Crimson Text)",
         elegant: "Refinat (Playfair Display)",

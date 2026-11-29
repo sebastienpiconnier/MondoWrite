@@ -1579,7 +1579,7 @@ export const es = {
       spineAuto: "Volver al color de la imagen",
       shadow: "Sombra bajo el título y mi nombre",
       font: "Tipografía del título",
-      fontAuto: "Según el género ({font})",
+      fontAuto: "Según el género: {font}",
       fonts: {
         classic: "Clásica (Crimson Text)",
         elegant: "Elegante (Playfair Display)",
