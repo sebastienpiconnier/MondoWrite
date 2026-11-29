@@ -15,7 +15,7 @@ Règles :
 - on ne cite pas le logiciel qui a inspiré une idée ; un nom de logiciel n'apparaît que pour la compatibilité
   (import Scrivener, fichiers Final Draft, Fountain) ou pour du code repris (licence, `THIRD-PARTY-NOTICES.md`).
 
-Dernière mise à jour : 29 novembre 2026 (lot 20, 1.51.0 faite).
+Dernière mise à jour : 29 novembre 2026 (1.52.0 : livre-jeu, #123 et #127).
 
 ## Ordre / Order
 
