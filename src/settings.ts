@@ -101,6 +101,8 @@ export interface WritingSettings {
   spellcheck: SpellcheckMode;
   /** Suggestions et correction automatique du clavier du système. */
   suggestions: boolean;
+  /** Termes du glossaire soulignés dans le texte des scènes, définition au survol ou au toucher (#175) ; oui par défaut. */
+  glossary: boolean;
   /** Mode focus du manuscrit : largeur de la colonne de texte. */
   column: FocusColumn;
   /** Mode focus : passer la fenêtre en plein écran (ordinateur). */
@@ -172,6 +174,7 @@ function readWriting(raw: unknown): WritingSettings {
     zoom: readZoom(w.zoom),
     spellcheck: isSpellcheckMode(w.spellcheck) ? w.spellcheck : "notes",
     suggestions: w.suggestions !== false,
+    glossary: w.glossary !== false,
     column: isFocusColumn(w.column) ? w.column : "medium",
     fullscreen: w.fullscreen === true,
     pageFont: isPageFont(w.pageFont) ? w.pageFont : "plex",

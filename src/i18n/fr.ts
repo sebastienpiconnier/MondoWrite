@@ -398,6 +398,14 @@ export const fr = {
     spellcheckByLt: "LanguageTool vérifie déjà ton texte pendant la frappe : le correcteur du système s’arrête dans les pages du Manuscrit et du Scénario, et continue partout ailleurs.",
     suggestions: "Suggestions et correction automatique du clavier",
     suggestionsHint: "Mots proposés pendant la frappe et mots corrigés tout seuls (iPad, iPhone, Mac). Décoché, rien ne change ton texte à ta place.",
+    glossary: "Souligner les termes du glossaire",
+    glossaryHint: "Dans le Manuscrit et le Scénario, les mots de tes cartes Terme (et leurs variantes) sont soulignés en pointillé ; leur définition s’affiche au survol, au toucher ou quand le curseur y entre. Rien n’est écrit dans ton texte.",
+  },
+
+  glossary: {
+    close: "Fermer",
+    noDefinition: "Pas encore de définition.",
+    openSheet: "Voir la fiche",
   },
 
   types: {
@@ -416,6 +424,7 @@ export const fr = {
     objet: { label: "Objet", section: "Objets", titlePlaceholder: "Nom de l’objet" },
     evenement: { label: "Événement", section: "Événements", titlePlaceholder: "Ce qui est arrivé" },
     regle: { label: "Règle", section: "Règles du monde", titlePlaceholder: "La règle, en quelques mots" },
+    terme: { label: "Terme", section: "Glossaire", titlePlaceholder: "Le mot, tel qu’on l’écrit" },
     secret: { label: "Secret", section: "Secrets", titlePlaceholder: "Le secret, en quelques mots" },
   },
 
@@ -461,6 +470,7 @@ export const fr = {
       fit: "Tout voir",
     },
     newCard: {
+      terme: "Un mot du monde : nom inventé, gentilé, juron…",
       idee: "Une carte vide (touche N)",
       lien: "Colle ou tape une adresse",
       image: "Photo libre ou image de l’appareil",
@@ -3220,7 +3230,7 @@ export const fr = {
 
   // Fiches des lieux et des intrigues (celle des personnages est dans `character`).
   fiche: {
-    titles: { personnage: "Fiche d’identité", lieu: "Fiche du lieu", intrigue: "Fiche de l’intrigue", lien: "Référence", image: "Référence", document: "Référence", scene: "Fiche de la scène", episode: "Fiche de l’épisode", groupe: "Fiche du groupe", objet: "Fiche de l’objet", evenement: "Fiche de l’événement", regle: "Fiche de la règle", secret: "Fiche du secret", question: "Où en est la question", theme: "Fiche du thème", idee: "Fiche de l’idée" },
+    titles: { personnage: "Fiche d’identité", lieu: "Fiche du lieu", intrigue: "Fiche de l’intrigue", lien: "Référence", image: "Référence", document: "Référence", scene: "Fiche de la scène", episode: "Fiche de l’épisode", groupe: "Fiche du groupe", objet: "Fiche de l’objet", evenement: "Fiche de l’événement", regle: "Fiche de la règle", terme: "Fiche du terme", secret: "Fiche du secret", question: "Où en est la question", theme: "Fiche du thème", idee: "Fiche de l’idée" },
     fields: {
       epoque: "Époque",
       ambiance: "Ambiance",
@@ -3256,6 +3266,8 @@ export const fr = {
       exceptions: "Exceptions",
       cout: "Ce qu’elle coûte",
       transgression: "Si on l’enfreint",
+      definition: "Définition",
+      variantes: "Variantes",
       but: "Ce qu’il veut",
       fonctionnement: "Comment il fonctionne",
       ressources: "Ses moyens",
@@ -3293,10 +3305,12 @@ export const fr = {
     valueNone: "Non précisé",
     // Libellés propres à un type, quand la clé est partagée (« but » d'un groupe ou d'une scène).
     typeLabels: {
+      terme: { origine: "Origine du mot" },
       scene: { but: "Objectif de la scène", tournant: "Tournant" },
     },
     // Textes indicatifs propres à un type, quand le champ est partagé (synopsis d'une scène ou d'un épisode).
     typePlaceholders: {
+      terme: { origine: "D’où vient le mot : langue, étymologie, qui l’emploie" },
       episode: { numero: "1", synopsis: "Trois ou quatre phrases : ce qui arrive, ce qui change, où l’épisode nous laisse.", saison: "1" },
       objet: { origine: "D’où il vient, qui l’a fabriqué" },
       groupe: { nature: "Famille, clan, entreprise, secte, équipage…", but: "Ce que le groupe cherche, ensemble" },
@@ -3332,6 +3346,8 @@ export const fr = {
       exceptions: "Ce qui y échappe",
       cout: "Le prix à payer pour s’en servir",
       transgression: "Ce qui arrive à qui la brise",
+      definition: "Ce que le mot veut dire, en une ou deux phrases",
+      variantes: "Une forme par ligne : pluriel, féminin, dérivés",
       fonctionnement: "Qui commande, comment on y entre, ses règles",
       ressources: "Argent, armes, influence, savoir",
       verite: "Ce qui s’est vraiment passé",

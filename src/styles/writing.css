@@ -1736,6 +1736,14 @@ button.comment-quote { cursor: pointer; min-height: 32px; }
 .play-problems li .ghost-button { margin-left: 0.5rem; }
 
 /* LanguageTool (LanguageToolBubble.tsx) : soulignements par famille, bulle d'une remarque, état de la vérification. */
+/* Termes du glossaire (#175) : pointillé de la couleur des cartes Terme, la définition dans une bulle. */
+.glossary-term { text-decoration: underline dotted var(--type-terme); text-decoration-thickness: 2px; text-underline-offset: 3px; text-decoration-skip-ink: none; }
+.glossary-bubble { position: fixed; z-index: 60; width: min(340px, calc(100vw - 16px)); box-sizing: border-box; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 10px 12px 12px; border: 1px solid var(--line-2); border-left: 4px solid var(--type-terme); border-radius: 10px; background: var(--surface); color: var(--ink); box-shadow: var(--shadow-pop); font-family: var(--font-ui); font-size: 0.9375rem; line-height: 1.45; }
+.glossary-bubble-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; align-self: stretch; }
+.glossary-bubble-kind { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--type-terme); }
+.glossary-bubble-title { margin: 0; font-weight: 600; }
+.glossary-bubble-definition { margin: 0; }
+.glossary-bubble-definition.is-empty { color: var(--ink-2); font-style: italic; }
 .lt-issue { text-decoration: underline wavy var(--lt-color, var(--status-revise)); text-decoration-thickness: 1.5px; text-underline-offset: 3px; text-decoration-skip-ink: none; cursor: pointer; }
 .lt-issue.is-spelling { --lt-color: var(--danger); }
 .lt-issue.is-grammar { --lt-color: var(--status-revise); }

@@ -194,7 +194,9 @@ export function Bible() {
   const shownTypes = useMemo(() => {
     // Série : la rubrique Épisodes lit les sections du scénario (SeriesEpisodes), dans tout scénario qui n'est pas un film.
     const allowed = kind === "scenario" && !film ? [...typesFor(kind, true, film)] : typesFor(kind, nodes.some((n) => n.data.type === "episode"), film);
-    return bibleOrder(prefs).filter((type) => allowed.includes(type));
+    // Le Glossaire (#175) n'apparaît qu'avec un premier terme : rien ne change pour qui n'en a pas besoin.
+    const hasTerms = nodes.some((n) => n.data.type === "terme");
+    return bibleOrder(prefs).filter((type) => allowed.includes(type) && (type !== "terme" || hasTerms));
   }, [prefs, kind, nodes, film]);
   const sections = useMemo(
     () =>

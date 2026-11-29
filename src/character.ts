@@ -110,6 +110,8 @@ export const EPISODE_FIELDS = ["numero", "saison", "repere", "synopsis", "pivot"
 export const EVENT_FIELDS = ["quand", "consequences", "recit"] as const;
 export const OBJECT_FIELDS = ["origine", "usage", "symbole", "emplacement"] as const;
 export const RULE_FIELDS = ["portee", "exceptions", "cout", "transgression"] as const;
+/** Terme du glossaire (#175) : sa définition, d'où vient le mot, ses autres formes (pluriel, féminin, dérivés). */
+export const TERM_FIELDS = ["definition", "origine", "variantes"] as const;
 export const GROUP_FIELDS = ["nature", "but", "fonctionnement", "ressources"] as const;
 export const SECRET_FIELDS = ["verite", "enjeu", "indices", "revelation"] as const;
 /** Carte Question : où elle en est (`etat`) et ce qui a été décidé. */
@@ -176,6 +178,7 @@ export const SHEET_FIELDS: Partial<Record<CardType, readonly string[]>> = {
   evenement: EVENT_FIELDS,
   objet: OBJECT_FIELDS,
   regle: RULE_FIELDS,
+  terme: TERM_FIELDS,
   groupe: GROUP_FIELDS,
   secret: SECRET_FIELDS,
   question: QUESTION_FIELDS,
@@ -191,6 +194,7 @@ export type SheetField =
   | (typeof EVENT_FIELDS)[number]
   | (typeof OBJECT_FIELDS)[number]
   | (typeof RULE_FIELDS)[number]
+  | (typeof TERM_FIELDS)[number]
   | (typeof GROUP_FIELDS)[number]
   | (typeof SECRET_FIELDS)[number]
   | (typeof QUESTION_FIELDS)[number]
@@ -259,7 +263,7 @@ export const isSettledQuestion = (card: Pick<CardData, "type" | "fiche">) => car
 
 /** Champs courts (une ligne) ; les autres sont des zones de texte qui grandissent. */
 /** Textes longs : toute la largeur de la fiche (CardSheet). */
-export const WIDE_FIELDS: ReadonlySet<SheetField> = new Set(["synopsis"]);
+export const WIDE_FIELDS: ReadonlySet<SheetField> = new Set(["synopsis", "definition"]);
 export const SHORT_FIELDS: ReadonlySet<SheetField> = new Set(["numero", "saison", "quand", "fiabilite", "role", "genre", "age", "metier", "surnoms", "origine", "epoque", "nature", "url", "auteur", "publication", "consulte", "pages"]);
 
 /** Adresse web d'une source, si elle en a une valide (http ou https). */

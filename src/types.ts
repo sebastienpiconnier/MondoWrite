@@ -27,7 +27,9 @@ export type CardType =
   | "objet"
   | "regle"
   | "groupe"
-  | "secret";
+  | "secret"
+  // Vocabulaire du monde (#175) : mot inventé, gentilé, expression, juron… Rubrique « Glossaire », alphabétique.
+  | "terme";
 
 /**
  * Nature du projet. Change le vocabulaire (Lieu → Décor, Plan → Séquencier…), le style des
@@ -39,7 +41,7 @@ export const PROJECT_KINDS: ProjectKind[] = ["roman", "scenario"];
 export const isProjectKind = (v: unknown): v is ProjectKind => v === "roman" || v === "scenario";
 
 /** Types dans l'ordre des menus. Libellés : i18n (`t.types[type]`). Couleurs : styles.css (`--type-<type>`). */
-export const CARD_TYPES: CardType[] = ["idee", "personnage", "lieu", "scene", "intrigue", "episode", "groupe", "objet", "evenement", "regle", "secret", "theme", "question", "image", "lien", "document"];
+export const CARD_TYPES: CardType[] = ["idee", "personnage", "lieu", "scene", "intrigue", "episode", "groupe", "objet", "evenement", "regle", "terme", "secret", "theme", "question", "image", "lien", "document"];
 
 /**
  * Types proposés dans un projet (menus, filtres, rubriques). L'Épisode n'est plus proposé (novembre 2026) : les
@@ -51,7 +53,7 @@ export const typesFor = (_kind: ProjectKind, present = false, _film = false): Ca
   present ? CARD_TYPES : CARD_TYPES.filter((t) => t !== "episode");
 
 /** Ordre des parties de la bible : les personnages d'abord, les idées en vrac à la fin. */
-export const BIBLE_ORDER: CardType[] = ["personnage", "intrigue", "lieu", "groupe", "objet", "evenement", "regle", "episode", "secret", "scene", "theme", "question", "image", "lien", "document", "idee"];
+export const BIBLE_ORDER: CardType[] = ["personnage", "intrigue", "lieu", "groupe", "objet", "evenement", "regle", "terme", "episode", "secret", "scene", "theme", "question", "image", "lien", "document", "idee"];
 
 /** Couleur d'un type, en variable CSS (s'adapte au mode clair/sombre). */
 export const typeColor = (t: CardType) => `var(--type-${t})`;

@@ -53,7 +53,7 @@ const PAIRS: [string, string][] = [
   ["ia-mark", "surface"],
   ["ia-mark", "page"],
   ["ia-mark", "ground"],
-  ...["idee", "personnage", "lieu", "scene", "theme", "intrigue", "lien", "image", "document", "question", "episode", "groupe", "objet", "evenement", "regle", "secret"].map((t): [string, string] => [`type-${t}`, "surface"]),
+  ...["idee", "personnage", "lieu", "scene", "theme", "intrigue", "lien", "image", "document", "question", "episode", "groupe", "objet", "evenement", "regle", "terme", "secret"].map((t): [string, string] => [`type-${t}`, "surface"]),
   ...["todo", "draft", "revise", "revised", "done"].map((s): [string, string] => [`status-${s}`, "surface"]),
 ];
 

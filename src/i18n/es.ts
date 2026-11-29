@@ -420,7 +420,15 @@ export const es = {
     spellcheckByLt: "LanguageTool ya revisa tu texto mientras escribes: el corrector del sistema se detiene en las páginas del Manuscrito y del Guion, y sigue en todo lo demás.",
     suggestions: "Sugerencias y corrección automática del teclado",
     suggestionsHint: "Palabras propuestas mientras escribes y palabras corregidas solas (iPad, iPhone, Mac). Desmarcado, nada cambia tu texto por ti.",
+    glossary: "Subrayar los términos del glosario",
+    glossaryHint: "En el Manuscrito y el Guion, las palabras de tus tarjetas Término (y sus variantes) se subrayan con puntos; su definición aparece al pasar el ratón, al tocarlas o cuando el cursor entra en ellas. No se escribe nada en tu texto.",
   },
+  glossary: {
+    close: "Cerrar",
+    noDefinition: "Todavía sin definición.",
+    openSheet: "Ver la ficha",
+  },
+
   types: {
     idee: {
       label: "Idea",
@@ -471,6 +479,11 @@ export const es = {
       label: "Regla",
       section: "Reglas del mundo",
       titlePlaceholder: "La regla, en pocas palabras",
+    },
+    terme: {
+      label: "Término",
+      section: "Glosario",
+      titlePlaceholder: "La palabra, tal como se escribe",
     },
     secret: {
       label: "Secreto",
@@ -543,6 +556,7 @@ export const es = {
       fit: "Verlo todo",
     },
     newCard: {
+      terme: "Una palabra del mundo: nombre inventado, gentilicio, insulto…",
       idee: "Una tarjeta vacía (tecla N)",
       lien: "Pega o escribe una dirección",
       image: "Foto libre o imagen del dispositivo",
@@ -3493,6 +3507,7 @@ export const es = {
       objet: "Ficha del objeto",
       evenement: "Ficha del acontecimiento",
       regle: "Ficha de la regla",
+      terme: "Ficha del término",
       secret: "Ficha del secreto",
       question: "Cómo está la pregunta",
       theme: "Ficha del tema",
@@ -3533,6 +3548,8 @@ export const es = {
       exceptions: "Excepciones",
       cout: "Lo que cuesta",
       transgression: "Si alguien la incumple",
+      definition: "Definición",
+      variantes: "Variantes",
       but: "Lo que quiere",
       fonctionnement: "Cómo funciona",
       ressources: "Sus medios",
@@ -3583,12 +3600,14 @@ export const es = {
     issueUntitled: "Personaje sin nombre",
     valueNone: "Sin precisar",
     typeLabels: {
+      terme: { origine: "Origen de la palabra" },
       scene: {
         but: "Objetivo de la escena",
         tournant: "Giro",
       },
     },
     typePlaceholders: {
+      terme: { origine: "De dónde viene la palabra: lengua, etimología, quién la usa" },
       episode: {
         numero: "1",
         synopsis: "Tres o cuatro frases: lo que pasa, lo que cambia, dónde nos deja el episodio.",
@@ -3638,6 +3657,8 @@ export const es = {
       exceptions: "Lo que escapa a ella",
       cout: "El precio de usarla",
       transgression: "Lo que le pasa a quien la rompe",
+      definition: "Lo que significa la palabra, en una o dos frases",
+      variantes: "Una forma por línea: plural, femenino, derivados",
       fonctionnement: "Quién manda, cómo se entra, sus reglas",
       ressources: "Dinero, armas, influencia, saber",
       verite: "Lo que pasó de verdad",

@@ -389,6 +389,14 @@ export const en: Messages = {
     spellcheckByLt: "LanguageTool already checks your text as you type: the system’s spell checker stops in the Manuscript and Screenplay pages, and keeps working everywhere else.",
     suggestions: "Keyboard suggestions and autocorrect",
     suggestionsHint: "Words suggested as you type and words corrected on their own (iPad, iPhone, Mac). Unchecked, nothing changes your text for you.",
+    glossary: "Underline glossary terms",
+    glossaryHint: "In the Manuscript and the Screenplay, the words of your Term cards (and their variants) get a dotted underline; their definition shows on hover, on tap, or when the cursor moves into them. Nothing is written into your text.",
+  },
+
+  glossary: {
+    close: "Close",
+    noDefinition: "No definition yet.",
+    openSheet: "Open the sheet",
   },
 
   types: {
@@ -402,6 +410,7 @@ export const en: Messages = {
     objet: { label: "Object", section: "Objects", titlePlaceholder: "Object name" },
     evenement: { label: "Event", section: "Events", titlePlaceholder: "What happened" },
     regle: { label: "Rule", section: "Rules of the world", titlePlaceholder: "The rule, in a few words" },
+    terme: { label: "Term", section: "Glossary", titlePlaceholder: "The word, as it is spelled" },
     secret: { label: "Secret", section: "Secrets", titlePlaceholder: "The secret, in a few words" },
     image: { label: "Image", section: "Images", titlePlaceholder: "Caption…" },
     lien: { label: "Link", section: "Links", titlePlaceholder: "Link title" },
@@ -452,6 +461,7 @@ export const en: Messages = {
       fit: "Show everything",
     },
     newCard: {
+      terme: "A word of the world: invented name, demonym, curse…",
       idee: "An empty card (N key)",
       lien: "Paste or type an address",
       image: "A free photo or an image from this device",
@@ -3167,7 +3177,7 @@ export const en: Messages = {
   },
 
   fiche: {
-    titles: { personnage: "Character sheet", lieu: "Place sheet", intrigue: "Plot sheet", lien: "Reference", image: "Reference", document: "Reference", scene: "Scene sheet", episode: "Episode sheet", groupe: "Group sheet", objet: "Object sheet", evenement: "Event sheet", regle: "Rule sheet", secret: "Secret sheet", question: "Where the question stands", theme: "Theme sheet", idee: "Idea sheet" },
+    titles: { personnage: "Character sheet", lieu: "Place sheet", intrigue: "Plot sheet", lien: "Reference", image: "Reference", document: "Reference", scene: "Scene sheet", episode: "Episode sheet", groupe: "Group sheet", objet: "Object sheet", evenement: "Event sheet", regle: "Rule sheet", terme: "Term sheet", secret: "Secret sheet", question: "Where the question stands", theme: "Theme sheet", idee: "Idea sheet" },
     fields: {
       epoque: "Period",
       ambiance: "Atmosphere",
@@ -3203,6 +3213,8 @@ export const en: Messages = {
       exceptions: "Exceptions",
       cout: "What it costs",
       transgression: "If someone breaks it",
+      definition: "Definition",
+      variantes: "Variants",
       but: "What it wants",
       fonctionnement: "How it works",
       ressources: "Its means",
@@ -3235,9 +3247,11 @@ export const en: Messages = {
     issueUntitled: "Unnamed character",
     valueNone: "Not set",
     typeLabels: {
+      terme: { origine: "Origin of the word" },
       scene: { but: "Scene goal", tournant: "Turn" },
     },
     typePlaceholders: {
+      terme: { origine: "Where the word comes from: language, etymology, who uses it" },
       episode: { numero: "1", synopsis: "Three or four sentences: what happens, what changes, where the episode leaves us.", saison: "1" },
       objet: { origine: "Where it comes from, who made it" },
       groupe: { nature: "Family, clan, company, cult, crew…", but: "What the group is after, together" },
@@ -3273,6 +3287,8 @@ export const en: Messages = {
       exceptions: "What escapes it",
       cout: "The price of using it",
       transgression: "What happens to whoever breaks it",
+      definition: "What the word means, in a sentence or two",
+      variantes: "One form per line: plural, feminine, derived forms",
       fonctionnement: "Who leads, how you get in, its rules",
       ressources: "Money, weapons, influence, knowledge",
       verite: "What really happened",

@@ -35,6 +35,8 @@ import type { Plan } from "../plan";
 import { findInText, nthMatch } from "../search";
 import { centerSelection } from "./centerSelection";
 import { LanguageTool } from "../languagetool/extension";
+import { GlossaryMarks } from "./glossaryMarks";
+import { GlossaryBubble } from "./GlossaryBubble";
 import { LanguageToolBubble, LanguageToolLive } from "./LanguageToolBubble";
 import { ThreadFoldExtension, setThreadFold, type ThreadFold } from "../screenplay/editor/threadFold";
 import { SceneRail, bookRange } from "./SceneRail";
@@ -192,6 +194,8 @@ export function BookEditor({
       ReadingMark,
       // Remarques de LanguageTool (à la demande, menu ⋯) : des décorations, rien n'entre dans le texte.
       LanguageTool,
+      // Termes du glossaire soulignés (#175) : des décorations, rien n'entre dans le texte.
+      GlossaryMarks,
       BookStructure,
       // Texte indicatif dans une scène encore vide, selon la scène (dédicace, prologue, synopsis…).
       Placeholder.configure({
@@ -676,6 +680,7 @@ export function BookEditor({
       )}
       {editor && <FootnotePopover editor={editor} />}
       {editor && <LanguageToolBubble editor={editor} />}
+      {editor && <GlossaryBubble editor={editor} />}
       {editor && <LanguageToolLive editor={editor} />}
       {editor && <FormatBar editor={editor} atelier={cards.find((c) => c.id === current)?.title ?? ""} onChutier={() => handlers.current?.onChutier()} onComment={() => handlers.current?.onComment()} onCreate={{ name: (state) => selectedName(state, cardsRef.current), run: createFromSelection }} />}
       {veil && (

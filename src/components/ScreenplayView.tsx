@@ -111,6 +111,8 @@ import { ScreenplayAtelier, ScreenplayDirections, screenplaySceneText } from "./
 import { findInText, nthMatch } from "../search";
 import { centerSelection } from "./centerSelection";
 import { LanguageTool } from "../languagetool/extension";
+import { GlossaryMarks } from "./glossaryMarks";
+import { GlossaryBubble } from "./GlossaryBubble";
 import { useTextPlayhead } from "./useTextPlayhead";
 import { LanguageToolBubble, LanguageToolLive, LanguageToolStatus, useLanguageTool, type LtScope } from "./LanguageToolBubble";
 import {
@@ -396,6 +398,8 @@ export function ScreenplayView() {
       }),
       // Remarques de LanguageTool (à la demande, menu ⋯) : des décorations, rien n'entre dans le Fountain.
       LanguageTool,
+      // Termes du glossaire soulignés (#175) : des décorations, rien n'entre dans le texte.
+      GlossaryMarks,
     ],
     [setFocusMode],
   );
@@ -2079,6 +2083,7 @@ export function ScreenplayView() {
             <EditorContent editor={editor} />
             <SceneRail editor={editor} range={screenplayRange} container={railBox} enabled={!focusMode} />
             {editor && <LanguageToolBubble editor={editor} />}
+            {editor && <GlossaryBubble editor={editor} />}
             {editor && <LanguageToolLive editor={editor} accept={ltAccept} />}
             {veil && (
               <>
