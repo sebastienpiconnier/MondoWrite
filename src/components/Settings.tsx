@@ -123,6 +123,7 @@ export function Settings({ project = true }: { project?: boolean }) {
   const scriptPdf = useCosmos((s) => s.scriptPdf);
   const underlineHeadings = useCosmos((s) => s.underlineHeadings);
   const markdownCopies = useCosmos((s) => s.markdownCopies);
+  const shared = useCosmos((s) => s.shared);
   const aiMode = useCosmos((s) => s.aiMode);
   // Roman interactif (lot 0) : réglage de l'appareil, et projet ouvert qui en est un (clé gardée dans metaKeep).
   const experimental = useSettings((s) => s.experimental);
@@ -146,7 +147,7 @@ export function Settings({ project = true }: { project?: boolean }) {
     return () => q.removeEventListener("change", on);
   }, []);
   const rootRef = useRef<HTMLDivElement>(null);
-  const ids = { panel: useId(), lang: useId(), theme: useId(), palette: useId(), kind: useId(), kindHint: useId(), paper: useId(), paperHint: useId(), numbers: useId(), numbersHint: useId(), author: useId(), pixabay: useId(), unsplash: useId(), photosHint: useId(), ai: useId(), aiModel: useId(), aiHint: useId(), aiEmbed: useId(), aiEmbedHint: useId(), updates: useId(), copies: useId(), copiesHint: useId(), typography: useId(), typographyHint: useId(), spell: useId(), spellHint: useId(), suggestions: useId(), suggestionsHint: useId(), glossary: useId(), glossaryHint: useId(), focusHl: useId(), focusTw: useId(), icloud: useId(), icloudHint: useId(), wheel: useId(), plotPalette: useId(), plotPaletteHint: useId(), pageZoom: useId(), pageFont: useId(), lineSpacing: useId(), pageLookHint: useId(), writerHint: useId(), atelierHint: useId(), experimental: useId(), experimentalHint: useId(), lt: useId(), ltHint: useId(), ltUser: useId(), ltKey: useId(), ltKeyHint: useId(), ltUrl: useId(), ltUrlHint: useId(), ltLive: useId(), ltLiveHint: useId(), informalHint: useId() };
+  const ids = { panel: useId(), lang: useId(), theme: useId(), palette: useId(), kind: useId(), kindHint: useId(), paper: useId(), paperHint: useId(), numbers: useId(), numbersHint: useId(), author: useId(), pixabay: useId(), unsplash: useId(), photosHint: useId(), ai: useId(), aiModel: useId(), aiHint: useId(), aiEmbed: useId(), aiEmbedHint: useId(), updates: useId(), copies: useId(), copiesHint: useId(), shared: useId(), sharedHint: useId(), typography: useId(), typographyHint: useId(), spell: useId(), spellHint: useId(), suggestions: useId(), suggestionsHint: useId(), glossary: useId(), glossaryHint: useId(), focusHl: useId(), focusTw: useId(), icloud: useId(), icloudHint: useId(), wheel: useId(), plotPalette: useId(), plotPaletteHint: useId(), pageZoom: useId(), pageFont: useId(), lineSpacing: useId(), pageLookHint: useId(), writerHint: useId(), atelierHint: useId(), experimental: useId(), experimentalHint: useId(), lt: useId(), ltHint: useId(), ltUser: useId(), ltKey: useId(), ltKeyHint: useId(), ltUrl: useId(), ltUrlHint: useId(), ltLive: useId(), ltLiveHint: useId(), informalHint: useId() };
 
   // Fermeture : Échap (retour du focus sur le bouton) ou clic/appui à l'extérieur.
   useEffect(() => {
@@ -380,6 +381,18 @@ export function Settings({ project = true }: { project?: boolean }) {
               </label>
               <p className="settings-hint" id={ids.copiesHint}>
                 {t.copies.hint}
+              </p>
+            </>
+          )}
+          {/* Projet partagé (#131) : seulement là où il y a un vrai dossier (pas le navigateur). */}
+          {storage.copies && (
+            <>
+              <label className="settings-check" htmlFor={ids.shared}>
+                <input id={ids.shared} type="checkbox" checked={shared} aria-describedby={ids.sharedHint} onChange={(e) => useCosmos.getState().setShared(e.target.checked)} />
+                {t.shared.setting}
+              </label>
+              <p className="settings-hint" id={ids.sharedHint}>
+                {t.shared.hint}
               </p>
             </>
           )}

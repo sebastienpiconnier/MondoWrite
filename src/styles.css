@@ -269,7 +269,7 @@ html[data-app="desktop"] :is(button, select, summary, [role="button"], [role="me
 .app-alert-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .app-alert-actions .ghost-button { min-height: 44px; }
 /* Conflit avec un autre logiciel, invitation après un import (1.11.2) : rien n'est perdu, accent et pas danger. */
-.app-alert.is-conflict, .app-alert.retro-invite { border-bottom-color: var(--accent); }
+.app-alert.is-conflict, .app-alert.is-info, .app-alert.retro-invite { border-bottom-color: var(--accent); }
 .conflict-text { display: flex; flex-direction: column; gap: 2px; }
 .conflict-note { font-size: 0.8125rem; color: var(--ink-2); }
 

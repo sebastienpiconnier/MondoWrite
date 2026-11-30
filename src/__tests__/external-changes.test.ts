@@ -53,6 +53,7 @@ describe("trois versions d'un fichier (fonction pure)", () => {
       adopt: { a: "3", f: "nouveau" },
       settled: { b: "2", e: null },
       conflicts: ["c"],
+      merged: {},
     });
   });
 

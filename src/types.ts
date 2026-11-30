@@ -155,6 +155,8 @@ export interface ProjectMeta {
   underlineHeadings?: boolean;
   /** Fils du canevas masqués (chaque carte dit à quoi elle est reliée). Absent : visibles. */
   hideWires?: boolean;
+  /** Projet partagé entre plusieurs auteurs (#131) : fusion à trois, verrou assoupli, réservations. Écrit seulement s'il est vrai. */
+  shared?: boolean;
   /** Mode de l'IA pour ce projet : « atelier » (l'IA peut proposer du texte, marqué et journalisé). Absent : « gardienne ». */
   aiMode?: "atelier";
   /** Copies Markdown (manuscrit, bible, canevas) dans markdown/. Absent : oui ; false : arrêtées. */
@@ -202,4 +204,6 @@ export interface Project {
   comments?: Comments;
   /** Qui écrit dans le projet (auteurs/<appareil>.md, #128) : texte tel quel, par identifiant d'appareil. Absent : aucun. */
   authors?: Record<string, string>;
+  /** Verrou « structure » d'un projet partagé (structure/<appareil>.md, #131) : texte tel quel, par appareil. */
+  structure?: Record<string, string>;
 }

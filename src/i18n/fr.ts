@@ -3128,6 +3128,13 @@ export const fr = {
     imagesRefuse: "Refuser",
     imagesRunning: "Génération de l’image {i} sur {n}…",
   },
+  // Projet partagé (#131, docs/plan-collaboration.md).
+  shared: {
+    setting: "Ce projet est partagé",
+    heldBy: "{name} réorganise le canevas et le plan. En attendant, ils sont en lecture seule ici\u202f; tu peux continuer d’écrire tes scènes.",
+    someone: "Un coauteur",
+    hint: "Plusieurs auteurs l’ouvrent en même temps depuis un dossier partagé (Dropbox, OneDrive, Google Drive, iCloud). Ce que chacun change dans des scènes ou des cartes différentes est réuni à l’enregistrement ; la même scène changée des deux côtés te demande laquelle garder.",
+  },
   copies: {
     note: "Copie générée par MondoWrite à chaque enregistrement : une modification faite ici serait perdue. Écris dans l’app.",
     setting: "Copies Markdown dans le dossier du projet",

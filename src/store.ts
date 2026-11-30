@@ -38,6 +38,8 @@ import { type CardData, type CardLayout, type CardType, type Frame, type Project
 import { MEDIA_DIR, META_FILE, SCREENPLAY_FILE, conflictCopyPath, isConflictCopy, isProjectFilePath, deserialize, serialize, storage, type FileMap, type ProjectEntry } from "./storage";
 import { hideProject, showProject, splitHidden } from "./storage/recents";
 import { diffDisk, patchFiles, type FileConflict } from "./conflicts";
+import { mergeProjectFile } from "./merge3";
+import { nodesMoved, restorePositions, structureHolder, withClaim, withRelease } from "./structureLock";
 import { NO_FILTER, filterActive, hiddenCards, type CanvasFilter } from "./canvasFilter";
 import { classifyOpenError, classifySaveError, type OpenErrorKind, type SaveErrorKind } from "./saveErrors";
 import type { Screenplay, ScreenplayElement } from "./screenplay/model";
@@ -266,6 +268,10 @@ export interface CosmosState {
   comments: Comments;
   /** Qui écrit dans le projet (#128, authors.ts) : fichiers auteurs/<appareil>.md, tels quels, hors historique. */
   authors: AuthorFiles;
+  /** Verrou « structure » d'un projet partagé (#131, structureLock.ts) : structure/<appareil>.md, tels quels. */
+  structure: Record<string, string>;
+  /** Réorganisation refusée parce qu'un coauteur a la main (affichage, jamais enregistré). */
+  structureRefused: number;
   /** Commentaire montré dans le volet (affichage) ; `edit` : son champ prend le focus. */
   commentFocus: CommentFocus | null;
   setCommentFocus: (focus: CommentFocus | null) => void;
@@ -510,6 +516,9 @@ export interface CosmosState {
   /** Fils du canevas masqués : réglage du projet, enregistré dans cosmos.json, hors historique. */
   hideWires: boolean;
   setHideWires: (on: boolean) => void;
+  /** Projet partagé entre plusieurs auteurs (#131) : réglage du projet, dans cosmos.json, hors historique. */
+  shared: boolean;
+  setShared: (on: boolean) => void;
   /** Préparations mises en avant (pastille d'une carte Scène) : cette scène et celles qu'elle prépare ou qui la
    *  préparent restent nettes, les autres cartes sont estompées (affichage, jamais enregistré). */
   setupFocus: string | null;
@@ -1055,12 +1064,16 @@ export const useCosmos = create<CosmosState>((set, get) => {
   };
   /** Exécute `fn` dans une transaction : au plus une étape d'historique, empilée par la plus externe. */
   const inTransaction = <T,>(fn: () => T): T => {
+    const before = depth === 0 ? structureSnap() : null;
     depth++;
     try {
       return fn();
     } finally {
       depth--;
-      if (depth === 0) commit();
+      if (depth === 0) {
+        if (before) guardStructure(before);
+        commit();
+      }
     }
   };
   /**
@@ -1371,6 +1384,7 @@ export const useCosmos = create<CosmosState>((set, get) => {
     return { device: deviceId(), name: collabName(profile), color: profile.color };
   };
   const openFiles = (files: FileMap): boolean => {
+    if (depth > 0) external = true;
     const project = deserialize(files);
     if (!project) return false;
     const { state, dirty } = openProject(project);
@@ -1424,8 +1438,42 @@ export const useCosmos = create<CosmosState>((set, get) => {
    * le projet est relu à partir de ce qui est à l'écran, ces fichiers remplacés. L'historique d'annulation
    * repart de zéro (il ramènerait l'ancienne version).
    */
+  // ---------- Verrou « structure » d'un projet partagé (#131) ----------
+  /** Ce qui vient d'ailleurs (relecture du dossier, ouverture) n'est pas une réorganisation faite ici. */
+  let external = false;
+  const structureSnap = () => {
+    const s = get();
+    return { plan: s.plan, frames: s.frames, nodes: s.nodes };
+  };
+  /**
+   * Fin d'une action : si elle a réorganisé (cartes déplacées, plan, cadres) un projet partagé, cet appareil prend
+   * la main ; si un coauteur l'a déjà, la réorganisation est défaite et la vue le dit.
+   */
+  const guardStructure = (before: ReturnType<typeof structureSnap>) => {
+    if (external) {
+      external = false;
+      return;
+    }
+    const s = get();
+    if (!s.shared) return;
+    if (s.plan === before.plan && s.frames === before.frames && !nodesMoved(before.nodes, s.nodes)) return;
+    const now = Date.now();
+    if (structureHolder(s.structure, deviceId(), now)) {
+      set({ plan: before.plan, frames: before.frames, nodes: restorePositions(before.nodes, s.nodes), structureRefused: now });
+      return;
+    }
+    const next = withClaim(s.structure, { device: deviceId(), name: collabName(useSettings.getState().profile) }, now);
+    if (next !== s.structure) {
+      set({ structure: next });
+      touch();
+    }
+  };
+  /** Fusion à trois des fichiers communs (#131), seulement dans un projet partagé. */
+  const mergeFn = () => (get().shared ? mergeProjectFile : undefined);
   const adoptDisk = (patch: Record<string, string | null>) => {
     if (Object.keys(patch).length === 0) return;
+    // Seulement dans une action : hors de toute action (après un await), aucune garde ne passe.
+    if (depth > 0) external = true;
     const project = deserialize(patchFiles(currentFiles(), patch));
     if (!project) return;
     const { state } = openProject(project);
@@ -1482,6 +1530,7 @@ export const useCosmos = create<CosmosState>((set, get) => {
         // Garde-fou : juste avant d'écrire, on relit ce qu'on va remplacer ou supprimer. Un fichier changé
         // hors de l'app depuis notre dernière lecture n'est jamais écrasé.
         let conflicts = get().conflicts;
+        let mergedPatch: Record<string, string> = {};
         if (storage.readFiles) {
           const targets = [...Object.keys(changed), ...removed];
           const disk = targets.length > 0 ? await storage.readFiles(targets) : {};
@@ -1491,7 +1540,10 @@ export const useCosmos = create<CosmosState>((set, get) => {
           for (const path of targets) if (away.has(path)) disk[path] = prev[path] ?? "";
           for (const path of away) delete changed[path];
           removed = removed.filter((path) => !away.has(path));
-          const diff = diffDisk(targets, prev, files, disk);
+          const diff = diffDisk(targets, prev, files, disk, mergeFn());
+          // Fusion à trois (#131) : écrite sur le disque, puis reprise à l'écran (après l'écriture).
+          mergedPatch = diff.merged;
+          for (const [path, text] of Object.entries(diff.merged)) changed[path] = text;
           const skip = new Set([...Object.keys(diff.settled), ...diff.conflicts]);
           for (const path of skip) delete changed[path];
           removed = removed.filter((path) => !skip.has(path));
@@ -1525,6 +1577,8 @@ export const useCosmos = create<CosmosState>((set, get) => {
           saveError: null,
           status: get().status === "enregistrement" ? (unwritten ? "modifie" : "enregistre") : get().status,
         });
+        // Ce que la fusion a pris de l'autre auteur paraît à l'écran.
+        adoptDisk(mergedPatch);
         storage.remember({ title: get().title, kind: get().kind });
         // Où l'on en est (#27), pour « Reprendre là où j'en étais » : relevé à chaque enregistrement réussi.
         captureSpot(storage.current?.(), get().view);
@@ -1822,6 +1876,8 @@ export const useCosmos = create<CosmosState>((set, get) => {
     versionsKeep: false,
     comments: {},
     authors: {},
+    structure: {},
+    structureRefused: 0,
     commentFocus: null,
     setCommentFocus: (commentFocus) => set({ commentFocus }),
     addComment: (cardId, id, quote) => {
@@ -3082,6 +3138,13 @@ export const useCosmos = create<CosmosState>((set, get) => {
       set({ underlineHeadings });
       touch();
     },
+    shared: false,
+    setShared: (shared) => {
+      if (get().shared === shared) return;
+      // Partagé : plusieurs personnes l'ouvrent en écriture, la lecture seule d'un projet ouvert ailleurs tombe.
+      set({ shared, ...(shared ? { lockedBy: null } : {}) });
+      touch();
+    },
     hideWires: false,
     setHideWires: (hideWires) => {
       // Masquer de nouveau repart de zéro : aucune carte n'a ses fils rallumés.
@@ -3291,7 +3354,8 @@ export const useCosmos = create<CosmosState>((set, get) => {
         if (!files || !openFiles(files)) set({ homeNotice: true });
         else {
           // Déjà ouvert sur un autre appareil : lecture seule, avec un bandeau pour reprendre la main.
-          const other = await otherHolder();
+          // Projet partagé (#131) : plusieurs auteurs l'ouvrent en écriture, la fusion à trois fait le reste.
+          const other = get().shared ? null : await otherHolder();
           if (other) set({ lockedBy: other.who ? fmt(getT().app.lockedWho, { device: other.name, who: other.who }) : other.name });
           else {
             set({ lockedBy: null });
@@ -3517,6 +3581,12 @@ export const useCosmos = create<CosmosState>((set, get) => {
         if (get().status !== "enregistre") await get().save();
         // Toujours en échec : le projet reste à l'écran, un message propose de réessayer ou de quitter quand même.
         if (get().status === "erreur") return;
+      }
+      // Projet partagé : la main sur la structure est rendue, et le disque le dit aux coauteurs.
+      const released = withRelease(get().structure, deviceId());
+      if (released !== get().structure && !force && get().lockedBy === null) {
+        set({ structure: released, status: "modifie" });
+        await get().save();
       }
       await releaseLock(get().lockedBy === null);
       await refreshProjects();
@@ -4387,9 +4457,15 @@ export const useCosmos = create<CosmosState>((set, get) => {
         const held = new Set(get().conflicts.map((c) => c.path));
         // Les copies de conflit ne font pas partie du projet : elles attendent le choix de l'auteur.
         const paths = [...new Set([...Object.keys(known), ...Object.keys(disk)])].filter((p) => !held.has(p) && !isConflictCopy(p));
-        const diff = diffDisk(paths, known, currentFiles(), disk);
+        const diff = diffDisk(paths, known, currentFiles(), disk, mergeFn());
         if (Object.keys(diff.settled).length > 0) set({ lastFiles: patchFiles(get().lastFiles, diff.settled) });
-        adoptDisk(diff.adopt);
+        adoptDisk({ ...diff.adopt, ...diff.merged });
+        // Fusionné (#131) : le disque a toujours sa version, l'écran la fusion ; l'enregistrement qui suit l'écrit.
+        const merged = Object.keys(diff.merged);
+        if (merged.length > 0) {
+          // Scénario fusionné : il n'est plus celui du disque (sinon il serait réécrit tel qu'il était lu).
+          set({ lastFiles: patchFiles(get().lastFiles, Object.fromEntries(merged.map((p) => [p, disk[p] ?? null]))), status: "modifie", ...(SCREENPLAY_FILE in diff.merged ? { savedScreenplay: null } : {}) });
+        }
         // Changé des deux côtés : l'enregistrement met la version de l'app à côté et prévient l'auteur. Et un
         // fichier arrivé d'iCloud que l'auteur avait modifié pendant l'attente s'écrit maintenant.
         if (diff.conflicts.length > 0 || get().status === "modifie") {

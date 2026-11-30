@@ -1,6 +1,6 @@
 # Plan : collaboration (lot 16)
 
-> **Statut : lot A (#128) codé le 30 novembre 2026, à essayer par l'auteur ; ensuite #131 et #135.**
+> **Statut : lot A (#128) codé le 30 novembre 2026, à essayer par l'auteur. Lot C (#131) en cours : fusion à trois et verrou « structure » faits ; restent réservations et journal, puis #135.**
 
 Écrire à plusieurs et faire relire, **sans compte ni serveur** : le projet reste un dossier de fichiers Markdown et
 Fountain, partagé par le service que les auteurs utilisent déjà (Dropbox, OneDrive, Google Drive, iCloud Drive).
@@ -65,8 +65,16 @@ Décidé le 23 novembre 2026. Les issues du lot (jalon « Lot 16 · Collaboratio
   un fichier par appareil, `journal/<appareil>.md`, seulement ajouté : un `journal.md` commun écrit par deux ordinateurs
   donnerait des copies en conflit). Affichage « Modifiée par… » dans la liste des scènes.
 - « Ce projet est partagé » : réglage du projet (`shared: true` dans `cosmos.json`), qui allume tout cela.
-- Les cartes et `cosmos.json` restent sous le verrou du projet pour les changements de structure (canevas, plan) :
-  à étudier pendant le lot, peut-être un verrou « structure » à part.
+- [x] **Fusion à trois** (30 novembre 2026, `merge3.ts`) : le scénario tient dans un seul fichier, et écrire une scène
+  crée sa carte (donc change `cosmos.json`) : sans fusion, deux coauteurs auraient un conflit à chaque enregistrement.
+  `scenario.fountain` se fusionne scène par scène (une scène, ou une section, par bloc, reconnue à sa note
+  `[[cosmos:…]]`), `cosmos.json` clé par clé (listes à identifiant élément par élément, une position jamais champ par
+  champ). Même chose changée des deux côtés, ou ordre changé des deux côtés : le conflit ordinaire, rien n'est perdu.
+  Seulement dans un projet partagé (`diffDisk(…, merge)`, enregistrement et relecture du dossier).
+- [x] **Verrou « structure »** (choix A de l'auteur, `structureLock.ts`) : `structure/<appareil>.md` ; déplacer une
+  carte existante, changer le plan ou les cadres prend la main ; un coauteur qui l'a déjà fait défaire la
+  réorganisation (garde en fin d'action, `guardStructure` du store) et le bandeau le dit ; main rendue après 5 min
+  sans réorganisation et en quittant le projet. Écrire ses scènes reste toujours possible.
 
 ## Lot F · Voir les changements des coauteurs (#135)
 

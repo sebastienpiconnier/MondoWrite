@@ -19,8 +19,12 @@ export const commentsFilePath = (id: string) => `${COMMENTS_DIR}/${id}.md`;
  */
 export const AUTHORS_DIR = "auteurs";
 export const authorFilePath = (device: string) => `${AUTHORS_DIR}/${device}.md`;
+/** Verrou « structure » d'un projet partagé (#131, structureLock.ts) : un fichier par appareil. */
+export const STRUCTURE_DIR = "structure";
+/** Dossiers d'un fichier par appareil (`<dossier>/<appareil>.md`), écrits seulement par leur appareil. */
+export const DEVICE_DIRS = [AUTHORS_DIR, STRUCTURE_DIR] as const;
 /** Dossiers de fichiers Markdown lus à l'ouverture d'un projet. */
-export const TEXT_DIRS = [CARDS_DIR, MANUSCRIPT_DIR, TRASH_DIR, COMMENTS_DIR, AUTHORS_DIR];
+export const TEXT_DIRS = [CARDS_DIR, MANUSCRIPT_DIR, TRASH_DIR, COMMENTS_DIR, ...DEVICE_DIRS];
 /** Journal de l'IA (mode Atelier) : une ligne par texte proposé et accepté, lisible hors de l'app. */
 export const JOURNAL_FILE = "ia-journal.md";
 /** Images des cartes, copiées dans le projet. */

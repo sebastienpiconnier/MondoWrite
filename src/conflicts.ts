@@ -13,10 +13,15 @@ export interface DiskDiff {
   settled: Record<string, string | null>;
   /** Changés des deux côtés : la version du disque reste en place, celle de l'app est gardée à côté. */
   conflicts: string[];
+  /** Changés des deux côtés mais fusionnés (#131, projet partagé) : la fusion, à écrire et à montrer. */
+  merged: Record<string, string>;
 }
 
-export function diffDisk(paths: Iterable<string>, known: FileMap, mine: FileMap, disk: FileMap): DiskDiff {
-  const out: DiskDiff = { adopt: {}, settled: {}, conflicts: [] };
+/** Fusion à trois d'un fichier changés des deux côtés (merge3.ts), null si elle est impossible. */
+export type MergeFile = (path: string, known: string | null, mine: string | null, disk: string | null) => string | null;
+
+export function diffDisk(paths: Iterable<string>, known: FileMap, mine: FileMap, disk: FileMap, merge?: MergeFile): DiskDiff {
+  const out: DiskDiff = { adopt: {}, settled: {}, conflicts: [], merged: {} };
   for (const path of new Set(paths)) {
     const was = known[path] ?? null;
     const now = disk[path] ?? null;
@@ -24,7 +29,11 @@ export function diffDisk(paths: Iterable<string>, known: FileMap, mine: FileMap,
     if (now === was) continue;
     if (now === ours) out.settled[path] = now;
     else if (ours === was) out.adopt[path] = now;
-    else out.conflicts.push(path);
+    else {
+      const merged = merge?.(path, was, ours, now) ?? null;
+      if (merged !== null) out.merged[path] = merged;
+      else out.conflicts.push(path);
+    }
   }
   return out;
 }

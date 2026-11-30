@@ -2,6 +2,7 @@
 // au doigt, ou bouton « + »), on tire un fil d'un point de connexion vers une autre
 // carte, on double-clique (ou touche, sur écran tactile) un fil pour l'étiqueter.
 
+import { useStructureHolder } from "./StructureNotice";
 import { EDITABLE, eventElement } from "../eventTarget";
 import { isCardCopy } from "../cardClipboard";
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
@@ -120,6 +121,7 @@ function chosenCards(target: HTMLElement | Element | null): string[] {
 
 
 export function Toile() {
+  const structureHeld = !!useStructureHolder();
   const t = useT();
   const { nodes, edges, onNodesChange, onEdgesChange, onConnect, addCard, renameLink, focusId, setView, undo, redo } =
     useCosmos();
@@ -833,6 +835,8 @@ export function Toile() {
     >
       <ReactFlow
         nodes={allNodes}
+        // Projet partagé (#131) : un coauteur réorganise, les cartes ne se déplacent pas ici le temps qu'il finisse.
+        nodesDraggable={!structureHeld}
         edges={shownEdges}
         nodeTypes={nodeTypes}
         edgeTypes={edgeTypes}
