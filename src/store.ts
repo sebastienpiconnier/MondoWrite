@@ -1,7 +1,8 @@
 // État global de MondoWrite (Zustand).
 // Les nœuds React Flow portent directement les CardData : la toile EST le modèle.
 
-import { editedScenes, withEdited } from "./sceneJournal";
+import { acceptSeen, coauthorChanges, loadSeen, saveSeen, withSeen, type SceneChange, type SeenMap } from "./seenScenes";
+import { editedScenes, lastEdits, withEdited } from "./sceneJournal";
 import { addNicknames, CAST_FIELDS, type CastField } from "./ai/cast";
 import { interactiveMeta } from "./interactive";
 import { deliverTextImage, forgetTextImage } from "./textImageState";
@@ -9,7 +10,7 @@ import { manuscriptImages } from "./sceneImages";
 import { cleanQuote, isCommentId, removeCommentFromElements, removeCommentMark, type Comments, type SceneComment } from "./comments";
 import { joinSynopses, mergeComments, mergeEdges, mergeScreenplayScenes, nextInStory } from "./sceneMerge";
 import { captureSpot, currentCaret, forgetSpot, readSpot } from "./resume";
-import { backupDate, backupDue, backupName, backupsToRemove, mediaNamesOf, sortBackups } from "./backups";
+import { backupDate, backupKey, backupDue, backupName, backupsToRemove, mediaNamesOf, sortBackups } from "./backups";
 import { localIso, parseVersionPath, readVersionFile, versionFile, versionName, versionPath } from "./versions";
 import { ExampleError, downloadExample, useExamples, type ExampleEntry } from "./examples";
 import { isPhone } from "./components/usePhone";
@@ -278,6 +279,19 @@ export interface CosmosState {
   reservations: Record<string, string>;
   /** « Modifiée par… » d'un projet partagé (journal/<appareil>.md, #131), tel quel par appareil. */
   sceneEdits: Record<string, string>;
+  /** Dernière visite de cet appareil (#135, seenScenes.ts) : état de la séance, gardé dans IndexedDB. */
+  seen: SeenMap | null;
+  /** Bandeau « Camille a modifié 3 scènes depuis ta dernière visite », posé à l'ouverture. */
+  changesNotice: boolean;
+  setChangesNotice: (on: boolean) => void;
+  /** Scènes changées par un coauteur depuis la dernière visite. */
+  coauthorChanges: () => SceneChange[];
+  /** Accepter : le texte d'aujourd'hui devient le texte vu. */
+  acceptChanges: (ids: string[]) => void;
+  /** Revenir à ma version : le texte du coauteur est gardé en version, puis le texte vu revient. */
+  revertChange: (cardId: string) => Promise<boolean>;
+  /** Remplace le texte d'une scène (Markdown d'un roman, Fountain du corps d'un scénario). */
+  putSceneText: (cardId: string, text: string) => boolean;
   /** « Je prends cette scène » ; `take` : la reprendre à un coauteur (après confirmation). Projet partagé seulement. */
   reserveScene: (id: string, take?: boolean) => void;
   /** « Je la rends ». */
@@ -363,8 +377,8 @@ export interface CosmosState {
   focusFrame: string | null;
   clearFocusFrame: () => void;
   /** Fenêtre ouverte par-dessus l'app : raccourcis clavier ou « À propos ». */
-  dialog: "shortcuts" | "about" | "trash" | "document" | "photos" | "card" | "replace" | "paperback" | "stats" | "scriptPdf" | "bibleExport" | "goto" | "profile" | "vrac" | "versions" | "backups" | "commands" | "synonyms" | "names" | "revisions" | "play" | "webPage" | "synopsis" | "cast" | null;
-  setDialog: (dialog: "shortcuts" | "about" | "trash" | "document" | "photos" | "card" | "replace" | "paperback" | "stats" | "scriptPdf" | "bibleExport" | "goto" | "profile" | "vrac" | "versions" | "backups" | "commands" | "synonyms" | "names" | "revisions" | "play" | "webPage" | "synopsis" | "cast" | null) => void;
+  dialog: "shortcuts" | "about" | "trash" | "document" | "photos" | "card" | "replace" | "paperback" | "stats" | "scriptPdf" | "bibleExport" | "goto" | "profile" | "vrac" | "versions" | "backups" | "commands" | "synonyms" | "names" | "revisions" | "play" | "webPage" | "synopsis" | "cast" | "changes" | null;
+  setDialog: (dialog: "shortcuts" | "about" | "trash" | "document" | "photos" | "card" | "replace" | "paperback" | "stats" | "scriptPdf" | "bibleExport" | "goto" | "profile" | "vrac" | "versions" | "backups" | "commands" | "synonyms" | "names" | "revisions" | "play" | "webPage" | "synopsis" | "cast" | "changes" | null) => void;
   /** Fenêtre « Rechercher et remplacer » : texte de départ, scène en cours, carte à renommer. */
   replaceInit: ReplaceInit | null;
   openReplace: (init?: Partial<ReplaceInit>) => void;
@@ -1393,6 +1407,29 @@ export const useCosmos = create<CosmosState>((set, get) => {
     const { profile } = useSettings.getState();
     return { device: deviceId(), name: collabName(profile), color: profile.color };
   };
+  /** Texte de chaque scène du récit, comme une version le garde (#135). */
+  const sceneTexts = (): Record<string, string> => {
+    const out: Record<string, string> = {};
+    const { kind, screenplay, nodes } = get();
+    // Scénario : chaque en-tête relié à une carte (même si la carte n'est pas encore là) ; roman : les cartes Scène.
+    const ids = kind === "scenario" ? (screenplay?.elements ?? []).flatMap((e) => (e.type === "sceneHeading" && e.cardId ? [e.cardId] : [])) : nodes.filter((n) => n.data.type === "scene" && !n.data.page).map((n) => n.id);
+    for (const id of ids) out[id] = get().sceneVersionText(id)?.text ?? "";
+    return out;
+  };
+  /** Dernière visite (#135) : relue à l'ouverture d'un projet partagé, tenue à jour après chaque enregistrement. */
+  const refreshSeen = async (load: boolean) => {
+    if (!get().shared) return;
+    const id = storage.current?.();
+    if (!id) return;
+    const key = backupKey(id);
+    const before = load ? await loadSeen(key) : get().seen;
+    if (storage.current?.() !== id || !get().shared) return;
+    const current = sceneTexts();
+    const pending = coauthorChanges(before, current, lastEdits(get().sceneEdits), deviceId());
+    const seen = withSeen(before, current, pending.map((c) => c.id));
+    set({ seen, ...(load ? { changesNotice: pending.length > 0 } : {}) });
+    if (seen !== before) await saveSeen(key, seen);
+  };
   const openFiles = (files: FileMap): boolean => {
     if (depth > 0) external = true;
     const project = deserialize(files);
@@ -1613,6 +1650,8 @@ export const useCosmos = create<CosmosState>((set, get) => {
         }
         // Assistant externe (#62) : instantané lu par le serveur MCP, si l'auteur a ouvert ce projet à l'assistant.
         publishOpenProject();
+        // Projet partagé (#135) : ce que cet appareil a écrit ou n'a pas vu changer devient la dernière visite.
+        void refreshSeen(false);
       } catch (err) {
         console.error(err);
         set({ status: "erreur", saveError: classifySaveError(err) });
@@ -1877,16 +1916,7 @@ export const useCosmos = create<CosmosState>((set, get) => {
       if (!version || version.kind !== kind || !get().nodes.some((n) => n.id === cardId)) return false;
       // Rien ne se perd : le texte actuel devient une version avant d'être remplacé.
       await get().keepVersion(cardId, beforeTitle);
-      if (kind === "scenario") {
-        const { screenplay } = get();
-        if (!screenplay) return false;
-        const at = headingOf(screenplay.elements, cardId);
-        if (at < 0) return false;
-        const body = version.text.trim() ? parseFountain(version.text).elements : [];
-        const elements = [...screenplay.elements.slice(0, at + 1), ...body, ...screenplay.elements.slice(sceneEnd(screenplay.elements, at))];
-        get().setScreenplay({ ...screenplay, elements });
-      } else get().setManuscriptText(cardId, version.text.trim() ? markdownToHtml(version.text) : "");
-      return true;
+      return get().putSceneText(cardId, version.text);
     },
     versionsFor: null,
     versionsKeep: false,
@@ -1896,6 +1926,43 @@ export const useCosmos = create<CosmosState>((set, get) => {
     structureRefused: 0,
     reservations: {},
     sceneEdits: {},
+    seen: null,
+    changesNotice: false,
+    setChangesNotice: (changesNotice) => set({ changesNotice }),
+    coauthorChanges: () => coauthorChanges(get().seen, sceneTexts(), lastEdits(get().sceneEdits), deviceId()),
+    acceptChanges: (ids) => {
+      let seen = get().seen;
+      if (!seen) return;
+      const texts = sceneTexts();
+      for (const id of ids) seen = acceptSeen(seen, id, texts[id] ?? "");
+      if (seen === get().seen) return;
+      set({ seen });
+      const id = storage.current?.();
+      if (id) void saveSeen(backupKey(id), seen);
+    },
+    revertChange: async (cardId) => {
+      const change = get().coauthorChanges().find((c) => c.id === cardId);
+      if (!change) return false;
+      if (heldByOthers(get().reservations, deviceId()).has(cardId)) return false;
+      // Rien ne se perd : le texte du coauteur devient une version de la scène avant d'être remplacé.
+      await get().keepVersion(cardId, fmt(getT().changes.theirVersion, { name: change.by.name || getT().reservations.someone }));
+      if (!get().putSceneText(cardId, change.before)) return false;
+      get().acceptChanges([cardId]);
+      return true;
+    },
+    putSceneText: (cardId, text) => {
+      const { kind } = get();
+      if (kind === "scenario") {
+        const { screenplay } = get();
+        if (!screenplay) return false;
+        const at = headingOf(screenplay.elements, cardId);
+        if (at < 0) return false;
+        const body = text.trim() ? parseFountain(text).elements : [];
+        const elements = [...screenplay.elements.slice(0, at + 1), ...body, ...screenplay.elements.slice(sceneEnd(screenplay.elements, at))];
+        get().setScreenplay({ ...screenplay, elements });
+      } else get().setManuscriptText(cardId, text.trim() ? markdownToHtml(text) : "");
+      return true;
+    },
     reserveScene: (id, take = false) => {
       if (!get().shared) return;
       const next = withReserved(get().reservations, { device: deviceId(), name: collabName(useSettings.getState().profile) }, id, Date.now(), take);
@@ -3400,6 +3467,9 @@ export const useCosmos = create<CosmosState>((set, get) => {
             set({ lockedBy: null });
             await claimLock();
           }
+          // Projet partagé (#135) : « Camille a modifié 3 scènes depuis ta dernière visite ».
+          set({ seen: null, changesNotice: false });
+          await refreshSeen(true);
         }
       } catch (err) {
         console.error(err);

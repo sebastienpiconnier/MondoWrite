@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { useCosmos } from "../store";
 import { useSettings } from "../settings";
 import { EMPTY_PLAN } from "../plan";
-import { META_FILE, SCREENPLAY_FILE, deserialize, type FileMap } from "../storage";
+import { META_FILE, SCREENPLAY_FILE, deserialize, storage, type FileMap } from "../storage";
 import { parse } from "../screenplay/parse";
 
 const state = () => useCosmos.getState();
@@ -239,5 +239,67 @@ describe("« Modifiée par… » (journal/<appareil>.md)", () => {
     state().setScreenplay(parse(`${A}\n\n${B.replace("Le vent.", "Le vent tombe.")}\n`), true);
     await state().save();
     expect([...readJournal(disk()[`journal/${deviceId()}.md`]).scenes.keys()]).toEqual(["bbb222"]);
+  });
+});
+
+import { coauthorChanges as changesOf, withSeen } from "../seenScenes";
+
+describe("changements des coauteurs (fonctions pures)", () => {
+  const edits = new Map([["a", { device: "ef56gh78", name: "Eddy", at: 5 }], ["b", { device: "ab12cd34", name: "Moi", at: 5 }]]);
+
+  it("première visite : rien à relire, tout devient la dernière visite", () => {
+    expect(changesOf(null, { a: "x" }, edits, "ab12cd34")).toEqual([]);
+    expect(withSeen(null, { a: "x" }, [])).toEqual({ a: "x" });
+  });
+
+  it("une scène changée par un coauteur est à relire ; la mienne non ; la dernière visite garde l'ancien texte", () => {
+    const seen = { a: "avant", b: "avant" };
+    const current = { a: "après", b: "après" };
+    const changes = changesOf(seen, current, edits, "ab12cd34");
+    expect(changes.map((c) => [c.id, c.before, c.after])).toEqual([["a", "avant", "après"]]);
+    expect(withSeen(seen, current, ["a"])).toEqual({ a: "avant", b: "après" });
+    expect(withSeen({ a: "avant", b: "après" }, current, ["a"])).toEqual({ a: "avant", b: "après" });
+  });
+});
+
+describe("changements des coauteurs dans le projet", () => {
+  const eddyChanges = async () => {
+    state().setShared(true);
+    await state().save();
+    await new Promise((r) => setTimeout(r, 0));
+    const card = state().nodes.find((n) => n.data.type === "scene" && /FALAISE/.test(n.data.title));
+    const id = card?.id ?? "bbb222";
+    editDisk({
+      [SCREENPLAY_FILE]: disk()[SCREENPLAY_FILE].replace("Le vent.", "Le vent hurle."),
+      "journal/ef56gh78.md": journalFile({ name: "Eddy", scenes: new Map([[id, Date.now()]]), extra: [] }),
+    });
+    await state().syncFromDisk();
+    return id;
+  };
+
+  it("la scène changée par Eddy est à relire, de « Le vent. » à « Le vent hurle. »", async () => {
+    const id = await eddyChanges();
+    const [change] = state().coauthorChanges();
+    expect(change?.id).toBe(id);
+    expect(change.before).toContain("Le vent.");
+    expect(change.after).toContain("Le vent hurle.");
+    expect(change.by.name).toBe("Eddy");
+  });
+
+  it("Accepter : plus rien à relire", async () => {
+    const id = await eddyChanges();
+    state().acceptChanges([id]);
+    expect(state().coauthorChanges()).toEqual([]);
+  });
+
+  it("Revenir à ma version : le texte d'avant revient, celui d'Eddy est gardé en version", async () => {
+    const id = await eddyChanges();
+    expect(await state().revertChange(id)).toBe(true);
+    const text = state().screenplay!.elements.map((e) => e.text);
+    expect(text).toContain("Le vent.");
+    expect(text).not.toContain("Le vent hurle.");
+    expect(state().coauthorChanges()).toEqual([]);
+    const versions = Object.values(await storage.readVersions(id));
+    expect(versions.some((v) => v.includes("Le vent hurle.") && v.includes("Eddy"))).toBe(true);
   });
 });

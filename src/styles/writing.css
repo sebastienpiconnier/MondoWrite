@@ -2049,3 +2049,12 @@ button.comment-quote { cursor: pointer; min-height: 32px; }
 .screenplay.is-focus .held-scene-note, .manuscript.is-focus .held-scene-note { background: none; border-left-color: var(--line); }
 .scene-share-mark { flex: none; margin-left: 4px; font-size: 0.75rem; color: var(--ink-2); }
 .scene-edited-by { display: block; margin-top: 6px; font-size: 0.8125rem; color: var(--ink-2); }
+.changes-dialog { display: grid; gap: 12px; justify-items: start; }
+.changes-dialog > p, .changes-scene { justify-self: stretch; }
+.changes-dialog h2 { margin: 0; }
+.changes-scene { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid var(--line); }
+.changes-scene h3 { margin: 0; font-size: 1rem; }
+.changes-scene .settings-hint { margin: 0; }
+.changes-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.changes-actions > button { min-height: 44px; }
+.changes-message { margin: 0; color: var(--ink-2); }

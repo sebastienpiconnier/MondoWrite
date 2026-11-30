@@ -311,7 +311,7 @@ export function VersionsDialog() {
   );
 }
 
-function DiffView({ parts, removedAria, addedAria }: { parts: ReturnType<typeof diffText>["parts"]; removedAria: string; addedAria: string }) {
+export function DiffView({ parts, removedAria, addedAria }: { parts: ReturnType<typeof diffText>["parts"]; removedAria: string; addedAria: string }) {
   // Un paragraphe par `break` ; les morceaux gardent leurs espaces (le texte se relit tel quel).
   const paragraphs: (typeof parts)[] = [[]];
   for (const part of parts) {

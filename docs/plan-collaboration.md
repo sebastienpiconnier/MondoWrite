@@ -1,6 +1,6 @@
 # Plan : collaboration (lot 16)
 
-> **Statut : lot A (#128) codé le 30 novembre 2026, à essayer par l'auteur. Lot C (#131) codé le 30 novembre 2026 (fusion à trois, verrou « structure », réservations, « Modifiée par… »), à essayer par l'auteur ; ensuite #135.**
+> **Statut : lot A (#128) codé le 30 novembre 2026, à essayer par l'auteur. Lots C (#131) et F (#135) codés le 30 novembre 2026, à essayer par l'auteur ; ensuite le reste de #132, puis #130 et #129.**
 
 Écrire à plusieurs et faire relire, **sans compte ni serveur** : le projet reste un dossier de fichiers Markdown et
 Fountain, partagé par le service que les auteurs utilisent déjà (Dropbox, OneDrive, Google Drive, iCloud Drive).
@@ -103,6 +103,16 @@ construire et plus facile à comprendre. Repose sur les versions des scènes (`v
   actuel comme version : rien n'est perdu) ; « Tout accepter ».
 - Les changements de structure (cartes, plan, canevas) ne se refusent pas : ils sont seulement listés, d'après le
   journal des contributions.
+- [x] **Fait le 30 novembre 2026** (`seenScenes.ts`, `components/CoauthorChanges.tsx`), autrement que prévu sur deux
+  points : la dernière visite garde le **texte** vu de chaque scène (pas une empreinte : il faut l'ancien texte pour
+  comparer et pour revenir), dans IndexedDB (`mondowrite-seen`, une entrée par projet, `backupKey`), jamais dans le
+  projet ; et aucune version n'est écrite d'office avant d'enregistrer : « Revenir à ma version » garde d'abord le
+  texte du coauteur en version de la scène (« Version de Eddy »), puis remet le texte vu. Une scène est à relire
+  quand son texte diffère du texte vu ET qu'un coauteur l'a modifiée en dernier (journal/). Première ouverture sur
+  un appareil : rien à relire, tout devient la dernière visite ; après chaque enregistrement, ce qui n'attend pas
+  d'être relu y entre. Bandeau à l'ouverture (« Eddy a modifié une scène depuis ta dernière visite », Voir les
+  changements, Plus tard), fenêtre `changes` (aussi par la palette, « Changements des coauteurs… »), « Revenir à ma
+  version » refusé tant que la scène est réservée par un autre. Pas encore : la liste des changements de structure.
 
 ## Lot D · Services de synchronisation (#132)
 

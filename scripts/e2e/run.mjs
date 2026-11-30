@@ -1673,6 +1673,51 @@ const scenarios = [
     },
   },
   {
+    name: "changements des coauteurs (#135) : à la réouverture, ce qu'Eddy a changé, et « Revenir à ma version »",
+    async run(h) {
+      const { page } = h;
+      await h.create("Coauteurs");
+      await h.view(2);
+      await page.getByPlaceholder("Nouvelle scène…").first().fill("Le réveil");
+      await page.getByPlaceholder("Nouvelle scène…").first().press("Enter");
+      await h.view(4);
+      await page.locator(".ms-page .ProseMirror").click();
+      await page.keyboard.type("Le réveil sonne.");
+      await h.saved((f) => Object.values(f).some((v) => v.includes("Le réveil sonne.")), "le texte n'est pas enregistré");
+      const share = () =>
+        page.evaluate(() => {
+          const key = Object.keys(localStorage).find((k) => k.startsWith("cosmos:projet:"));
+          const files = JSON.parse(localStorage.getItem(key));
+          const meta = JSON.parse(files["cosmos.json"]);
+          meta.shared = true;
+          files["cosmos.json"] = JSON.stringify(meta, null, 2);
+          localStorage.setItem(key, JSON.stringify(files));
+        });
+      await share();
+      // Première ouverture du projet partagé : la dernière visite est prise.
+      await h.reloadAndOpen();
+      await h.wait(500);
+      // Eddy (autre appareil) réécrit la scène.
+      await page.evaluate(() => {
+        const key = Object.keys(localStorage).find((k) => k.startsWith("cosmos:projet:"));
+        const files = JSON.parse(localStorage.getItem(key));
+        const path = Object.keys(files).find((k) => k.startsWith("manuscrit/"));
+        files[path] = "Le réveil hurle.\n";
+        files["journal/ij90kl12.md"] = `name: Eddy\nscene: ${path.slice("manuscrit/".length, -3)} ${Date.now()}\n`;
+        localStorage.setItem(key, JSON.stringify(files));
+      });
+      await h.reloadAndOpen();
+      await until(() => page.getByText("Eddy a modifié une scène depuis ta dernière visite.").isVisible(), "pas de bandeau des changements d'Eddy");
+      await page.getByRole("button", { name: "Voir les changements" }).click();
+      await until(() => page.locator(".changes-scene ins", { hasText: "hurle" }).isVisible(), "le changement d'Eddy n'est pas souligné");
+      assert((await page.locator(".changes-scene del", { hasText: "sonne" }).count()) === 1, "le texte retiré n'est pas barré");
+      if (process.env.E2E_SHOT) await page.screenshot({ path: process.env.E2E_SHOT });
+      await page.getByRole("button", { name: "Revenir à ma version" }).click();
+      await until(() => page.getByText("Ta version est revenue.", { exact: false }).isVisible(), "pas de message après « Revenir à ma version »");
+      await h.saved((f) => Object.entries(f).some(([k, v]) => k.startsWith("manuscrit/") && v.includes("Le réveil sonne.")), "ma version n'est pas revenue dans le fichier");
+    },
+  },
+  {
     name: "commentaires dans un scénario (1.13.0) : un élément commenté, noté dans le Fountain, relu après rechargement",
     async run(h) {
       const { page } = h;
