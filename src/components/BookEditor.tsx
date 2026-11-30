@@ -2,6 +2,7 @@
 // Les scènes se suivent sans coupure ; le volet de gauche mène à une scène ou à un chapitre (on y défile).
 // Chaque scène garde son fichier : ce qu'on écrit est rangé dans la scène où se trouve le curseur.
 
+import { HeldScenes } from "./heldScenes";
 import { useStableEditor } from "./useStableEditor";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { EditorContent, createDocument, getHTMLFromFragment, type Editor } from "@tiptap/react";
@@ -190,6 +191,8 @@ export function BookEditor({
       // redevenait du texte à la première frappe dans le livre, et le lien vers la carte était perdu.
       MentionNode,
       SceneMark,
+      // Scènes réservées par un coauteur (#131) : en lecture seule ici.
+      HeldScenes.configure({ startOf: (node) => (node.type.name === SCENE_MARK ? String(node.attrs.id ?? "") : undefined) }),
       ReadingMark,
       // Remarques de LanguageTool (à la demande, menu ⋯) : des décorations, rien n'entre dans le texte.
       LanguageTool,

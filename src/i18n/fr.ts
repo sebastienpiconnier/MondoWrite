@@ -3128,6 +3128,23 @@ export const fr = {
     imagesRefuse: "Refuser",
     imagesRunning: "Génération de l’image {i} sur {n}…",
   },
+  // Réservation d'une scène dans un projet partagé (#131).
+  reservations: {
+    heldBy: "Réservée par {name} depuis {since}",
+    today: "aujourd’hui",
+    someone: "un coauteur",
+    take: "Je prends cette scène",
+    takeHint: "Tes coauteurs la verront en lecture seule tant que tu ne l’as pas rendue.",
+    mine: "Tu as pris cette scène depuis {since}.",
+    give: "Je la rends",
+    takeBack: "La reprendre…",
+    takeBackConfirm: "Reprendre cette scène à {name}\u202f? Fais-le seulement s’il ne l’écrit plus en ce moment.",
+    confirm: "Reprendre",
+    cancel: "Annuler",
+    lost: "{name} a pris cette scène avant toi.",
+    editedBy: "Modifiée par {name}, {when}",
+    editedByMe: "Modifiée par toi, {when}",
+  },
   // Projet partagé (#131, docs/plan-collaboration.md).
   shared: {
     setting: "Ce projet est partagé",

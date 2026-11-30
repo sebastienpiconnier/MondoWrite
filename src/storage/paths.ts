@@ -22,7 +22,11 @@ export const authorFilePath = (device: string) => `${AUTHORS_DIR}/${device}.md`;
 /** Verrou « structure » d'un projet partagé (#131, structureLock.ts) : un fichier par appareil. */
 export const STRUCTURE_DIR = "structure";
 /** Dossiers d'un fichier par appareil (`<dossier>/<appareil>.md`), écrits seulement par leur appareil. */
-export const DEVICE_DIRS = [AUTHORS_DIR, STRUCTURE_DIR] as const;
+/** Scènes réservées d'un projet partagé (#131, reservations.ts) : un fichier par appareil. */
+export const RESERVATIONS_DIR = "reservations";
+/** Qui a modifié chaque scène en dernier dans un projet partagé (#131, sceneJournal.ts) : un fichier par appareil. */
+export const SCENE_JOURNAL_DIR = "journal";
+export const DEVICE_DIRS = [AUTHORS_DIR, STRUCTURE_DIR, RESERVATIONS_DIR, SCENE_JOURNAL_DIR] as const;
 /** Dossiers de fichiers Markdown lus à l'ouverture d'un projet. */
 export const TEXT_DIRS = [CARDS_DIR, MANUSCRIPT_DIR, TRASH_DIR, COMMENTS_DIR, ...DEVICE_DIRS];
 /** Journal de l'IA (mode Atelier) : une ligne par texte proposé et accepté, lisible hors de l'app. */

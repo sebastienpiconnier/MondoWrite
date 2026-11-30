@@ -1,6 +1,7 @@
 // État global de MondoWrite (Zustand).
 // Les nœuds React Flow portent directement les CardData : la toile EST le modèle.
 
+import { editedScenes, withEdited } from "./sceneJournal";
 import { addNicknames, CAST_FIELDS, type CastField } from "./ai/cast";
 import { interactiveMeta } from "./interactive";
 import { deliverTextImage, forgetTextImage } from "./textImageState";
@@ -39,6 +40,7 @@ import { MEDIA_DIR, META_FILE, SCREENPLAY_FILE, conflictCopyPath, isConflictCopy
 import { hideProject, showProject, splitHidden } from "./storage/recents";
 import { diffDisk, patchFiles, type FileConflict } from "./conflicts";
 import { mergeProjectFile } from "./merge3";
+import { heldByOthers, withReserved, withReturned } from "./reservations";
 import { nodesMoved, restorePositions, structureHolder, withClaim, withRelease } from "./structureLock";
 import { NO_FILTER, filterActive, hiddenCards, type CanvasFilter } from "./canvasFilter";
 import { classifyOpenError, classifySaveError, type OpenErrorKind, type SaveErrorKind } from "./saveErrors";
@@ -272,6 +274,14 @@ export interface CosmosState {
   structure: Record<string, string>;
   /** Réorganisation refusée parce qu'un coauteur a la main (affichage, jamais enregistré). */
   structureRefused: number;
+  /** Scènes réservées d'un projet partagé (#131, reservations.ts) : reservations/<appareil>.md, tels quels. */
+  reservations: Record<string, string>;
+  /** « Modifiée par… » d'un projet partagé (journal/<appareil>.md, #131), tel quel par appareil. */
+  sceneEdits: Record<string, string>;
+  /** « Je prends cette scène » ; `take` : la reprendre à un coauteur (après confirmation). Projet partagé seulement. */
+  reserveScene: (id: string, take?: boolean) => void;
+  /** « Je la rends ». */
+  returnScene: (id: string) => void;
   /** Commentaire montré dans le volet (affichage) ; `edit` : son champ prend le focus. */
   commentFocus: CommentFocus | null;
   setCommentFocus: (focus: CommentFocus | null) => void;
@@ -1515,9 +1525,15 @@ export const useCosmos = create<CosmosState>((set, get) => {
         const existing = await storage.readAll().catch(() => null);
         if (existing && openFiles(existing)) return;
       }
+      const prev = get().lastFiles;
+      // Projet partagé (#131) : « Modifiée par… », les scènes dont cet appareil vient de changer le texte.
+      if (get().shared) {
+        const edited = editedScenes(prev, currentFiles());
+        const sceneEdits = withEdited(get().sceneEdits, me(), edited, Date.now());
+        if (sceneEdits !== get().sceneEdits) set({ sceneEdits });
+      }
       const { screenplay } = get();
       const files = currentFiles();
-      const prev = get().lastFiles;
       // Fichiers en conflit : la version du disque n'est pas touchée tant que l'auteur n'a pas choisi. Un fichier
       // encore dans iCloud (repère « .nom.icloud ») non plus : l'écrire ou l'effacer ferait une seconde version.
       const waiting = new Set(storage.pending?.() ?? []);
@@ -1878,6 +1894,21 @@ export const useCosmos = create<CosmosState>((set, get) => {
     authors: {},
     structure: {},
     structureRefused: 0,
+    reservations: {},
+    sceneEdits: {},
+    reserveScene: (id, take = false) => {
+      if (!get().shared) return;
+      const next = withReserved(get().reservations, { device: deviceId(), name: collabName(useSettings.getState().profile) }, id, Date.now(), take);
+      if (next === get().reservations) return;
+      set({ reservations: next });
+      touch();
+    },
+    returnScene: (id) => {
+      const next = withReturned(get().reservations, deviceId(), id);
+      if (next === get().reservations) return;
+      set({ reservations: next });
+      touch();
+    },
     commentFocus: null,
     setCommentFocus: (commentFocus) => set({ commentFocus }),
     addComment: (cardId, id, quote) => {
@@ -2433,6 +2464,8 @@ export const useCosmos = create<CosmosState>((set, get) => {
     },
     manuscript: {},
     setManuscriptText: (id, html) => {
+      // Scène réservée par un coauteur (#131) : son texte ne change pas ici (l'éditeur la tient déjà en lecture seule).
+      if (get().shared && heldByOthers(get().reservations, deviceId()).has(id)) return;
       const manuscript = { ...get().manuscript };
       const before = manuscript[id] ?? "";
       const next = isBlank(html) ? "" : html;
@@ -2978,6 +3011,11 @@ export const useCosmos = create<CosmosState>((set, get) => {
       const from = nodes.find((n) => n.id === fromId);
       const into = nodes.find((n) => n.id === intoId);
       if (!from || !into || fromId === intoId || from.data.type !== "scene" || into.data.type !== "scene") return null;
+      // Projet partagé (#131) : une scène réservée par un coauteur ne se fusionne pas.
+      if (get().shared) {
+        const held = heldByOthers(get().reservations, deviceId());
+        if (held.has(fromId) || held.has(intoId)) return null;
+      }
       // Scénario : le texte vit dans le Fountain ; la scène doit suivre l'autre (sinon la fusion la déplacerait).
       const merged = kind === "scenario" && screenplay ? mergeScreenplayScenes(screenplay.elements, fromId, intoId) : null;
       if (kind === "scenario" && screenplay && !merged) return null;
@@ -3225,6 +3263,7 @@ export const useCosmos = create<CosmosState>((set, get) => {
       if (get().currentEpisode === id) set({ currentEpisode: null });
     },
     setSceneText: (cardId, body) => {
+      if (get().shared && heldByOthers(get().reservations, deviceId()).has(cardId)) return null;
       const { screenplay } = get();
       if (!screenplay) return null;
       const at = headingOf(screenplay.elements, cardId);

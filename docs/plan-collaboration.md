@@ -1,6 +1,6 @@
 # Plan : collaboration (lot 16)
 
-> **Statut : lot A (#128) codé le 30 novembre 2026, à essayer par l'auteur. Lot C (#131) en cours : fusion à trois et verrou « structure » faits ; restent réservations et journal, puis #135.**
+> **Statut : lot A (#128) codé le 30 novembre 2026, à essayer par l'auteur. Lot C (#131) codé le 30 novembre 2026 (fusion à trois, verrou « structure », réservations, « Modifiée par… »), à essayer par l'auteur ; ensuite #135.**
 
 Écrire à plusieurs et faire relire, **sans compte ni serveur** : le projet reste un dossier de fichiers Markdown et
 Fountain, partagé par le service que les auteurs utilisent déjà (Dropbox, OneDrive, Google Drive, iCloud Drive).
@@ -75,6 +75,18 @@ Décidé le 23 novembre 2026. Les issues du lot (jalon « Lot 16 · Collaboratio
   carte existante, changer le plan ou les cadres prend la main ; un coauteur qui l'a déjà fait défaire la
   réorganisation (garde en fin d'action, `guardStructure` du store) et le bandeau le dit ; main rendue après 5 min
   sans réorganisation et en quittant le projet. Écrire ses scènes reste toujours possible.
+- [x] **Réservations** (`reservations.ts`, `components/heldScenes.ts`, `SceneReservation.tsx`) : `reservations/<appareil>.md`
+  (texte, comme `auteurs/`, plutôt que le .json prévu : lu par `TEXT_DIRS`, gardé tel quel par appareil). « Je prends
+  cette scène », « Je la rends », « La reprendre… » (confirmation, ligne `take` qui l'emporte) dans l'onglet Scène du
+  Manuscrit et du Scénario ; « X a pris cette scène avant toi » quand deux réservations se croisent. Dans les éditeurs,
+  la scène tenue est grisée, « Réservée par Eddy depuis mardi » en tête, frappe, collage, dépôt et effacement refusés
+  (`beforeinput` arrêté avant que le navigateur ne touche au texte) ; le store refuse aussi (`setManuscriptText`,
+  `setSceneText`, `joinScenes`). Cadenas dans la liste des scènes (`SceneShareMark`). Pas encore : la carte Scène
+  agrandie n'a que la garde du store (la frappe s'y perd sans message).
+- [x] **« Modifiée par… »** (`sceneJournal.ts`) : `journal/<appareil>.md`, dernière date de chaque scène dont cet
+  appareil a changé le texte, notée à l'enregistrement (`editedScenes` : `manuscrit/<id>.md`, ou la scène du Fountain),
+  au plus toutes les 5 min par scène. Onglet Scène : « Modifiée par Eddy, mardi » ; liste : un crayon quand c'est un
+  coauteur. Le verrou du projet ouvert ailleurs est levé dans un projet partagé (`otherHolder` sauté).
 
 ## Lot F · Voir les changements des coauteurs (#135)
 

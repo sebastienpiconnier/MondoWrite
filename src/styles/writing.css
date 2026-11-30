@@ -2039,3 +2039,13 @@ button.comment-quote { cursor: pointer; min-height: 32px; }
 .ribbon-key-mark.is-actual.is-level-2::after, .ribbon-key-mark.is-actual.is-level-3::after { display: none; }
 .ribbon-key-mark.is-actual.is-level-3::before { top: 6px; bottom: 5px; width: 1px; opacity: 0.6; }
 .scene-setups-hint { margin: 0 0 8px; font-size: 0.8125rem; line-height: 1.45; color: var(--muted); }
+
+/* Réservation d'une scène dans un projet partagé (#131) : en lecture seule ici, grisée, avec qui la tient en tête. */
+.is-held { opacity: 0.75; cursor: not-allowed; }
+.held-scene-note { margin: 0.6em 0; padding: 4px 10px; border-left: 3px solid var(--accent); border-radius: 0 6px 6px 0; background: var(--accent-soft); color: var(--ink); font: 600 0.8rem var(--font-ui); text-indent: 0; text-align: left; user-select: none; }
+.scene-reservation { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 8px; font-size: 0.875rem; color: var(--ink-2); }
+.scene-reservation.is-held { padding: 6px 10px; border-left: 3px solid var(--accent); background: var(--accent-soft); color: var(--ink); }
+.scene-reservation-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.screenplay.is-focus .held-scene-note, .manuscript.is-focus .held-scene-note { background: none; border-left-color: var(--line); }
+.scene-share-mark { flex: none; margin-left: 4px; font-size: 0.75rem; color: var(--ink-2); }
+.scene-edited-by { display: block; margin-top: 6px; font-size: 0.8125rem; color: var(--ink-2); }

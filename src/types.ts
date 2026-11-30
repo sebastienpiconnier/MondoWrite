@@ -206,4 +206,8 @@ export interface Project {
   authors?: Record<string, string>;
   /** Verrou « structure » d'un projet partagé (structure/<appareil>.md, #131) : texte tel quel, par appareil. */
   structure?: Record<string, string>;
+  /** Scènes réservées d'un projet partagé (reservations/<appareil>.md, #131) : texte tel quel, par appareil. */
+  reservations?: Record<string, string>;
+  /** Qui a modifié chaque scène en dernier (journal/<appareil>.md, #131) : texte tel quel, par appareil. */
+  sceneEdits?: Record<string, string>;
 }

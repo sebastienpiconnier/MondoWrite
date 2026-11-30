@@ -9,6 +9,7 @@
 // scène encore vide, en fait l'ouverture d'un nouveau chapitre. Retour arrière dans la scène vide annule
 // la coupure. Une scène peut aussi devenir une page du livre (page de titre, dédicace, prologue…, voir book.ts).
 
+import { SceneReservation, SceneShareMark } from "./SceneReservation";
 import { useNoScroll } from "./useNoScroll";
 import { usePlotColor } from "./usePlotColor";
 import { useInteractive } from "../interactive/useInteractive";
@@ -948,6 +949,7 @@ export function Manuscript() {
                         )}
                       </span>
                       {c && <StatusDot card={c} />}
+                      {c && <SceneShareMark id={c.id} />}
                       {count > 0 && <span className="ms-words">{num(count)}</span>}
                     </button>
                     {/* Scène en cours : ses flèches (doigt, souris), en plus du glisser et d'Alt + flèche. */}
@@ -1152,6 +1154,8 @@ export function Manuscript() {
           )}
           {/* « Pour X, la scène finit » (#171), rempli en écrivant ; pas dans un roman interactif. */}
           {!pageKind && !interactive && <SceneIssue card={card} />}
+          {/* Projet partagé (#131) : « Je prends cette scène ». */}
+          {!pageKind && <SceneReservation id={card.id} />}
         </section>
           ) }];
           if (!pageKind) parts.push({ key: "setups", title: P.setups, node: <SceneSetupsBox id={card.id} /> });

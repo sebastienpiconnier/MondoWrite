@@ -153,3 +153,91 @@ describe("verrou « structure » dans le projet", () => {
     expect(Object.keys(disk()).some((p) => p.startsWith("structure/"))).toBe(false);
   });
 });
+
+import { heldByOthers, lostScenes, readReservations, reservationsFile, sceneHolders, withReserved, withReturned } from "../reservations";
+
+describe("réservation d'une scène (fonctions pures)", () => {
+  const me = { device: "ab12cd34", name: "Camille" };
+  const eddy = { device: "ef56gh78", name: "Eddy" };
+
+  it("écrite puis relue, lignes inconnues gardées", () => {
+    const text = reservationsFile({ name: "Eddy", scenes: [{ id: "aaa111", since: 5, take: false }, { id: "bbb222", since: 9, take: true }], extra: ["futur: x"] });
+    expect(readReservations(text)).toEqual({ name: "Eddy", scenes: [{ id: "aaa111", since: 5, take: false }, { id: "bbb222", since: 9, take: true }], extra: ["futur: x"] });
+  });
+
+  it("prendre, rendre ; même objet si rien ne change", () => {
+    const a = withReserved({}, me, "aaa111", 100);
+    expect(withReserved(a, me, "aaa111", 200)).toBe(a);
+    expect(sceneHolders(a).get("aaa111")).toMatchObject({ device: "ab12cd34", name: "Camille", since: 100 });
+    expect(sceneHolders(withReturned(a, me.device, "aaa111")).size).toBe(0);
+  });
+
+  it("deux réservations : la plus ancienne l'emporte, une reprise l'emporte sur elle", () => {
+    let files = withReserved({}, eddy, "aaa111", 100);
+    files = withReserved(files, me, "aaa111", 200);
+    expect(sceneHolders(files).get("aaa111")?.name).toBe("Eddy");
+    expect(heldByOthers(files, me.device).has("aaa111")).toBe(true);
+    expect(lostScenes(files, me.device)).toEqual(["aaa111"]);
+    files = withReserved(files, me, "aaa111", 300, true);
+    expect(sceneHolders(files).get("aaa111")?.name).toBe("Camille");
+    expect(heldByOthers(files, eddy.device).has("aaa111")).toBe(true);
+  });
+});
+
+describe("réservation d'une scène dans le projet", () => {
+  it("la scène tenue par un coauteur ne s'écrit pas ici ; les autres, si", async () => {
+    state().setShared(true);
+    await state().save();
+    editDisk({ "reservations/ef56gh78.md": reservationsFile({ name: "Eddy", scenes: [{ id: "aaa111", since: Date.now() - 1000, take: false }], extra: [] }) });
+    await state().syncFromDisk();
+    expect(state().setSceneText("aaa111", parse("Ici.\n").elements)).toBeNull();
+    expect(state().screenplay!.elements.map((e) => e.text)).toContain("La lanterne tourne.");
+    state().setSceneText("bbb222", parse("Ici.\n").elements);
+    expect(state().screenplay!.elements.map((e) => e.text)).toContain("Ici.");
+  });
+
+  it("je prends, puis je rends : reservations/<cet appareil>.md", async () => {
+    state().setShared(true);
+    state().reserveScene("aaa111");
+    await state().save();
+    expect(readReservations(disk()[`reservations/${deviceId()}.md`]).scenes.map((s) => s.id)).toEqual(["aaa111"]);
+    state().returnScene("aaa111");
+    await state().save();
+    expect(readReservations(disk()[`reservations/${deviceId()}.md`] ?? "").scenes).toEqual([]);
+  });
+
+  it("projet non partagé : prendre une scène ne fait rien", () => {
+    state().reserveScene("aaa111");
+    expect(state().reservations).toEqual({});
+  });
+});
+
+import { editedScenes, journalFile, lastEdits, readJournal, withEdited, JOURNAL_EVERY_MS } from "../sceneJournal";
+
+describe("« Modifiée par… » (journal/<appareil>.md)", () => {
+  const me = { device: "ab12cd34", name: "Camille" };
+
+  it("scènes changées : manuscrit et scénario, scène par scène", () => {
+    expect(editedScenes({ "manuscrit/aaa111.md": "a" }, { "manuscrit/aaa111.md": "b", "manuscrit/bbb222.md": "c" }).sort()).toEqual(["aaa111", "bbb222"]);
+    const before = { [SCREENPLAY_FILE]: `${A}\n\n${B}\n` };
+    const after = { [SCREENPLAY_FILE]: `${A}\n\n${B.replace("vent", "vent fort")}\n` };
+    expect(editedScenes(before, after)).toEqual(["bbb222"]);
+  });
+
+  it("tenu à jour au plus toutes les 5 minutes ; le plus récent l'emporte", () => {
+    const a = withEdited({}, me, ["aaa111"], 1000);
+    expect(withEdited(a, me, ["aaa111"], 2000)).toBe(a);
+    const b = withEdited(a, me, ["aaa111"], 1000 + JOURNAL_EVERY_MS);
+    expect(readJournal(b.ab12cd34).scenes.get("aaa111")).toBe(1000 + JOURNAL_EVERY_MS);
+    const files = { ...b, ef56gh78: journalFile({ name: "Eddy", scenes: new Map([["aaa111", 9e12]]), extra: [] }) };
+    expect(lastEdits(files).get("aaa111")).toMatchObject({ name: "Eddy", device: "ef56gh78" });
+  });
+
+  it("un projet partagé note les scènes changées à l'enregistrement", async () => {
+    state().setShared(true);
+    await state().save();
+    state().setScreenplay(parse(`${A}\n\n${B.replace("Le vent.", "Le vent tombe.")}\n`), true);
+    await state().save();
+    expect([...readJournal(disk()[`journal/${deviceId()}.md`]).scenes.keys()]).toEqual(["bbb222"]);
+  });
+});

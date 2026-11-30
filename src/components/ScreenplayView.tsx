@@ -2,6 +2,8 @@
 // « Dans cette scène ». Le texte vit dans scenario.fountain (store.screenplay) : l'éditeur en est
 // une lecture, reconvertie en modèle un court instant après chaque modification.
 
+import { SceneReservation, SceneShareMark } from "./SceneReservation";
+import { HeldScenes, heldStart } from "./heldScenes";
 import { useNoScroll } from "./useNoScroll";
 import { useTouchGestures } from "./useTouchGestures";
 import { panelAfterSwipe } from "../touchGestures";
@@ -360,6 +362,8 @@ export function ScreenplayView() {
 
   const extensions = useMemo(
     () => [
+      // Scènes réservées par un coauteur (#131) : en lecture seule ici. Une section ouvre autre chose qu'une scène.
+      HeldScenes.configure({ startOf: heldStart }),
       ...screenplayExtensions({
         locale: () => useSettings.getState().lang,
         placeholder: (type) => getT().screenplay.placeholders[type],
@@ -1884,6 +1888,7 @@ export function ScreenplayView() {
                   {s.number}. {s.text || sp.untitledScene}
                 </span>
                 {statusCards.get(s.cardId ?? "") && <StatusDot card={statusCards.get(s.cardId!)!} />}
+                {s.cardId && <SceneShareMark id={s.cardId} />}
                 {pagination && pagination.startPage[s.index] !== undefined && (
                   <span className="sp-towrite">
                     {fmt(sp.pageShort, { n: pagination.startPage[s.index] })}
@@ -2267,6 +2272,8 @@ export function ScreenplayView() {
                       <PovPicker card={card} />
                     </span>
                     <SceneIssue card={card} />
+                    {/* Projet partagé (#131) : « Je prends cette scène ». */}
+                    <SceneReservation id={card.id} />
                   </div>
                   {card.html && (
                     // HTML produit par TipTap ou nettoyé au chargement (voir sanitizeHtml).

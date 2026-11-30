@@ -17,7 +17,7 @@ import { browserStorage } from "./browser";
 import { tauriStorage } from "./tauri";
 import { commentsFile, readCommentsFile, type Comments } from "../comments";
 import { isDeviceId } from "../authors";
-import { AUTHORS_DIR, STRUCTURE_DIR, CARDS_DIR, COMMENTS_DIR, JOURNAL_FILE, MANUSCRIPT_DIR, META_FILE, SCREENPLAY_FILE, TRASH_DIR, authorFilePath, cardPath, commentsFilePath, isConflictCopy, manuscriptPath, trashPath, type FileMap } from "./paths";
+import { AUTHORS_DIR, RESERVATIONS_DIR, SCENE_JOURNAL_DIR, STRUCTURE_DIR, CARDS_DIR, COMMENTS_DIR, JOURNAL_FILE, MANUSCRIPT_DIR, META_FILE, SCREENPLAY_FILE, TRASH_DIR, authorFilePath, cardPath, commentsFilePath, isConflictCopy, manuscriptPath, trashPath, type FileMap } from "./paths";
 import { parse as parseScreenplay } from "../screenplay/parse";
 import { serialize as serializeScreenplay } from "../screenplay/serialize";
 import { isTauri } from "../platform";
@@ -219,6 +219,8 @@ export function serialize(project: Project): FileMap {
   // Auteurs (#128) : un fichier par appareil, écrit tel quel (celui d'un autre appareil ne change jamais ici).
   for (const [device, text] of Object.entries(project.authors ?? {})) if (isDeviceId(device) && text.trim()) files[authorFilePath(device)] = text;
   for (const [device, text] of Object.entries(project.structure ?? {})) if (isDeviceId(device) && text.trim()) files[`${STRUCTURE_DIR}/${device}.md`] = text;
+  for (const [device, text] of Object.entries(project.reservations ?? {})) if (isDeviceId(device) && text.trim()) files[`${RESERVATIONS_DIR}/${device}.md`] = text;
+  for (const [device, text] of Object.entries(project.sceneEdits ?? {})) if (isDeviceId(device) && text.trim()) files[`${SCENE_JOURNAL_DIR}/${device}.md`] = text;
   return files;
 }
 
@@ -287,6 +289,8 @@ export function deserialize(files: FileMap): Project | null {
   };
   const authors = perDevice(AUTHORS_DIR);
   const structure = perDevice(STRUCTURE_DIR);
+  const reservations = perDevice(RESERVATIONS_DIR);
+  const sceneEdits = perDevice(SCENE_JOURNAL_DIR);
   const journal = files[JOURNAL_FILE];
-  return { meta, cards, screenplay, manuscript, ...(trash.length > 0 ? { trash } : {}), ...(journal?.trim() ? { journal } : {}), ...(Object.keys(comments).length > 0 ? { comments } : {}), ...(Object.keys(authors).length > 0 ? { authors } : {}), ...(Object.keys(structure).length > 0 ? { structure } : {}) };
+  return { meta, cards, screenplay, manuscript, ...(trash.length > 0 ? { trash } : {}), ...(journal?.trim() ? { journal } : {}), ...(Object.keys(comments).length > 0 ? { comments } : {}), ...(Object.keys(authors).length > 0 ? { authors } : {}), ...(Object.keys(structure).length > 0 ? { structure } : {}), ...(Object.keys(reservations).length > 0 ? { reservations } : {}), ...(Object.keys(sceneEdits).length > 0 ? { sceneEdits } : {}) };
 }

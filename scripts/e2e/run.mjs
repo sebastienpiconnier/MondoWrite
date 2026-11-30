@@ -1634,6 +1634,45 @@ const scenarios = [
     },
   },
   {
+    name: "projet partagé (#131) : une scène réservée par un coauteur est en lecture seule, une autre s'écrit",
+    async run(h) {
+      const { page } = h;
+      await h.create("Partagé");
+      await h.view(2);
+      for (const title of ["Le réveil", "La route"]) {
+        await page.getByPlaceholder("Nouvelle scène…").first().fill(title);
+        await page.getByPlaceholder("Nouvelle scène…").first().press("Enter");
+      }
+      await h.view(4);
+      await page.locator(".ms-page .ProseMirror").click();
+      await page.keyboard.type("Le réveil sonne.");
+      await h.saved((f) => Object.values(f).some((v) => v.includes("Le réveil sonne.")), "le texte n'est pas enregistré");
+      // Eddy (autre appareil) réserve la première scène ; le projet devient partagé.
+      await page.evaluate(() => {
+        const key = Object.keys(localStorage).find((k) => k.startsWith("cosmos:projet:"));
+        const files = JSON.parse(localStorage.getItem(key));
+        const meta = JSON.parse(files["cosmos.json"]);
+        meta.shared = true;
+        files["cosmos.json"] = JSON.stringify(meta, null, 2);
+        const first = Object.keys(files).find((k) => k.startsWith("manuscrit/")).slice("manuscrit/".length, -3);
+        files["reservations/ij90kl12.md"] = `name: Eddy\nscene: ${first} ${Date.now() - 60000}\n`;
+        localStorage.setItem(key, JSON.stringify(files));
+      });
+      await h.reloadAndOpen();
+      await h.view(4);
+      await until(() => page.locator(".held-scene-note", { hasText: "Réservée par Eddy" }).isVisible(), "pas de mention « Réservée par Eddy » en tête de la scène");
+      // L'éditeur se recharge un instant après l'ouverture de la vue : on attend qu'il soit posé.
+      await h.wait(600);
+      await page.locator(".ms-page p.is-held", { hasText: "Le réveil sonne." }).click();
+      await page.keyboard.press("End");
+      await page.keyboard.type(" Encore");
+      await h.wait(400);
+      const text = await page.locator(".ms-page").innerText();
+      assert(text.includes("Le réveil sonne.") && !text.includes("Le réveil sonne. Encore"), "la scène réservée a reçu la frappe :\n" + text);
+      assert((await page.locator(".scene-share-mark.is-held").count()) >= 1, "pas de repère de réservation dans la liste des scènes");
+    },
+  },
+  {
     name: "commentaires dans un scénario (1.13.0) : un élément commenté, noté dans le Fountain, relu après rechargement",
     async run(h) {
       const { page } = h;

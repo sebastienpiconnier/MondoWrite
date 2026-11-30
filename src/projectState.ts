@@ -116,7 +116,7 @@ export function fromProject(p: Project) {
   const frames = (p.meta.frames ?? [])
     .filter((f) => typeof f?.id === "string" && [f.x, f.y, f.width, f.height].every((n) => typeof n === "number" && Number.isFinite(n)))
     .map((f) => toFrameNode({ ...f, title: String(f.title ?? ""), kind: f.kind === "research" ? "research" : undefined, locked: f.locked === true, beat: typeof f.beat === "string" && (isBeat(f.beat) || isCustomBeat(f.beat)) ? f.beat : undefined, season: seriesRef(f.season), episode: seriesRef(f.episode) }));
-  return { title: p.meta.title, kind, paper, paperChosen, sceneNumbers: p.meta.sceneNumbers === true, underlineHeadings: p.meta.underlineHeadings === true, hideWires: p.meta.hideWires === true, shared: p.meta.shared === true, aiMode: readAiMode(p.meta.aiMode), journal: p.journal ?? "", comments: p.comments ?? {}, authors: p.authors ?? {}, structure: p.structure ?? {}, markdownCopies: p.meta.markdownCopies !== false, nodes, frames, edges, plan: readPlan(p.meta.plan), manuscript: p.manuscript ?? {}, goals: readGoals(p.meta.goals), progress: readProgress(p.meta.progress), pitch: readPitch(p.meta.pitch), chutier: readChutier(p.meta.chutier), print: cleanPrint(p.meta.print), scriptPdf: cleanScriptPrint(p.meta.scriptPdf), revisions: readRevisions(p.meta.revisions), bibleExport: cleanBibleExport(p.meta.bibleExport), coverDesign: cleanCoverDesign(p.meta.coverDesign), metaKeep: unknownMeta(p.meta), trash: (p.trash ?? []).filter((c): c is TrashedCard => !!c.trashed) };
+  return { title: p.meta.title, kind, paper, paperChosen, sceneNumbers: p.meta.sceneNumbers === true, underlineHeadings: p.meta.underlineHeadings === true, hideWires: p.meta.hideWires === true, shared: p.meta.shared === true, aiMode: readAiMode(p.meta.aiMode), journal: p.journal ?? "", comments: p.comments ?? {}, authors: p.authors ?? {}, structure: p.structure ?? {}, reservations: p.reservations ?? {}, sceneEdits: p.sceneEdits ?? {}, markdownCopies: p.meta.markdownCopies !== false, nodes, frames, edges, plan: readPlan(p.meta.plan), manuscript: p.manuscript ?? {}, goals: readGoals(p.meta.goals), progress: readProgress(p.meta.progress), pitch: readPitch(p.meta.pitch), chutier: readChutier(p.meta.chutier), print: cleanPrint(p.meta.print), scriptPdf: cleanScriptPrint(p.meta.scriptPdf), revisions: readRevisions(p.meta.revisions), bibleExport: cleanBibleExport(p.meta.bibleExport), coverDesign: cleanCoverDesign(p.meta.coverDesign), metaKeep: unknownMeta(p.meta), trash: (p.trash ?? []).filter((c): c is TrashedCard => !!c.trashed) };
 }
 
 /** Clés de cosmos.json que cette version lit ou écrit elle-même. */
@@ -406,6 +406,8 @@ export function toProject(
     ...(Object.keys(s.comments).length > 0 ? { comments: s.comments } : {}),
     ...(Object.keys(s.authors).length > 0 ? { authors: s.authors } : {}),
     ...(Object.keys(s.structure).length > 0 ? { structure: s.structure } : {}),
+    ...(Object.keys(s.reservations).length > 0 ? { reservations: s.reservations } : {}),
+    ...(Object.keys(s.sceneEdits).length > 0 ? { sceneEdits: s.sceneEdits } : {}),
   };
 }
 
@@ -433,6 +435,10 @@ export interface ProjectSlice {
   authors: AuthorFiles;
   /** Verrou « structure » d'un projet partagé (structure/<appareil>.md, #131), tel quel, hors historique. */
   structure: Record<string, string>;
+  /** Scènes réservées d'un projet partagé (reservations/<appareil>.md, #131), telles quelles, hors historique. */
+  reservations: Record<string, string>;
+  /** Qui a modifié chaque scène en dernier (journal/<appareil>.md, #131), tel quel, hors historique. */
+  sceneEdits: Record<string, string>;
   markdownCopies: boolean;
   nodes: CardNode[];
   frames: FrameNode[];
