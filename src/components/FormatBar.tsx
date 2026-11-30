@@ -5,6 +5,7 @@
 // Pas sur un téléphone tactile : la bulle croisait le menu d'iOS (Couper, Copier, Coller…) et sortait de l'écran ;
 // on y écrit, la mise en forme se tape en Markdown (**gras**, *italique*, ~~barré~~).
 
+import { useCosmos } from "../store";
 import type { ReactNode } from "react";
 import type { EditorState } from "@tiptap/pm/state";
 import { useEditorState, type Editor } from "@tiptap/react";
@@ -182,8 +183,9 @@ export function FormatBar({ editor, atelier = "", ...options }: { editor: Editor
 
 /** `touch` : iPad et autres tablettes, la bulle ne garde que les actions sur le passage (pas la mise en forme). */
 function SelectionBubble({ editor, atelier, touch, ...options }: { editor: Editor; atelier: string; touch: boolean } & FormatOptions) {
-  const actions = bubbleActions(useFormatActions(editor, options), touch);
-  const ia = useAtelierFormat(editor, atelier);
+  const reviewer = useCosmos((s) => s.reviewer);
+  const actions = bubbleActions(useFormatActions(editor, options), touch, reviewer);
+  const ia = useAtelierFormat(editor, reviewer ? "" : atelier);
   if (actions.length === 0 && ia.actions.length === 0 && !ia.panel) return null;
   return (
     // `shift` : la barre (plus large avec les boutons de l'Atelier) reste dans la fenêtre.

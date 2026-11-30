@@ -50,7 +50,7 @@ export function CommentsPanel({
       {open.length > 0 && (
         <ol className="comments-list">
           {open.map((c) => (
-            <CommentItem key={c.id} sceneId={sceneId} comment={c} author={authorOf(c.id)} anchored={isAnchored(c, anchors)} focused={focus?.id === c.id} edit={focus?.id === c.id && !!focus.edit} onGo={onGo} onRemove={remove} />
+            <CommentItem key={c.id} sceneId={sceneId} comment={c} author={authorOf(c.id)} anchored={isAnchored(c, anchors)} focused={focus?.id === c.id} edit={focus?.id === c.id && !!focus.edit} onGo={onGo} onRemove={remove} onNotice={onNotice} />
           ))}
         </ol>
       )}
@@ -59,7 +59,7 @@ export function CommentsPanel({
           <summary>{fmt(t.resolved, { n: resolved.length })}</summary>
           <ol className="comments-list">
             {resolved.map((c) => (
-              <CommentItem key={c.id} sceneId={sceneId} comment={c} author={authorOf(c.id)} anchored={isAnchored(c, anchors)} focused={focus?.id === c.id} edit={false} onGo={onGo} onRemove={remove} />
+              <CommentItem key={c.id} sceneId={sceneId} comment={c} author={authorOf(c.id)} anchored={isAnchored(c, anchors)} focused={focus?.id === c.id} edit={false} onGo={onGo} onRemove={remove} onNotice={onNotice} />
             ))}
           </ol>
         </details>
@@ -77,6 +77,7 @@ function CommentItem({
   edit,
   onGo,
   onRemove,
+  onNotice,
 }: {
   sceneId: string;
   comment: SceneComment;
@@ -87,8 +88,20 @@ function CommentItem({
   edit: boolean;
   onGo: (id: string) => void;
   onRemove: (c: SceneComment) => void;
+  onNotice: (n: { text: string; undo?: () => void }) => void;
 }) {
   const t = useT().comments;
+  const reviewer = useCosmos((s) => s.reviewer);
+  const proposal = useRef<HTMLTextAreaElement>(null);
+  const pressing = useRef(false);
+  const suggest = () => {
+    useCosmos.getState().setSuggestion(sceneId, c.id, c.quote);
+    requestAnimationFrame(() => proposal.current?.focus());
+  };
+  const accept = async () => {
+    const ok = await useCosmos.getState().acceptSuggestion(sceneId, c.id);
+    onNotice({ text: ok ? t.suggestionAccepted : t.suggestionGone });
+  };
   const lang = useSettings((s) => s.lang);
   const field = useRef<HTMLTextAreaElement>(null);
   const item = useRef<HTMLLIElement>(null);
@@ -112,7 +125,13 @@ function CommentItem({
   }, [c.text]);
 
   return (
-    <li ref={item} className={`comment-item${focused ? " is-focused" : ""}${c.resolved ? " is-resolved" : ""}`}>
+    <li
+      ref={item}
+      onPointerDown={() => {
+        pressing.current = true;
+        window.addEventListener("pointerup", () => setTimeout(() => (pressing.current = false)), { once: true });
+      }}
+      className={`comment-item${focused ? " is-focused" : ""}${c.resolved ? " is-resolved" : ""}`}>
       {anchored ? (
         <button type="button" className="comment-quote" title={t.goTo} onClick={() => onGo(c.id)}>
           {c.quote}
@@ -132,10 +151,13 @@ function CommentItem({
         aria-label={fmt(t.fieldLabel, { quote: c.quote })}
         onChange={(e) => useCosmos.getState().editComment(sceneId, c.id, e.target.value)}
         onFocus={() => useCosmos.getState().setCommentFocus({ cardId: sceneId, id: c.id })}
-        onBlur={() => {
+        onBlur={(e) => {
+          // Focus passé à un bouton du même commentaire (« Proposer une autre formulation ») : il reste.
+          // Sur Mac, un clic ne donne pas le focus à un bouton : l'appui dans le commentaire compte aussi.
+          if (pressing.current || (e.relatedTarget instanceof Node && item.current?.contains(e.relatedTarget))) return;
           // Un commentaire laissé vide n'était qu'un essai : il part, avec sa marque, sans message.
           const now = useCosmos.getState().comments[sceneId]?.find((x) => x.id === c.id);
-          if (now && !now.text.trim()) useCosmos.getState().deleteComment(sceneId, c.id);
+          if (now && !now.text.trim() && now.suggestion === undefined) useCosmos.getState().deleteComment(sceneId, c.id);
         }}
         onKeyDown={(e) => {
           // Échap rend la main au texte, au passage commenté.
@@ -146,6 +168,41 @@ function CommentItem({
           }
         }}
       />
+      {c.suggestion !== undefined && (
+        <div className="comment-suggestion">
+          <span className="comment-suggestion-label">{t.suggestion}</span>
+          {c.resolved ? (
+            <p className="comment-suggestion-text">{c.suggestion || t.suggestionRemoves}</p>
+          ) : (
+            <>
+              <textarea
+                ref={proposal}
+                className="comment-text"
+                rows={2}
+                value={c.suggestion}
+                aria-label={fmt(t.suggestionField, { quote: c.quote })}
+                onChange={(e) => useCosmos.getState().setSuggestion(sceneId, c.id, e.target.value)}
+              />
+              {!c.suggestion && <p className="settings-hint">{t.suggestionEmpty}</p>}
+            </>
+          )}
+          {!reviewer && !c.resolved && (
+            <div className="comment-suggestion-actions">
+              <button type="button" className="ghost-button" disabled={!anchored} onClick={() => void accept()}>
+                {t.acceptSuggestion}
+              </button>
+              <button type="button" className="ghost-button" onClick={() => useCosmos.getState().refuseSuggestion(sceneId, c.id)}>
+                {t.refuseSuggestion}
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+      {reviewer && c.suggestion === undefined && !c.resolved && (
+        <button type="button" className="link-button comment-suggest" onClick={suggest}>
+          {t.suggest}
+        </button>
+      )}
       <div className="comment-foot">
         {(date || author) && (
           <span className="comment-date">
@@ -160,10 +217,16 @@ function CommentItem({
             {date}
           </span>
         )}
-        <button type="button" className="ghost-button comment-resolve" disabled={!c.text.trim()} onClick={() => useCosmos.getState().resolveComment(sceneId, c.id, !c.resolved)}>
+        <button type="button" className="ghost-button comment-resolve" disabled={!c.text.trim() && c.suggestion === undefined} onClick={() => useCosmos.getState().resolveComment(sceneId, c.id, !c.resolved)}>
           {c.resolved ? t.reopen : t.resolve}
         </button>
-        <MoreMenu label={t.more} items={[{ label: t.remove, danger: true, onSelect: () => onRemove(c) }]} />
+        <MoreMenu
+          label={t.more}
+          items={[
+            ...(c.resolved ? [] : c.suggestion === undefined ? [{ label: t.suggest, onSelect: suggest }] : [{ label: t.removeSuggestion, onSelect: () => useCosmos.getState().setSuggestion(sceneId, c.id, null) }]),
+            { label: t.remove, danger: true, onSelect: () => onRemove(c) },
+          ]}
+        />
       </div>
     </li>
   );

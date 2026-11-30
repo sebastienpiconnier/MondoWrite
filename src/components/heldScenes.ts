@@ -78,7 +78,9 @@ function decorate(doc: PMNode, ranges: Range[]): DecorationSet {
   return DecorationSet.create(doc, decos);
 }
 
-const touches = (state: EditorState, from: number, to: number) => (key.getState(state)?.ranges ?? []).some((r) => from < r.to && to > r.from);
+/** Mode Relecteur (#130) : tout le texte est tenu, seuls les commentaires y entrent. */
+const reviewing = () => useCosmos.getState().reviewer;
+const touches = (state: EditorState, from: number, to: number) => reviewing() || (key.getState(state)?.ranges ?? []).some((r) => from < r.to && to > r.from);
 const selectionTouches = (state: EditorState) => touches(state, state.selection.from, Math.max(state.selection.to, state.selection.from + 1));
 
 export const HELD_META = "cosmosHeldScenes";
@@ -126,6 +128,12 @@ export const HeldScenes = Extension.create<{ startOf: (node: PMNode) => string |
           },
           handleKeyDown: (view, event) => {
             const erase = event.key === "Backspace" || event.key === "Delete" || event.key === "Enter" || ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "x");
+            // Relecteur : ni mise en forme, ni collage, ni changement de type d'élément (Tab) ; commenter (Alt) reste.
+            const format = (event.metaKey || event.ctrlKey) && !event.altKey && ["b", "i", "u", "d", "v", "e"].includes(event.key.toLowerCase());
+            if (reviewing() && (format || event.key === "Tab")) {
+              event.preventDefault();
+              return true;
+            }
             return erase && selectionTouches(view.state);
           },
         },
@@ -133,7 +141,7 @@ export const HeldScenes = Extension.create<{ startOf: (node: PMNode) => string |
         view: (view) => {
           let last = heldNow();
           const unsubscribe = useCosmos.subscribe((s, prev) => {
-            if (s.reservations === prev.reservations && s.shared === prev.shared) return;
+            if (s.reservations === prev.reservations && s.shared === prev.shared && s.reviewer === prev.reviewer) return;
             const next = heldNow();
             if (next.size === 0 && last.size === 0) return;
             last = next;
@@ -145,3 +153,22 @@ export const HeldScenes = Extension.create<{ startOf: (node: PMNode) => string |
     ];
   },
 });
+
+/** Qui tient la scène `id`, vu d'ici (null : personne d'autre, ou projet non partagé). Pour la carte agrandie. */
+export function useHeldBy(id: string): Holder | null {
+  const key = useCosmos((s) => {
+    if (!s.shared) return "";
+    const h = heldByOthers(s.reservations, deviceId()).get(id);
+    return h ? JSON.stringify(h) : "";
+  });
+  return key ? (JSON.parse(key) as Holder) : null;
+}
+
+/** Texte de la carte agrandie non modifiable : scène tenue par un coauteur, ou mode Relecteur. */
+export const useReadOnlyScene = (held: Holder | null) => useCosmos((s) => s.reviewer) || !!held;
+
+/** Mention « Réservée par … » posée au-dessus d'un éditeur (carte agrandie). */
+export function heldText(holder: Holder): string {
+  const t = getT().reservations;
+  return fmt(t.heldBy, { name: holder.name || t.someone, since: sinceLabel(holder.since) });
+}

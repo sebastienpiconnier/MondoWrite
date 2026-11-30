@@ -1,6 +1,8 @@
 // Pourquoi un enregistrement a échoué, d'après l'erreur du système (Tauri renvoie le message de l'OS,
 // en anglais, avec son code : « os error 28 ») ou du navigateur (quota). Fonction pure.
 
+import { isOnDemandError } from "./serviceCopies";
+
 export type SaveErrorKind = "full" | "permission" | "missing" | "other";
 
 /** Message d'erreur du système, quel que soit son emballage (Error, chaîne, objet). */
@@ -29,9 +31,11 @@ export function classifySaveError(err: unknown): SaveErrorKind {
 export const MISSING_FOLDER = "project folder missing";
 
 /** Pourquoi l'ouverture d'un projet a échoué : fichiers iCloud pas encore là, dossier introuvable, droits, autre. */
-export type OpenErrorKind = "icloud" | "missing" | "permission" | "other";
+export type OpenErrorKind = "icloud" | "cloud" | "missing" | "permission" | "other";
 
 export function classifyOpenError(err: unknown): OpenErrorKind {
+  // Fichier gardé en ligne par OneDrive, Google Drive ou Dropbox (#132) : conseiller de le garder sur l'appareil.
+  if (isOnDemandError(textOf(err))) return "cloud";
   const text = textOf(err).toLowerCase();
   // iCloud : fichier en cours de téléchargement ou verrouillé par la synchronisation (EDEADLK 11, EAGAIN 35 sur iOS et macOS).
   if (/icloud|deadlock|resource temporarily unavailable|not (yet )?downloaded|os error (11|35)\b|edeadlk|eagain/.test(text)) return "icloud";

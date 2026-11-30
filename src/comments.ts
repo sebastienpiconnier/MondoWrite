@@ -14,7 +14,17 @@ export interface SceneComment {
   quote: string;
   /** Résolu : gardé, mais plus surligné ni compté dans « À faire ». */
   resolved?: boolean;
+  /**
+   * Suggestion d'un relecteur (#130) : le texte proposé à la place du passage ("" : le supprimer). Écrite sur une
+   * ligne « >> … » juste sous la citation ; une version d'avant la lit comme la première ligne du commentaire, et la
+   * réécrit à la même place.
+   */
+  suggestion?: string;
 }
+
+/** Une suggestion tient sur une ligne. */
+export const SUGGESTION_MAX = 2000;
+export const cleanSuggestion = (text: string) => text.replace(/\s+/g, " ").trim().slice(0, SUGGESTION_MAX);
 
 /** Commentaires de chaque scène, par identifiant de carte. */
 export type Comments = Record<string, SceneComment[]>;
@@ -61,6 +71,7 @@ export function commentsFile(list: readonly SceneComment[]): string | null {
   const blocks = kept.map((c) => {
     const lines = [`## ${c.id} · ${c.date}${c.resolved ? " · resolved" : ""}`];
     if (c.quote) lines.push(`> ${cleanQuote(c.quote)}`);
+    if (c.quote && c.suggestion !== undefined) lines.push(c.suggestion ? `>> ${cleanSuggestion(c.suggestion)}` : ">>");
     // Une ligne du texte qui ressemblerait à un en-tête est protégée par une barre oblique inverse.
     for (const line of c.text.replace(/\r\n?/g, "\n").replace(/\s+$/, "").split("\n")) lines.push(HEAD_RE.test(line) || /^\\+## /.test(line) ? `\\${line}` : line);
     return lines.join("\n");
@@ -100,6 +111,10 @@ export function readCommentsFile(raw: string): SceneComment[] {
     if (!current || skipping) continue;
     if (current.lines.length === 0 && !current.quote && line.startsWith("> ")) {
       current.quote = cleanQuote(line.slice(2));
+      continue;
+    }
+    if (current.lines.length === 0 && current.quote && current.suggestion === undefined && /^>>( |$)/.test(line)) {
+      current.suggestion = cleanSuggestion(line.slice(2));
       continue;
     }
     current.lines.push(line.replace(/^\\(\\*## )/, "$1"));
@@ -161,3 +176,33 @@ export function openComments(comments: Comments, order: readonly string[]): { ca
 
 /** Nombre de commentaires ouverts d'une scène. */
 export const openCount = (list: readonly SceneComment[] | undefined) => (list ?? []).filter((c) => !c.resolved).length;
+
+/** HTML sans aucune marque de commentaire, passé par le navigateur : deux textes qui ne diffèrent que par elles sont égaux. */
+export function withoutCommentMarks(html: string): string {
+  const doc = new DOMParser().parseFromString(`<body>${html}</body>`, "text/html");
+  doc.body.querySelectorAll("span[data-comment]").forEach((span) => span.replaceWith(...Array.from(span.childNodes)));
+  doc.body.normalize();
+  return doc.body.innerHTML;
+}
+
+/** HTML où le passage d'un commentaire est remplacé par `text` (sans marque) ; null si la marque n'y est plus. */
+export function replaceCommented(html: string, id: string, text: string): string | null {
+  if (!isCommentId(id) || !html.includes(`data-comment="${id}"`)) return null;
+  const doc = new DOMParser().parseFromString(`<body>${html}</body>`, "text/html");
+  const spans = Array.from(doc.body.querySelectorAll(`span[data-comment="${id}"]`));
+  if (spans.length === 0) return null;
+  spans.forEach((span, i) => span.replaceWith(...(i === 0 && text ? [doc.createTextNode(text)] : [])));
+  doc.body.normalize();
+  return doc.body.innerHTML;
+}
+
+/** Deux scénarios qui ne diffèrent que par les notes de commentaire de leurs éléments (mode Relecteur). */
+export function sameButComments<E extends { comments?: string[] }>(a: { elements: readonly E[] } | null, b: { elements: readonly E[] } | null): boolean {
+  if (a === b) return true;
+  if (!a || !b || a.elements.length !== b.elements.length) return false;
+  const bare = (el: E) => {
+    const { comments: _c, ...rest } = el;
+    return JSON.stringify(rest);
+  };
+  return a.elements.every((el, i) => el === b.elements[i] || bare(el) === bare(b.elements[i]));
+}

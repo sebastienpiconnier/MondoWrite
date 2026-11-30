@@ -1,6 +1,6 @@
 # Plan : collaboration (lot 16)
 
-> **Statut : lot A (#128) codé le 30 novembre 2026, à essayer par l'auteur. Lots C (#131) et F (#135) codés le 30 novembre 2026, à essayer par l'auteur ; ensuite le reste de #132, puis #130 et #129.**
+> **Statut : lots A (#128), C (#131), F (#135), D (#132) et B (#130) codés le 30 novembre 2026, à essayer par l'auteur. Lot E (#129) laissé de côté pour l'instant.**
 
 Écrire à plusieurs et faire relire, **sans compte ni serveur** : le projet reste un dossier de fichiers Markdown et
 Fountain, partagé par le service que les auteurs utilisent déjà (Dropbox, OneDrive, Google Drive, iCloud Drive).
@@ -48,6 +48,14 @@ Décidé le 23 novembre 2026. Les issues du lot (jalon « Lot 16 · Collaboratio
 - L'auteur l'accepte (le passage est remplacé, une version de la scène gardée avant, une étape d'annulation) ou la refuse.
 - Fonctionne avec un dossier partagé ou un .zip échangé (export, puis « Reprendre les commentaires de ce .zip »,
   qui ne reprend que `commentaires/`).
+- [x] Codé le 30 novembre 2026 (`reviewer.ts`, `commentsZip.ts`, `components/Reviewer.tsx`) : réglage « Relire ce projet
+  (mode Relecteur) » dans Réglages › Ce projet, gardé sur l'appareil (`mondowrite.reviewer`), bandeau tant qu'il est
+  allumé. Texte tenu dans les éditeurs (frappe, collage, mise en forme, Tab) et par le store (`setManuscriptText`,
+  `setScreenplay` n'acceptent que les marques de commentaire). Suggestion = commentaire avec une ligne `>> texte` sous la
+  citation (`>>` seul : supprimer ; une version d'avant la lit comme première ligne du commentaire et la réécrit à la
+  même place). L'auteur l'accepte (version de la scène gardée, passage remplacé, commentaire résolu) ou la refuse
+  (résolu, suggestion lisible). « Reprendre les commentaires d'un .zip » rattache chaque commentaire à son passage
+  quand la citation se retrouve mot pour mot. Écart : une insertion se propose en remplaçant un passage voisin.
 
 ## Lot C · Projet partagé (#131)
 
@@ -125,6 +133,14 @@ construire et plus facile à comprendre. Repose sur les versions des scènes (`v
   les deux versions de la scène (`textDiff.ts`), puis de garder l'une, l'autre, ou de les fusionner à la main.
 - Écrire scène par scène, jamais tout le projet d'un coup (déjà le cas : seuls les fichiers modifiés sont réécrits).
 - Guide : comment partager un dossier dans chaque service, en français, anglais, espagnol.
+- [x] Codé le 30 novembre 2026 (`serviceCopies.ts`, `components/ServiceCopies.tsx`) : copies de Dropbox (mots de la
+  copie en conflit, plusieurs langues, même sans original), Google Drive « (1) », iCloud « 2 », OneDrive « -NOMDUPC »
+  (suffixe à capitale, jamais la forme d'une carte en double de MondoWrite) et Syncthing, ces trois derniers seulement
+  si l'original existe ; copies de cosmos.json et scenario.fountain cherchées à la racine. Jamais lues ni enregistrées
+  (`splitServiceCopies` à l'ouverture et à chaque relecture) : bandeau, fenêtre « Deux versions du même fichier »
+  (comparaison, Garder la version du projet, Garder l'autre ; le texte d'une scène remplacée va d'abord dans ses
+  versions). Ouverture refusée par un fichier seulement en ligne : message `cloud` avec « Toujours conserver sur cet
+  appareil » (`isOnDemandError`, codes 362 à 400 de Windows). Guide : à rédiger sur demande.
 
 ## Lot E · iPhone et iPad (#129)
 

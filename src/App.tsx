@@ -1,5 +1,7 @@
 import { openGuide } from "./help";
 import { CoauthorNotice } from "./components/CoauthorChanges";
+import { ServiceCopiesNotice } from "./components/ServiceCopies";
+import { ReviewerNotice } from "./components/Reviewer";
 import { useEffect } from "react";
 import { listenForNativeDragScroll } from "./components/nativeDragScroll";
 import { sendCommand } from "./commands";
@@ -310,6 +312,8 @@ export function App() {
         <ConflictNotice />
         <StructureNotice />
         <CoauthorNotice />
+        <ServiceCopiesNotice />
+        <ReviewerNotice />
         <ScrivenerReportNotice />
         <StoryImportReport />
         <NotesImportReport />

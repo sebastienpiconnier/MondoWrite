@@ -7,6 +7,8 @@
 export const FORMAT_KEYS: ReadonlySet<string> = new Set(["bold", "italic", "strike", "heading", "bullet", "task", "quote"]);
 
 /** Les boutons de la bulle : tous à la souris, sans la mise en forme au doigt. */
-export function bubbleActions<A extends { key: string }>(actions: A[], touch: boolean): A[] {
+export function bubbleActions<A extends { key: string }>(actions: A[], touch: boolean, reviewer = false): A[] {
+  // Mode Relecteur (#130) : seulement commenter (une suggestion part d'un commentaire).
+  if (reviewer) return actions.filter((a) => a.key === "comment");
   return touch ? actions.filter((a) => !FORMAT_KEYS.has(a.key)) : actions;
 }

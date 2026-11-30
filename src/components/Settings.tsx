@@ -4,6 +4,7 @@
 // le seul chemin vers ces fenêtres sur PC, iPad et iPhone, qui n'ont pas de barre des menus. Les onglets des
 // Réglages ne gardent que des réglages.
 
+import { ReviewerSettings } from "./Reviewer";
 import { SPELLCHECK_MODES, isSpellcheckMode } from "../writingAids";
 import { openGuide } from "../help";
 import { isTypographySetting } from "../typography";
@@ -396,6 +397,8 @@ export function Settings({ project = true }: { project?: boolean }) {
               </p>
             </>
           )}
+          {/* Mode Relecteur (#130) : réglage de cet appareil pour ce projet. */}
+          <ReviewerSettings />
           {/* Assistant externe (#62) : ce projet ouvert à l'assistant, si l'auteur l'a autorisé (onglet IA). */}
           <McpProjectSetting />
           {/* Mode Atelier (1.8.0) : seulement quand une IA est branchée (ou s'il est déjà actif, pour pouvoir l'arrêter). */}

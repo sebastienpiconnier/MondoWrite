@@ -9,6 +9,8 @@
 // localStorage ; en mémoire seulement là où IndexedDB manque. Fonctions pures, sauf `loadSeen` et `saveSeen`.
 
 import type { LastEdit } from "./sceneJournal";
+import { readClaim } from "./structureLock";
+import { isDeviceId } from "./authors";
 
 /** Texte vu de chaque scène (celui de `sceneVersionText` : Markdown d'un roman, Fountain d'un scénario). */
 export type SeenMap = Record<string, string>;
@@ -105,5 +107,43 @@ export async function saveSeen(key: string, seen: SeenMap): Promise<void> {
     });
   } catch {
     // La dernière visite reste en mémoire pour la séance.
+  }
+}
+
+// ---------- Réorganisations des coauteurs ----------
+
+
+export interface StructureChange {
+  device: string;
+  name: string;
+  /** Quand il a pris la main sur la structure (ms). */
+  at: number;
+}
+
+/**
+ * Coauteurs qui ont réorganisé (canevas, plan, cadres) depuis la dernière visite : seulement listés, jamais refusés
+ * (docs/plan-collaboration.md, lot F). Lu dans structure/<appareil>.md. Rien à la première visite (`since` 0).
+ */
+export function structureChanges(files: Record<string, string>, device: string, since: number): StructureChange[] {
+  if (!since) return [];
+  const out: StructureChange[] = [];
+  for (const [other, text] of Object.entries(files)) {
+    if (other === device || !isDeviceId(other)) continue;
+    const claim = readClaim(text);
+    const at = Math.max(claim.since, claim.at);
+    if (claim.since > since) out.push({ device: other, name: claim.name, at });
+  }
+  return out.sort((a, b) => b.at - a.at);
+}
+
+/** Dernière visite d'un projet sur cet appareil (ms), relue puis remplacée par maintenant. */
+export function takeVisit(key: string, now = Date.now()): number {
+  try {
+    const name = `mondowrite.visit.${key}`;
+    const before = Number(localStorage.getItem(name)) || 0;
+    localStorage.setItem(name, String(now));
+    return before;
+  } catch {
+    return 0;
   }
 }

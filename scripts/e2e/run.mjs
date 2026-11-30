@@ -1673,6 +1673,55 @@ const scenarios = [
     },
   },
   {
+    name: "mode Relecteur (#130) : le texte ne change pas, une suggestion se pose puis l'auteur l'accepte",
+    async run(h) {
+      const { page } = h;
+      await h.create("Relu");
+      await h.view(2);
+      await page.getByPlaceholder("Nouvelle scène…").first().fill("Le soir");
+      await page.getByPlaceholder("Nouvelle scène…").first().press("Enter");
+      await h.view(4);
+      await page.locator(".ms-page .ProseMirror").click();
+      await page.keyboard.type("Il pleuvait des cordes ce soir.");
+      await h.saved((f) => Object.values(f).some((v) => v.includes("pleuvait des cordes")), "le texte n'est pas enregistré");
+      await page.evaluate(() => {
+        const key = Object.keys(localStorage).find((k) => k.startsWith("cosmos:projet:"));
+        localStorage.setItem("mondowrite.reviewer", JSON.stringify([key.slice("cosmos:projet:".length)]));
+      });
+      await h.reloadAndOpen();
+      await h.view(4);
+      await until(() => page.getByText("Mode Relecteur").first().isVisible(), "pas de bandeau du mode Relecteur");
+      await h.wait(600);
+      await page.locator(".ms-page p", { hasText: "pleuvait" }).click();
+      await page.keyboard.press("End");
+      await page.keyboard.type(" Encore");
+      await h.wait(300);
+      assert(!(await page.locator(".ms-page").innerText()).includes("Encore"), "le relecteur a modifié le texte");
+      // Sélectionne « des cordes » et commente (raccourci du livre).
+      await page.locator(".ms-page p", { hasText: "pleuvait" }).evaluate((p) => {
+        const node = [...p.querySelectorAll("*"), p].flatMap((el) => [...el.childNodes]).find((n) => n.nodeType === 3 && n.textContent.includes("des cordes"));
+        const at = node.textContent.indexOf("des cordes");
+        const range = document.createRange();
+        range.setStart(node, at);
+        range.setEnd(node, at + "des cordes".length);
+        const sel = getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+      });
+      await h.wait(200);
+      await page.keyboard.press("Control+Alt+m");
+      await until(() => page.getByRole("button", { name: "Proposer une autre formulation" }).isVisible(), "pas de « Proposer une autre formulation »");
+      await page.getByRole("button", { name: "Proposer une autre formulation" }).click();
+      const field = page.getByLabel(/Texte proposé à la place/);
+      await field.fill("à verse");
+      await h.saved((f) => Object.entries(f).some(([k, v]) => k.startsWith("commentaires/") && v.includes(">> à verse")), "la suggestion n'est pas enregistrée");
+      await page.getByRole("button", { name: "Quitter le mode Relecteur" }).click();
+      await until(() => page.getByRole("button", { name: "Accepter", exact: true }).isVisible(), "l'auteur ne voit pas « Accepter »");
+      await page.getByRole("button", { name: "Accepter", exact: true }).click();
+      await until(async () => (await page.locator(".ms-page").innerText()).includes("Il pleuvait à verse ce soir."), "le passage n'a pas été remplacé");
+    },
+  },
+  {
     name: "changements des coauteurs (#135) : à la réouverture, ce qu'Eddy a changé, et « Revenir à ma version »",
     async run(h) {
       const { page } = h;

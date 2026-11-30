@@ -94,6 +94,7 @@ export const COMMANDS: AppCommandItem[] = [
   { id: "export-bible", group: "file", menu: false, label: (t) => t.palette.items.bible, enabled: inProject, run: () => s().setDialog("bibleExport") },
   { id: "trash", group: "file", label: (t) => t.appMenu.trash, enabled: inProject, run: () => s().setDialog("trash") },
   // Changements des coauteurs depuis la dernière visite (#135), projet partagé seulement.
+  { id: "service-copies", group: "file", menu: false, label: (t) => t.serviceCopies.command, enabled: inProject, available: () => s().serviceCopies.length > 0, run: () => s().setDialog("copies") },
   { id: "coauthor-changes", group: "file", menu: false, label: (t) => t.changes.command, enabled: inProject, available: () => s().shared, run: () => s().setDialog("changes") },
   // Sauvegardes hors du projet (#14, #15) : celles du projet ouvert, ou de tous les projets depuis l'accueil.
   {

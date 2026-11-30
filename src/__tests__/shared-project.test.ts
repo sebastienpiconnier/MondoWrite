@@ -303,3 +303,41 @@ describe("changements des coauteurs dans le projet", () => {
     expect(versions.some((v) => v.includes("Le vent hurle.") && v.includes("Eddy"))).toBe(true);
   });
 });
+
+describe("réorganisations des coauteurs (#135)", () => {
+  it("liste seulement les prises de main sur la structure depuis la dernière visite", async () => {
+    const { structureChanges } = await import("../seenScenes");
+    const { claimFile } = await import("../structureLock");
+    const files = {
+      "aaaaaaaaaaaaaaaa": claimFile({ name: "Moi", since: 5000, at: 5000 }),
+      "bbbbbbbbbbbbbbbb": claimFile({ name: "Eddy", since: 3000, at: 4000 }),
+      "cccccccccccccccc": claimFile({ name: "Camille", since: 1000, at: 1500 }),
+    };
+    expect(structureChanges(files, "aaaaaaaaaaaaaaaa", 0)).toEqual([]);
+    const moves = structureChanges(files, "aaaaaaaaaaaaaaaa", 2000);
+    expect(moves.map((m) => m.name)).toEqual(["Eddy"]);
+  });
+});
+
+describe("copies d'un service de synchronisation dans le store (#132)", () => {
+  it("ne lit pas une copie Dropbox comme une carte, puis garde l'une ou l'autre", async () => {
+    const { useCosmos } = await import("../store");
+    const { storage } = await import("../storage");
+    const s = useCosmos.getState();
+    await s.createProject({ title: "Copies", kind: "roman" });
+    const id = useCosmos.getState().addCard({ x: 0, y: 0 }, "personnage");
+    useCosmos.getState().updateCard(id, { title: "Inès" });
+    await useCosmos.getState().save();
+    const files = (await storage.readAll())!;
+    const path = `cartes/${id}.md`;
+    const copy = `cartes/${id} (copie en conflit de Eddy 2026-11-30).md`;
+    await storage.write({ [copy]: files[path].replace("Inès", "Inès Morvan") }, []);
+    await useCosmos.getState().syncFromDisk();
+    expect(useCosmos.getState().serviceCopies.map((c) => c.copy)).toEqual([copy]);
+    expect(useCosmos.getState().nodes.filter((n) => n.data.title.startsWith("Inès"))).toHaveLength(1);
+    await useCosmos.getState().keepServiceCopy(copy);
+    expect(useCosmos.getState().nodes.find((n) => n.id === id)?.data.title).toBe("Inès Morvan");
+    expect(Object.keys((await storage.readAll())!)).not.toContain(copy);
+    expect(useCosmos.getState().serviceCopies).toEqual([]);
+  });
+});

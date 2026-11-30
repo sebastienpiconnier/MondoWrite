@@ -1,13 +1,17 @@
 // État global de MondoWrite (Zustand).
 // Les nœuds React Flow portent directement les CardData : la toile EST le modèle.
 
-import { acceptSeen, coauthorChanges, loadSeen, saveSeen, withSeen, type SceneChange, type SeenMap } from "./seenScenes";
+import { commentInScene, markQuoteInHtml } from "./mcpWrite";
+import { isReviewerOf, setReviewerOf } from "./reviewer";
+import { commentsFromZip } from "./commentsZip";
+import { splitServiceCopies, type ServiceCopy } from "./serviceCopies";
+import { acceptSeen, coauthorChanges, loadSeen, saveSeen, structureChanges, takeVisit, withSeen, type SceneChange, type SeenMap } from "./seenScenes";
 import { editedScenes, lastEdits, withEdited } from "./sceneJournal";
 import { addNicknames, CAST_FIELDS, type CastField } from "./ai/cast";
 import { interactiveMeta } from "./interactive";
 import { deliverTextImage, forgetTextImage } from "./textImageState";
 import { manuscriptImages } from "./sceneImages";
-import { cleanQuote, isCommentId, removeCommentFromElements, removeCommentMark, type Comments, type SceneComment } from "./comments";
+import { cleanQuote, cleanSuggestion, isCommentId, removeCommentFromElements, removeCommentMark, replaceCommented, sameButComments, withoutCommentMarks, type Comments, type SceneComment } from "./comments";
 import { joinSynopses, mergeComments, mergeEdges, mergeScreenplayScenes, nextInStory } from "./sceneMerge";
 import { captureSpot, currentCaret, forgetSpot, readSpot } from "./resume";
 import { backupDate, backupKey, backupDue, backupName, backupsToRemove, mediaNamesOf, sortBackups } from "./backups";
@@ -281,6 +285,8 @@ export interface CosmosState {
   sceneEdits: Record<string, string>;
   /** Dernière visite de cet appareil (#135, seenScenes.ts) : état de la séance, gardé dans IndexedDB. */
   seen: SeenMap | null;
+  /** Visite précédente de ce projet sur cet appareil (ms, 0 : première), pour lister les réorganisations. */
+  lastVisit: number;
   /** Bandeau « Camille a modifié 3 scènes depuis ta dernière visite », posé à l'ouverture. */
   changesNotice: boolean;
   setChangesNotice: (on: boolean) => void;
@@ -288,6 +294,14 @@ export interface CosmosState {
   coauthorChanges: () => SceneChange[];
   /** Accepter : le texte d'aujourd'hui devient le texte vu. */
   acceptChanges: (ids: string[]) => void;
+  /** Copies de conflit d'un service de synchronisation (#132), à part du projet : jamais lues ni enregistrées. */
+  serviceCopies: ServiceCopy[];
+  /** Contenu de chacune, au moment où elle a été vue. */
+  serviceCopyTexts: FileMap;
+  /** Garder la version du projet : la copie du service est effacée. */
+  keepOriginal: (copy: string) => Promise<void>;
+  /** Garder la copie du service : elle remplace le fichier du projet (texte d'une scène gardé d'abord en version). */
+  keepServiceCopy: (copy: string) => Promise<void>;
   /** Revenir à ma version : le texte du coauteur est gardé en version, puis le texte vu revient. */
   revertChange: (cardId: string) => Promise<boolean>;
   /** Remplace le texte d'une scène (Markdown d'un roman, Fountain du corps d'un scénario). */
@@ -303,6 +317,17 @@ export interface CosmosState {
   addComment: (cardId: string, id: string, quote: string) => void;
   editComment: (cardId: string, id: string, text: string) => void;
   resolveComment: (cardId: string, id: string, resolved: boolean) => void;
+  /** Mode Relecteur sur cet appareil pour le projet ouvert (#130) : le texte des scènes ne se modifie pas. */
+  reviewer: boolean;
+  setReviewer: (on: boolean) => void;
+  /** Texte proposé à la place du passage commenté (null : plus de suggestion, "" : supprimer le passage). */
+  setSuggestion: (cardId: string, id: string, text: string | null) => void;
+  /** L'auteur accepte : version de la scène gardée, passage remplacé, commentaire résolu. Faux si le passage a disparu. */
+  acceptSuggestion: (cardId: string, id: string) => Promise<boolean>;
+  /** L'auteur refuse : le commentaire est résolu, la suggestion reste lisible. */
+  refuseSuggestion: (cardId: string, id: string) => void;
+  /** « Reprendre les commentaires de ce .zip » : ceux qui manquent, rattachés à leur passage quand il se retrouve. */
+  importComments: (data: Uint8Array) => Promise<{ added: number; detached: number } | null>;
   /** Supprime un commentaire et sa marque ; rend de quoi l'annuler (`undoDeleteComment`). */
   deleteComment: (cardId: string, id: string) => CommentUndo | null;
   undoDeleteComment: (undo: CommentUndo) => void;
@@ -377,8 +402,8 @@ export interface CosmosState {
   focusFrame: string | null;
   clearFocusFrame: () => void;
   /** Fenêtre ouverte par-dessus l'app : raccourcis clavier ou « À propos ». */
-  dialog: "shortcuts" | "about" | "trash" | "document" | "photos" | "card" | "replace" | "paperback" | "stats" | "scriptPdf" | "bibleExport" | "goto" | "profile" | "vrac" | "versions" | "backups" | "commands" | "synonyms" | "names" | "revisions" | "play" | "webPage" | "synopsis" | "cast" | "changes" | null;
-  setDialog: (dialog: "shortcuts" | "about" | "trash" | "document" | "photos" | "card" | "replace" | "paperback" | "stats" | "scriptPdf" | "bibleExport" | "goto" | "profile" | "vrac" | "versions" | "backups" | "commands" | "synonyms" | "names" | "revisions" | "play" | "webPage" | "synopsis" | "cast" | "changes" | null) => void;
+  dialog: "shortcuts" | "about" | "trash" | "document" | "photos" | "card" | "replace" | "paperback" | "stats" | "scriptPdf" | "bibleExport" | "goto" | "profile" | "vrac" | "versions" | "backups" | "commands" | "synonyms" | "names" | "revisions" | "play" | "webPage" | "synopsis" | "cast" | "changes" | "copies" | null;
+  setDialog: (dialog: "shortcuts" | "about" | "trash" | "document" | "photos" | "card" | "replace" | "paperback" | "stats" | "scriptPdf" | "bibleExport" | "goto" | "profile" | "vrac" | "versions" | "backups" | "commands" | "synonyms" | "names" | "revisions" | "play" | "webPage" | "synopsis" | "cast" | "changes" | "copies" | null) => void;
   /** Fenêtre « Rechercher et remplacer » : texte de départ, scène en cours, carte à renommer. */
   replaceInit: ReplaceInit | null;
   openReplace: (init?: Partial<ReplaceInit>) => void;
@@ -1427,11 +1452,17 @@ export const useCosmos = create<CosmosState>((set, get) => {
     const current = sceneTexts();
     const pending = coauthorChanges(before, current, lastEdits(get().sceneEdits), deviceId());
     const seen = withSeen(before, current, pending.map((c) => c.id));
-    set({ seen, ...(load ? { changesNotice: pending.length > 0 } : {}) });
+    // Réorganisations des coauteurs depuis la dernière visite : seulement listées (#135).
+    const lastVisit = load ? takeVisit(key) : get().lastVisit;
+    const moved = structureChanges(get().structure, deviceId(), lastVisit).length > 0;
+    set({ seen, lastVisit, ...(load ? { changesNotice: pending.length > 0 || moved } : {}) });
     if (seen !== before) await saveSeen(key, seen);
   };
-  const openFiles = (files: FileMap): boolean => {
+  const openFiles = (all: FileMap): boolean => {
     if (depth > 0) external = true;
+    // Copies de conflit d'un service de synchronisation (#132) : à part, jamais lues comme le projet.
+    const { files, copies, texts } = splitServiceCopies(all);
+    set({ serviceCopies: copies, serviceCopyTexts: texts, reviewer: isReviewerOf(storage.current?.()) });
     const project = deserialize(files);
     if (!project) return false;
     const { state, dirty } = openProject(project);
@@ -1927,8 +1958,26 @@ export const useCosmos = create<CosmosState>((set, get) => {
     reservations: {},
     sceneEdits: {},
     seen: null,
+    lastVisit: 0,
     changesNotice: false,
     setChangesNotice: (changesNotice) => set({ changesNotice }),
+    serviceCopies: [],
+    serviceCopyTexts: {},
+    keepOriginal: async (copy) => {
+      await storage.write({}, [copy]);
+      set({ serviceCopies: get().serviceCopies.filter((c) => c.copy !== copy) });
+    },
+    keepServiceCopy: async (copy) => {
+      const found = get().serviceCopies.find((c) => c.copy === copy);
+      const text = get().serviceCopyTexts[copy];
+      if (!found || text === undefined) return;
+      // Le texte d'une scène qu'on remplace reste dans ses versions : c'est le filet, pas Annuler.
+      const scene = /^manuscrit\/([^/]+)\.md$/.exec(found.original)?.[1];
+      if (scene && get().nodes.some((n) => n.id === scene)) await get().keepVersion(scene, getT().serviceCopies.before);
+      await storage.write({ [found.original]: text }, [copy]);
+      transaction("service-copy", () => adoptDisk({ [found.original]: text }));
+      set({ serviceCopies: get().serviceCopies.filter((c) => c.copy !== copy) });
+    },
     coauthorChanges: () => coauthorChanges(get().seen, sceneTexts(), lastEdits(get().sceneEdits), deviceId()),
     acceptChanges: (ids) => {
       let seen = get().seen;
@@ -1992,6 +2041,87 @@ export const useCosmos = create<CosmosState>((set, get) => {
       if (!list?.some((c) => c.id === id && c.text !== text)) return;
       set({ comments: { ...get().comments, [cardId]: list.map((c) => (c.id === id ? { ...c, text } : c)) } });
       touch();
+    },
+    reviewer: false,
+    setReviewer: (on) => {
+      const id = storage.current?.();
+      if (id) setReviewerOf(id, on);
+      set({ reviewer: on });
+    },
+    setSuggestion: (cardId, id, text) => {
+      const list = get().comments[cardId];
+      const next = text === null ? undefined : cleanSuggestion(text);
+      if (!list?.some((c) => c.id === id && c.suggestion !== next)) return;
+      set({ comments: { ...get().comments, [cardId]: list.map((c) => (c.id !== id ? c : next === undefined ? (({ suggestion: _s, ...rest }) => rest)(c) : { ...c, suggestion: next })) } });
+      touch();
+    },
+    acceptSuggestion: async (cardId, id) => {
+      if (get().reviewer) return false;
+      const comment = get().comments[cardId]?.find((c) => c.id === id);
+      if (!comment || comment.suggestion === undefined) return false;
+      const proposal = comment.suggestion;
+      const html = get().manuscript[cardId] ?? "";
+      const sp = get().screenplay;
+      const inBook = html.includes(`data-comment="${id}"`);
+      const inScript = !!sp?.elements.some((el) => el.comments?.includes(id));
+      if (!inBook && !inScript) return false;
+      // Le filet : la scène telle qu'elle était, dans ses versions.
+      await get().keepVersion(cardId, getT().comments.beforeSuggestion);
+      if (inBook) {
+        const next = replaceCommented(get().manuscript[cardId] ?? "", id, proposal);
+        if (next === null) return false;
+        get().setManuscriptText(cardId, next);
+      } else if (sp) {
+        const now = get().screenplay ?? sp;
+        get().setScreenplay(
+          {
+            ...now,
+            elements: now.elements.map((el) => {
+              if (!el.comments?.includes(id)) return el;
+              const rest = el.comments.filter((x) => x !== id);
+              const { comments: _gone, ...bare } = el;
+              return { ...(rest.length > 0 ? { ...bare, comments: rest } : bare), text: proposal };
+            }),
+          },
+          true,
+        );
+      }
+      get().resolveComment(cardId, id, true);
+      return true;
+    },
+    refuseSuggestion: (cardId, id) => get().resolveComment(cardId, id, true),
+    importComments: async (data) => {
+      const found = await commentsFromZip(data);
+      if (!found) return null;
+      let added = 0;
+      let detached = 0;
+      const comments = { ...get().comments };
+      let authors = get().authors;
+      for (const [file, text] of Object.entries(found.authors)) if (!(file in authors)) authors = { ...authors, [file]: text };
+      for (const [cardId, list] of Object.entries(found.comments)) {
+        if (!get().nodes.some((n) => n.id === cardId)) continue;
+        const have = new Set((comments[cardId] ?? []).map((c) => c.id));
+        const fresh = list.filter((c) => !have.has(c.id));
+        if (fresh.length === 0) continue;
+        comments[cardId] = [...(comments[cardId] ?? []), ...fresh];
+        for (const c of fresh) {
+          added++;
+          // Le passage commenté reprend sa marque s'il se retrouve, mot pour mot, dans la scène d'ici.
+          const html = get().manuscript[cardId];
+          const marked = html ? markQuoteInHtml(html, c.quote, c.id) : null;
+          if (marked) {
+            get().setManuscriptText(cardId, marked);
+            continue;
+          }
+          const sp = get().screenplay;
+          const script = sp && c.quote ? commentInScene(sp, cardId, c.quote, c.id) : null;
+          if (script) get().setScreenplay(script);
+          else detached++;
+        }
+      }
+      set({ comments, authors });
+      touch();
+      return { added, detached };
     },
     resolveComment: (cardId, id, resolved) => {
       const list = get().comments[cardId];
@@ -2531,6 +2661,8 @@ export const useCosmos = create<CosmosState>((set, get) => {
     },
     manuscript: {},
     setManuscriptText: (id, html) => {
+      // Mode Relecteur (#130) : seules les marques de commentaire entrent dans le texte.
+      if (get().reviewer && withoutCommentMarks(get().manuscript[id] ?? "") !== withoutCommentMarks(isBlank(html) ? "" : html)) return;
       // Scène réservée par un coauteur (#131) : son texte ne change pas ici (l'éditeur la tient déjà en lecture seule).
       if (get().shared && heldByOthers(get().reservations, deviceId()).has(id)) return;
       const manuscript = { ...get().manuscript };
@@ -3348,6 +3480,8 @@ export const useCosmos = create<CosmosState>((set, get) => {
       if (elements !== screenplay.elements) get().setScreenplay({ ...screenplay, elements }, true);
     },
     setScreenplay: (screenplay, undoable = false) => {
+      // Mode Relecteur (#130) : seuls les commentaires changent dans le texte (une suggestion n'est jamais appliquée ici).
+      if (get().reviewer && !sameButComments(get().screenplay, screenplay)) return;
       if (undoable) record();
       else forgetHistory();
       const before = get().screenplay;
@@ -4363,9 +4497,13 @@ export const useCosmos = create<CosmosState>((set, get) => {
         set({ loaded: true, openFailed: true, openError: null, screen: "home" });
         return;
       }
+      const split = files ? splitServiceCopies(files) : null;
+      files = split?.files ?? null;
       const { state, dirty } = openProject((files && deserialize(files)) || demoProject());
       set({
         ...state,
+        serviceCopies: split?.copies ?? [],
+        serviceCopyTexts: split?.texts ?? {},
         lastFiles: files ?? {},
         conflicts: [],
         saveError: null,
@@ -4556,9 +4694,12 @@ export const useCosmos = create<CosmosState>((set, get) => {
       }
       syncing = true;
       try {
-        const disk = await storage.readAll();
+        const read = await storage.readAll();
         // Dossier disparu (disque débranché) : rien à reprendre ; l'enregistrement suivant le signalera.
-        if (!disk) return;
+        if (!read) return;
+        // Copies de conflit d'un service (#132) : jamais reprises dans le projet, seulement signalées.
+        const { files: disk, copies, texts } = splitServiceCopies(read);
+        set({ serviceCopies: copies, serviceCopyTexts: texts });
         const known = get().lastFiles;
         // Un fichier retiré de l'appareil par iCloud (« Optimiser le stockage ») n'est qu'un repère : il existe
         // toujours. On le tient pour inchangé, sinon sa carte disparaissait de l'écran puis du projet.

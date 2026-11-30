@@ -2,6 +2,7 @@
 // Scénario (Tab, Entrée, majuscules, éléments conservés), limité au corps de cette scène. L'en-tête est le
 // titre de la carte, le synopsis s'écrit au-dessus. Le texte vit dans scenario.fountain, rien n'est recopié.
 
+import { heldText, useHeldBy, useReadOnlyScene } from "./heldScenes";
 import { useStableEditor } from "./useStableEditor";
 import { usePageSpell } from "./usePageSpell";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
@@ -98,6 +99,13 @@ export function ScriptSceneEditor({ card }: { card: CardData }) {
   editorRef.current = editor;
   usePageSpell(editor);
 
+  // Projet partagé (#131) : une scène réservée par un coauteur se lit ici sans s'écrire.
+  const held = useHeldBy(card.id);
+  const readOnly = useReadOnlyScene(held);
+  useEffect(() => {
+    if (editor && !editor.isDestroyed) editor.setEditable(!readOnly);
+  }, [editor, readOnly]);
+
   // En fermant la carte, ce qui attend part tout de suite.
   useEffect(() => () => emit(), [emit]);
 
@@ -113,7 +121,8 @@ export function ScriptSceneEditor({ card }: { card: CardData }) {
   if (at < 0) return <p className="sp-empty">{t.draft.noHeading}</p>;
 
   return (
-    <div className="script-scene">
+    <div className={`script-scene${held ? " is-held" : ""}`}>
+      {held && <p className="held-scene-note">{heldText(held)}</p>}
       <SynopsisField
         value={synopsis}
         scene={card.title.trim() || sp.untitledScene}

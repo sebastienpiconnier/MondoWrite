@@ -2,6 +2,7 @@
 // canevas reste léger même avec un long manuscrit), et un éditeur dans la carte agrandie. C'est le même
 // texte que dans la vue Manuscrit (manuscrit/<id>.md) : rien n'est recopié.
 
+import { heldText, useHeldBy, useReadOnlyScene } from "./heldScenes";
 import { useStableEditor } from "./useStableEditor";
 import { usePageSpell } from "./usePageSpell";
 import { useEffect, useMemo, useRef } from "react";
@@ -103,6 +104,13 @@ export function DraftEditor({ card, autofocus = false }: { card: CardData; autof
 
   usePageSpell(editor);
 
+  // Projet partagé (#131) : une scène réservée par un coauteur se lit ici sans s'écrire.
+  const held = useHeldBy(card.id);
+  const readOnly = useReadOnlyScene(held);
+  useEffect(() => {
+    if (editor && !editor.isDestroyed) editor.setEditable(!readOnly);
+  }, [editor, readOnly]);
+
   // Texte changé ailleurs (case cochée depuis « À faire », vue Manuscrit) : l'éditeur suit.
   const stored = useCosmos((s) => s.manuscript[card.id] ?? "");
   useEffect(() => {
@@ -119,7 +127,8 @@ export function DraftEditor({ card, autofocus = false }: { card: CardData; autof
   }, [lang, title, synopsis, editor]);
 
   return (
-    <div className="draft-body">
+    <div className={`draft-body${held ? " is-held" : ""}`}>
+      {held && <p className="held-scene-note">{heldText(held)}</p>}
       <EditorContent editor={editor} />
       {editor && <FootnotePopover editor={editor} />}
       {editor && <FormatBar editor={editor} atelier={card.title} />}

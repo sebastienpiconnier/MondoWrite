@@ -5,7 +5,7 @@ import { useCosmos } from "../store";
 import { fmt, useT } from "../i18n";
 import { useSettings } from "../settings";
 import { diffText, markdownPlain } from "../textDiff";
-import { changeAuthors, type SceneChange } from "../seenScenes";
+import { changeAuthors, structureChanges, type SceneChange, type StructureChange } from "../seenScenes";
 import { heldByOthers } from "../reservations";
 import { deviceId } from "../projectLock";
 import { sinceLabel } from "./heldScenes";
@@ -26,6 +26,21 @@ export function useCoauthorChanges(): SceneChange[] {
   );
 }
 
+/** Réorganisations des coauteurs depuis la dernière visite (seulement listées). */
+export function useStructureChanges(): StructureChange[] {
+  const shared = useCosmos((s) => s.shared);
+  const structure = useCosmos((s) => s.structure);
+  const since = useCosmos((s) => s.lastVisit);
+  return useMemo(() => (shared ? structureChanges(structure, deviceId(), since) : []), [shared, structure, since]);
+}
+
+/** « Eddy a réorganisé le canevas ou le plan depuis ta dernière visite. » */
+function movedSentence(moves: readonly StructureChange[], t: ReturnType<typeof useT>, lang: string): string {
+  const names = [...new Set(moves.map((m) => m.name || t.reservations.someone))];
+  const list = new Intl.ListFormat(lang, { type: "conjunction" }).format(names);
+  return fmt(t.changes.moved, { names: list, verb: names.length > 1 ? t.changes.movedMany : t.changes.movedOne });
+}
+
 /** « Camille et Eddy ont modifié 3 scènes depuis ta dernière visite. » */
 export function changesSentence(changes: readonly SceneChange[], t: ReturnType<typeof useT>, lang: string): string {
   const c = t.changes;
@@ -40,11 +55,12 @@ export function CoauthorNotice() {
   const lang = useSettings((s) => s.lang);
   const on = useCosmos((s) => s.changesNotice);
   const changes = useCoauthorChanges();
-  if (!on || changes.length === 0) return null;
+  const moves = useStructureChanges();
+  if (!on || (changes.length === 0 && moves.length === 0)) return null;
   const { setChangesNotice, setDialog } = useCosmos.getState();
   return (
     <div className="app-alert is-info" role="status">
-      <span>{changesSentence(changes, t, lang)}</span>
+      <span>{[changes.length > 0 ? changesSentence(changes, t, lang) : "", moves.length > 0 ? movedSentence(moves, t, lang) : ""].filter(Boolean).join(" ")}</span>
       <button
         type="button"
         className="ghost-button"
@@ -66,6 +82,7 @@ export function CoauthorChangesDialog() {
   const t = useT();
   const c = t.changes;
   const changes = useCoauthorChanges();
+  const moves = useStructureChanges();
   const kind = useCosmos((s) => s.kind);
   const nodes = useCosmos((s) => s.nodes);
   const reservations = useCosmos((s) => s.reservations);
@@ -83,8 +100,19 @@ export function CoauthorChangesDialog() {
           {message}
         </p>
       )}
+      {moves.length > 0 && (
+        <section className="changes-scene" aria-label={c.structureTitle}>
+          <h3>{c.structureTitle}</h3>
+          <p className="settings-hint">{c.structureHint}</p>
+          <ul>
+            {moves.map((m) => (
+              <li key={m.device}>{fmt(c.structureLine, { name: m.name || t.reservations.someone, when: sinceLabel(m.at) })}</li>
+            ))}
+          </ul>
+        </section>
+      )}
       {changes.length === 0 ? (
-        <p>{c.none}</p>
+        moves.length === 0 && <p>{c.none}</p>
       ) : (
         <>
           <button type="button" className="ghost-button" onClick={() => acceptChanges(changes.map((x) => x.id))}>

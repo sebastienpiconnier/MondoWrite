@@ -4,6 +4,7 @@
 //   projets/ : le conteneur iCloud de l'app sur iPhone et iPad (synchronisé avec le Mac), sinon Documents.
 // Dans les deux cas : cosmos.json + cartes/*.md (+ scenario.fountain), exactement le même format.
 
+import { rootCopy } from "../serviceCopies";
 import { open, save } from "@tauri-apps/plugin-dialog";
 import { exists, mkdir, readDir, readFile, readTextFile, remove, rename, watch, writeFile, writeTextFile } from "@tauri-apps/plugin-fs";
 import { appDataDir, dirname, documentDir, homeDir, join } from "@tauri-apps/api/path";
@@ -425,7 +426,7 @@ function isProjectEntry(name: string) {
   const shown = name.startsWith(".") && name.endsWith(".icloud") ? name.slice(1, -".icloud".length) : name;
   // Temporaire d'écriture laissé par une coupure (« cosmos.json.mondowrite-tmp ») : il part avec le projet.
   const plain = isTempFile(shown) ? shown.slice(0, -TEMP_SUFFIX.length) : shown;
-  return PROJECT_DIRS.has(plain) || plain === META_FILE || plain === SCREENPLAY_FILE || plain === JOURNAL_FILE || (isConflictCopy(plain) && (plain.startsWith("cosmos") || plain.startsWith("scenario") || plain.startsWith("ia-journal")));
+  return PROJECT_DIRS.has(plain) || plain === META_FILE || plain === SCREENPLAY_FILE || plain === JOURNAL_FILE || (isConflictCopy(plain) && (plain.startsWith("cosmos") || plain.startsWith("scenario") || plain.startsWith("ia-journal"))) || !!rootCopy(plain, [META_FILE, SCREENPLAY_FILE]);
 }
 
 function desktopCloud(): { path: string; name: string } | null {
@@ -1050,6 +1051,15 @@ export const tauriStorage: Storage = {
     const journalPath = await join(dir, JOURNAL_FILE);
     if (await exists(journalPath)) files[JOURNAL_FILE] = await readTextFile(journalPath);
     else if (await hasPlaceholder(dir, JOURNAL_FILE)) placeholders.push(JOURNAL_FILE);
+    // Copies de conflit d'un service de synchronisation à la racine (#132) : lues pour être montrées, jamais comme le projet.
+    try {
+      for (const entry of await readDir(dir)) {
+        if (!entry.isFile || isTempFile(entry.name) || entry.name in files) continue;
+        if (rootCopy(entry.name, [META_FILE, SCREENPLAY_FILE])) files[entry.name] = await readTextFile(await join(dir, entry.name));
+      }
+    } catch (err) {
+      console.error(err);
+    }
     pendingPaths = { key, paths: placeholders };
     return files;
   },
