@@ -15,11 +15,13 @@ export interface AuthorProfile {
   bio: string;
   /** Filmographie ou publications, une œuvre par ligne. */
   works: string;
+  /** Couleur quand on écrit à plusieurs (#128) : « 1 » à « 8 » (`--pov-*`), vide = tirée de l'appareil. */
+  color: string;
 }
 
 export const PROFILE_FIELDS = ["firstName", "lastName", "penName", "email", "phone", "address", "bio", "works"] as const satisfies readonly (keyof AuthorProfile)[];
 
-export const EMPTY_PROFILE: AuthorProfile = { firstName: "", lastName: "", penName: "", email: "", phone: "", address: "", bio: "", works: "" };
+export const EMPTY_PROFILE: AuthorProfile = { firstName: "", lastName: "", penName: "", email: "", phone: "", address: "", bio: "", works: "", color: "" };
 
 /** `lines` : nombre de lignes gardées (0 : une seule ligne, espaces resserrés). */
 const clean = (value: unknown, max: number, lines = 0) => {
@@ -40,6 +42,7 @@ export function cleanProfile(raw: unknown): AuthorProfile {
     address: clean(p.address, 400, 6),
     bio: clean(p.bio, 1500, 12),
     works: clean(p.works, 1500, 30),
+    color: typeof p.color === "string" && /^[1-8]$/.test(p.color) ? p.color : "",
   };
 }
 

@@ -14,6 +14,8 @@ export const fr = {
   },
   app: {
     lockedBy: "Ce projet est ouvert sur {device}. Il est en lecture seule : tes modifications ne sont pas enregistrées.",
+    /** Valeur de {device} dans lockedBy quand on sait qui l'a ouvert (#128). */
+    lockedWho: "{device}, par {who}",
     takeOver: "Reprendre la main ici",
     takeOverHint: "Relit le projet depuis le disque. Ce qui a été modifié en lecture seule est perdu.",
     moreOptions: "Plus d’options",
@@ -238,6 +240,13 @@ export const fr = {
       works: "Filmographie ou publications",
       worksPlaceholder: "Une œuvre par ligne : titre, année, diffuseur ou éditeur",
       dossierHint: "Facultatif : pour la page « L’auteur » des dossiers envoyés (Bible).",
+      // Écrire à plusieurs (#128) : nom et couleur montrés aux coauteurs d'un projet partagé.
+      collabTitle: "Écrire à plusieurs",
+      collabSummary: "Ta couleur",
+      collabHint: "Quand un projet partagé a plusieurs auteurs, ton nom de plume (sinon ton prénom) et cette couleur marquent tes commentaires.",
+      color: "Ta couleur",
+      colorN: "Couleur {n}",
+      colorAuto: "Automatique",
       save: "Enregistrer",
       cancel: "Annuler",
       edit: "Modifier mon profil",
@@ -1287,6 +1296,9 @@ export const fr = {
     undo: "Annuler",
     emptySelection: "Sélectionne d’abord le passage à commenter.",
     oneScene: "Un commentaire porte sur une seule scène : sélectionne un passage dans une scène.",
+    /** Auteur d'un commentaire, dans un projet à plusieurs (#128). */
+    by: "Écrit par {name}",
+    unnamed: "Sans nom",
     menu: "Commenter la sélection",
     emptyScript: "Aucun commentaire dans cette scène. Place le curseur dans une action ou une réplique, puis « Commenter cet élément » dans le menu ⋯ (Ctrl ou Cmd + Alt + M).",
     element: "Commenter cet élément",

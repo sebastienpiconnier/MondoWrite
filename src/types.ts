@@ -200,4 +200,6 @@ export interface Project {
   journal?: string;
   /** Commentaires ancrés des scènes (commentaires/<id>.md), par identifiant de carte. Absent : aucun. */
   comments?: Comments;
+  /** Qui écrit dans le projet (auteurs/<appareil>.md, #128) : texte tel quel, par identifiant d'appareil. Absent : aucun. */
+  authors?: Record<string, string>;
 }

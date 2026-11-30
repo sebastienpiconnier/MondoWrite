@@ -14,6 +14,8 @@ export interface Lock {
   name: string;
   /** Dernier rafraîchissement, en millisecondes. */
   beat: number;
+  /** Nom de la personne (#128 : nom de plume, sinon prénom). Facultatif : une version d'avant ne l'écrit pas. */
+  who?: string;
 }
 
 export const lockPath = (device: string) => `${LOCK_DIR}/${device}.json`;
@@ -24,7 +26,8 @@ export function parseLock(text: string): Lock | null {
   try {
     const raw = JSON.parse(text) as Partial<Lock>;
     if (typeof raw.device !== "string" || !raw.device || typeof raw.beat !== "number" || !Number.isFinite(raw.beat)) return null;
-    return { device: raw.device, name: typeof raw.name === "string" && raw.name ? raw.name : raw.device, beat: raw.beat };
+    const who = typeof raw.who === "string" ? raw.who.replace(/\s+/g, " ").trim().slice(0, 80) : "";
+    return { device: raw.device, name: typeof raw.name === "string" && raw.name ? raw.name : raw.device, beat: raw.beat, ...(who ? { who } : {}) };
   } catch {
     return null;
   }

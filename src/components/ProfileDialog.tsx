@@ -5,11 +5,12 @@
 
 import { useId, useState, type FormEvent } from "react";
 import { SettingsDisclosure } from "./SettingsDisclosure";
-import { useT } from "../i18n";
+import { fmt, useT } from "../i18n";
+import { AUTHOR_COLORS } from "../authors";
 import { useSettings } from "../settings";
 import { cleanProfile, type AuthorProfile } from "../profile";
 
-type TextField = Exclude<keyof AuthorProfile, "address" | "bio" | "works">;
+type TextField = Exclude<keyof AuthorProfile, "address" | "bio" | "works" | "color">;
 
 export function ProfileDialog({ onDone }: { onDone: () => void }) {
   const { home: { profile: t }, settings } = useT();
@@ -68,6 +69,31 @@ export function ProfileDialog({ onDone }: { onDone: () => void }) {
               <textarea id={`${fieldId}-${field}`} rows={3} value={draft[field]} placeholder={t[`${field}Placeholder`]} aria-describedby={`${fieldId}-dossierHint`} onChange={(e) => set(field, e.target.value)} />
             </div>
           ))}
+        </SettingsDisclosure>
+        {/* Écrire à plusieurs (#128) : la couleur qui marque tes commentaires dans un projet partagé. */}
+        <SettingsDisclosure title={t.collabTitle} summary={t.collabSummary}>
+          <p className="settings-hint" id={`${fieldId}-collabHint`}>{t.collabHint}</p>
+          <div className="plot-color" role="radiogroup" aria-label={t.color} aria-describedby={`${fieldId}-collabHint`}>
+            <span className="plot-color-label">{t.color}</span>
+            {AUTHOR_COLORS.map((c) => (
+              <button
+                key={c}
+                type="button"
+                role="radio"
+                aria-checked={draft.color === c}
+                className={`plot-swatch${draft.color === c ? " is-chosen" : ""}`}
+                style={{ ["--swatch" as string]: `var(--pov-${c})` }}
+                aria-label={fmt(t.colorN, { n: c })}
+                title={fmt(t.colorN, { n: c })}
+                onClick={() => set("color", draft.color === c ? "" : c)}
+              />
+            ))}
+            {draft.color && (
+              <button type="button" className="link-button" onClick={() => set("color", "")}>
+                {t.colorAuto}
+              </button>
+            )}
+          </div>
         </SettingsDisclosure>
         <div className="home-buttons">
           <button type="submit" className="home-create">

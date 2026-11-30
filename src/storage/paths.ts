@@ -13,8 +13,14 @@ export const trashPath = (id: string) => `${TRASH_DIR}/${id}.md`;
 /** Commentaires ancrés des scènes (1.13.0) : un fichier par scène commentée, au nom de sa carte. */
 export const COMMENTS_DIR = "commentaires";
 export const commentsFilePath = (id: string) => `${COMMENTS_DIR}/${id}.md`;
+/**
+ * Qui écrit dans un projet partagé (#128, authors.ts) : un fichier par appareil, écrit seulement par lui. Même nom
+ * que AUTHORS_DIR d'authors.ts (pas d'import : paths.ts reste sans dépendance).
+ */
+export const AUTHORS_DIR = "auteurs";
+export const authorFilePath = (device: string) => `${AUTHORS_DIR}/${device}.md`;
 /** Dossiers de fichiers Markdown lus à l'ouverture d'un projet. */
-export const TEXT_DIRS = [CARDS_DIR, MANUSCRIPT_DIR, TRASH_DIR, COMMENTS_DIR];
+export const TEXT_DIRS = [CARDS_DIR, MANUSCRIPT_DIR, TRASH_DIR, COMMENTS_DIR, AUTHORS_DIR];
 /** Journal de l'IA (mode Atelier) : une ligne par texte proposé et accepté, lisible hors de l'app. */
 export const JOURNAL_FILE = "ia-journal.md";
 /** Images des cartes, copiées dans le projet. */

@@ -1,12 +1,14 @@
 // Onglet « Commentaires » de la colonne de droite (1.13.0, comments.ts) : les commentaires de la scène en cours,
 // dans l'ordre du texte. Chacun montre son passage (un clic le sélectionne dans le texte), son texte modifiable sur
 // place, « Résoudre » et, dans ⋯, « Supprimer » (annulable). Un commentaire laissé vide disparaît, sa marque aussi.
+// Dans un projet à plusieurs auteurs (#128, authors.ts), chacun porte le nom et la couleur de qui l'a écrit.
 
 import { useEffect, useMemo, useRef } from "react";
 import { useCosmos } from "../store";
 import { useSettings } from "../settings";
 import { fmt, useT } from "../i18n";
 import { isAnchored, orderComments, type SceneComment } from "../comments";
+import { commentAuthor, showsAuthors, type Author } from "../authors";
 import { MoreMenu } from "./MoreMenu";
 
 const NO_COMMENTS: SceneComment[] = [];
@@ -29,6 +31,9 @@ export function CommentsPanel({
   const t = useT().comments;
   const list = useCosmos((s) => s.comments[sceneId] ?? NO_COMMENTS);
   const focus = useCosmos((s) => s.commentFocus);
+  // Les noms ne s'affichent qu'à partir de deux auteurs : rien ne change pour qui écrit seul.
+  const authors = useCosmos((s) => s.authors);
+  const authorOf = (id: string) => (showsAuthors(authors) ? commentAuthor(authors, id) : undefined);
   const ordered = useMemo(() => orderComments(list, anchors), [list, anchors]);
   const open = ordered.filter((c) => !c.resolved);
   const resolved = ordered.filter((c) => c.resolved);
@@ -45,7 +50,7 @@ export function CommentsPanel({
       {open.length > 0 && (
         <ol className="comments-list">
           {open.map((c) => (
-            <CommentItem key={c.id} sceneId={sceneId} comment={c} anchored={isAnchored(c, anchors)} focused={focus?.id === c.id} edit={focus?.id === c.id && !!focus.edit} onGo={onGo} onRemove={remove} />
+            <CommentItem key={c.id} sceneId={sceneId} comment={c} author={authorOf(c.id)} anchored={isAnchored(c, anchors)} focused={focus?.id === c.id} edit={focus?.id === c.id && !!focus.edit} onGo={onGo} onRemove={remove} />
           ))}
         </ol>
       )}
@@ -54,7 +59,7 @@ export function CommentsPanel({
           <summary>{fmt(t.resolved, { n: resolved.length })}</summary>
           <ol className="comments-list">
             {resolved.map((c) => (
-              <CommentItem key={c.id} sceneId={sceneId} comment={c} anchored={isAnchored(c, anchors)} focused={focus?.id === c.id} edit={false} onGo={onGo} onRemove={remove} />
+              <CommentItem key={c.id} sceneId={sceneId} comment={c} author={authorOf(c.id)} anchored={isAnchored(c, anchors)} focused={focus?.id === c.id} edit={false} onGo={onGo} onRemove={remove} />
             ))}
           </ol>
         </details>
@@ -66,6 +71,7 @@ export function CommentsPanel({
 function CommentItem({
   sceneId,
   comment: c,
+  author,
   anchored,
   focused,
   edit,
@@ -74,6 +80,8 @@ function CommentItem({
 }: {
   sceneId: string;
   comment: SceneComment;
+  /** Qui l'a écrit, dans un projet à plusieurs auteurs. */
+  author?: Author;
   anchored: boolean;
   focused: boolean;
   edit: boolean;
@@ -139,7 +147,19 @@ function CommentItem({
         }}
       />
       <div className="comment-foot">
-        {date && <span className="comment-date">{date}</span>}
+        {(date || author) && (
+          <span className="comment-date">
+            {author && (
+              <span className="comment-author" style={{ ["--author" as string]: `var(--pov-${author.color})` }} title={fmt(t.by, { name: author.name || t.unnamed })}>
+                <span className="comment-author-dot" aria-hidden="true" />
+                <span className="sr-only">{fmt(t.by, { name: author.name || t.unnamed })}</span>
+                <span aria-hidden="true">{author.name || t.unnamed}</span>
+              </span>
+            )}
+            {author && date && <span aria-hidden="true"> · </span>}
+            {date}
+          </span>
+        )}
         <button type="button" className="ghost-button comment-resolve" disabled={!c.text.trim()} onClick={() => useCosmos.getState().resolveComment(sceneId, c.id, !c.resolved)}>
           {c.resolved ? t.reopen : t.resolve}
         </button>

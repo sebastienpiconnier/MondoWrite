@@ -1,13 +1,15 @@
 // Verrou du projet ouvert : pose, rafraîchissement, libération (voir lock.ts).
 
 import { storage } from "./storage";
+import { useSettings } from "./settings";
+import { collabName } from "./authors";
 import { BEAT_MS, deviceLabel, holder, lockPath, parseLock, serializeLock, type Lock } from "./lock";
 
 const DEVICE_KEY = "mondowrite.device";
 let memoryId: string | null = null;
 
-/** Identifiant de cet appareil, gardé d'une session à l'autre. */
-function deviceId(): string {
+/** Identifiant de cet appareil, gardé d'une session à l'autre (verrous, fichier auteurs/ du projet). */
+export function deviceId(): string {
   try {
     const kept = localStorage.getItem(DEVICE_KEY);
     if (kept) return kept;
@@ -30,7 +32,8 @@ let held = false;
 async function beat() {
   const locks = storage.locks;
   if (!locks) return;
-  const lock: Lock = { device: deviceId(), name: deviceName(), beat: Date.now() };
+  const who = collabName(useSettings.getState().profile);
+  const lock: Lock = { device: deviceId(), name: deviceName(), beat: Date.now(), ...(who ? { who } : {}) };
   try {
     await locks.write(lockPath(lock.device), serializeLock(lock));
   } catch {
@@ -38,14 +41,15 @@ async function beat() {
   }
 }
 
-/** Nom de l'autre appareil qui tient le projet sélectionné, ou null. */
-export async function otherHolder(): Promise<string | null> {
+/** L'autre appareil qui tient le projet sélectionné (son nom, et celui de la personne s'il est connu), ou null. */
+export async function otherHolder(): Promise<{ name: string; who?: string } | null> {
   const locks = storage.locks;
   if (!locks) return null;
   try {
     const texts = await locks.read();
     const all = Object.values(texts).map(parseLock).filter((l): l is Lock => !!l);
-    return holder(all, deviceId(), Date.now())?.name ?? null;
+    const other = holder(all, deviceId(), Date.now());
+    return other ? { name: other.name, ...(other.who ? { who: other.who } : {}) } : null;
   } catch {
     return null;
   }

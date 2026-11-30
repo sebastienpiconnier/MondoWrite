@@ -79,7 +79,9 @@ describe("pose et libération", () => {
     await claimLock();
     expect(await otherHolder()).toBeNull();
     files["autre.json"] = serializeLock({ device: "autre", name: "Mac (ab12)", beat: Date.now() });
-    expect(await otherHolder()).toBe("Mac (ab12)");
+    expect(await otherHolder()).toEqual({ name: "Mac (ab12)" });
+    files["autre.json"] = serializeLock({ device: "autre", name: "Mac (ab12)", beat: Date.now(), who: "Eddy" });
+    expect(await otherHolder()).toEqual({ name: "Mac (ab12)", who: "Eddy" });
     files["autre.json"] = serializeLock({ device: "autre", name: "Mac (ab12)", beat: Date.now() - STALE_MS - 1000 });
     expect(await otherHolder()).toBeNull();
   });

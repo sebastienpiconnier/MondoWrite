@@ -1595,6 +1595,45 @@ const scenarios = [
     },
   },
   {
+    name: "auteurs (#128) : un commentaire entre dans auteurs/<appareil>.md ; à deux auteurs, chacun porte son nom",
+    async run(h) {
+      const { page } = h;
+      await h.create("Auteurs");
+      await h.view(2);
+      await page.getByPlaceholder("Nouvelle scène…").first().fill("Le réveil");
+      await page.getByPlaceholder("Nouvelle scène…").first().press("Enter");
+      await h.view(4);
+      await page.locator(".ms-page .ProseMirror").click();
+      await page.keyboard.type("Le réveil sonne.");
+      await page.keyboard.press("Shift+Home");
+      await until(() => page.getByRole("button", { name: /^Commenter le passage/ }).isVisible(), "pas de bouton Commenter dans la barre de mise en forme");
+      await page.getByRole("button", { name: /^Commenter le passage/ }).click();
+      await until(() => page.locator(".comment-text").first().evaluate((el) => el === document.activeElement), "le champ du commentaire n'a pas le focus");
+      await page.keyboard.type("Trop tôt.");
+      const mine = await h.saved((f) => Object.keys(f).some((k) => /^auteurs\/[a-z0-9]+\.md$/.test(k) && /comments: \S+/.test(f[k])), "le commentaire n'est pas inscrit dans auteurs/");
+      assert(mine, "auteurs/ absent");
+      // Seul : aucun nom affiché.
+      assert((await page.locator(".comment-author").count()) === 0, "un nom s'affiche alors que le projet n'a qu'un auteur");
+      // Un coauteur (autre appareil) et un profil : les noms s'affichent.
+      await page.evaluate(() => {
+        const key = Object.keys(localStorage).find((k) => k.startsWith("cosmos:projet:"));
+        const files = JSON.parse(localStorage.getItem(key));
+        files["auteurs/ij90kl12.md"] = "name: Eddy\ncolor: 2\ncomments: eddy00000001\n";
+        localStorage.setItem(key, JSON.stringify(files));
+        const settings = JSON.parse(localStorage.getItem("cosmos:reglages") ?? "{}");
+        settings.profile = { ...(settings.profile ?? {}), firstName: "Camille", color: "4" };
+        localStorage.setItem("cosmos:reglages", JSON.stringify(settings));
+      });
+      await h.reloadAndOpen();
+      await h.view(4);
+      await page.locator(".ms-page [data-comment]").click();
+      await until(() => page.locator(".comment-author", { hasText: "Camille" }).isVisible(), "le nom de l'auteur ne s'affiche pas sur son commentaire");
+      assert((await page.getByText("Écrit par Camille").count()) === 1, "le nom de l'auteur n'est pas dit au lecteur d'écran");
+      const files = await h.files();
+      assert(files["auteurs/ij90kl12.md"] === "name: Eddy\ncolor: 2\ncomments: eddy00000001\n", "le fichier du coauteur a été réécrit");
+    },
+  },
+  {
     name: "commentaires dans un scénario (1.13.0) : un élément commenté, noté dans le Fountain, relu après rechargement",
     async run(h) {
       const { page } = h;

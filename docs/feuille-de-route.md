@@ -15,7 +15,7 @@ Règles :
 - on ne cite pas le logiciel qui a inspiré une idée ; un nom de logiciel n'apparaît que pour la compatibilité
   (import Scrivener, fichiers Final Draft, Fountain) ou pour du code repris (licence, `THIRD-PARTY-NOTICES.md`).
 
-Dernière mise à jour : 29 novembre 2026 (1.52.0 : livre-jeu, #123 et #127).
+Dernière mise à jour : 30 novembre 2026 (lot 16, collaboration : prochain chantier, ordre revu).
 
 ## Ordre / Order
 
@@ -24,18 +24,19 @@ Les issues sont rangées en lots (jalons GitHub), du plus facile au plus dur, pa
 batches (GitHub milestones), easiest first, by theme. Batches 1 (writing: #23, #24, #21), 2 (safety: #14, #15,
 #30), 3 (usability: #27, #26) are done; batch 4 (writing tools: #20, #16, #17) and batch 9 (screenplay for production: #44, #45, #46, #47) batch 10 (usability 2: #54 to #59) batch 11 (external assistant: #62), batch 14 (reviewing your structure: #117 to #120, 1.47.0) and batch 17 (the scene at the centre: #137 to #148, 1.48.0) are done.
 
-1. Lot 18 · Retours de la 1.48 / Feedback on 1.48 : la 1.48.1 (#154 partie A, #155, #156, #160, #153) et la 1.49
+1. Lot 16 · Collaboration / Collaboration (prochain chantier / next, `docs/plan-collaboration.md`) : #128 identité,
+   puis #131 projet partagé et #135 changements des coauteurs, avec les copies de conflit de #132, puis le reste de
+   #132, puis #130 mode Relecteur, puis #129 iPhone et iPad (ordre revu le 30 novembre 2026, d'après le besoin d'Eddy)
+2. Lot 18 · Retours de la 1.48 / Feedback on 1.48 : la 1.48.1 (#154 partie A, #155, #156, #160, #153) et la 1.49
    (#159, #157, #163, et la PR #133 de Camille) sont faites ; à évaluer ensuite : #154 partie B (structures en couches
    séparées), #158, #161, #162
-2. Lot 20 · Frise et courbes / Timeline and arcs : la 1.50.0 (#169, #170, #171, #172, #173) est faite ; #176
+3. Lot 20 · Frise et courbes / Timeline and arcs : la 1.50.0 (#169, #170, #171, #172, #173) est faite ; #176
    (préparations sur la frise, promesses ouvertes, « entraîne » / setups on the timeline, open promises, leads to)
    aussi, et #175 (type Terme et glossaire / Term card type and glossary) aussi : 1.51.0
-3. Lot 6 · Import et narration / Import and narration : #28 finitions de
+4. Lot 6 · Import et narration / Import and narration : #28 finitions de
    l'import Scrivener
-4. Lot 7 · Mobile sur appareil / Mobile on device : #32 (iPad réel, Android)
-5. Lot 12 · Livre broché / Paperback : #78 couverture complète pour KDP (`docs/plan-couverture-kdp.md`)
-6. Lot 13 · Roman interactif / Interactive novel : #84, livré en expérimental dans la 1.40.0 (`docs/plan-roman-interactif.md`),
+5. Lot 7 · Mobile sur appareil / Mobile on device : #32 (iPad réel, Android)
+6. Lot 12 · Livre broché / Paperback : #78 couverture complète pour KDP (`docs/plan-couverture-kdp.md`)
+7. Lot 13 · Roman interactif / Interactive novel : #84, livré en expérimental dans la 1.40.0 (`docs/plan-roman-interactif.md`),
    import de la logique de Twine (#96) dans la 1.41.0
-7. Lot 16 · Collaboration / Collaboration : #128 identité, #130 mode Relecteur, #131 projet partagé, #135 changements des coauteurs et #132 services de
-   synchronisation ensemble, puis #129 iPhone et iPad (`docs/plan-collaboration.md`)
 8. Lot 8 · Grand chantier / Major project : #19 univers partagé (en dernier, après une étude)

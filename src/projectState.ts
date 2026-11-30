@@ -2,6 +2,7 @@
 // Séparé de store.ts pour garder celui-ci centré sur les actions. Rien ici ne lit ni n'écrit l'état.
 
 import { readAiMode, type AiMode } from "./atelier";
+import type { AuthorFiles } from "./authors";
 import type { Comments } from "./comments";
 import { relabelMentions, removeMentions } from "./mentions";
 import { readWires, wiresToMeta } from "./wires";
@@ -115,7 +116,7 @@ export function fromProject(p: Project) {
   const frames = (p.meta.frames ?? [])
     .filter((f) => typeof f?.id === "string" && [f.x, f.y, f.width, f.height].every((n) => typeof n === "number" && Number.isFinite(n)))
     .map((f) => toFrameNode({ ...f, title: String(f.title ?? ""), kind: f.kind === "research" ? "research" : undefined, locked: f.locked === true, beat: typeof f.beat === "string" && (isBeat(f.beat) || isCustomBeat(f.beat)) ? f.beat : undefined, season: seriesRef(f.season), episode: seriesRef(f.episode) }));
-  return { title: p.meta.title, kind, paper, paperChosen, sceneNumbers: p.meta.sceneNumbers === true, underlineHeadings: p.meta.underlineHeadings === true, hideWires: p.meta.hideWires === true, aiMode: readAiMode(p.meta.aiMode), journal: p.journal ?? "", comments: p.comments ?? {}, markdownCopies: p.meta.markdownCopies !== false, nodes, frames, edges, plan: readPlan(p.meta.plan), manuscript: p.manuscript ?? {}, goals: readGoals(p.meta.goals), progress: readProgress(p.meta.progress), pitch: readPitch(p.meta.pitch), chutier: readChutier(p.meta.chutier), print: cleanPrint(p.meta.print), scriptPdf: cleanScriptPrint(p.meta.scriptPdf), revisions: readRevisions(p.meta.revisions), bibleExport: cleanBibleExport(p.meta.bibleExport), coverDesign: cleanCoverDesign(p.meta.coverDesign), metaKeep: unknownMeta(p.meta), trash: (p.trash ?? []).filter((c): c is TrashedCard => !!c.trashed) };
+  return { title: p.meta.title, kind, paper, paperChosen, sceneNumbers: p.meta.sceneNumbers === true, underlineHeadings: p.meta.underlineHeadings === true, hideWires: p.meta.hideWires === true, aiMode: readAiMode(p.meta.aiMode), journal: p.journal ?? "", comments: p.comments ?? {}, authors: p.authors ?? {}, markdownCopies: p.meta.markdownCopies !== false, nodes, frames, edges, plan: readPlan(p.meta.plan), manuscript: p.manuscript ?? {}, goals: readGoals(p.meta.goals), progress: readProgress(p.meta.progress), pitch: readPitch(p.meta.pitch), chutier: readChutier(p.meta.chutier), print: cleanPrint(p.meta.print), scriptPdf: cleanScriptPrint(p.meta.scriptPdf), revisions: readRevisions(p.meta.revisions), bibleExport: cleanBibleExport(p.meta.bibleExport), coverDesign: cleanCoverDesign(p.meta.coverDesign), metaKeep: unknownMeta(p.meta), trash: (p.trash ?? []).filter((c): c is TrashedCard => !!c.trashed) };
 }
 
 /** Clés de cosmos.json que cette version lit ou écrit elle-même. */
@@ -402,6 +403,7 @@ export function toProject(
     ...(s.trash.length > 0 ? { trash: s.trash } : {}),
     ...(s.journal.trim() ? { journal: s.journal } : {}),
     ...(Object.keys(s.comments).length > 0 ? { comments: s.comments } : {}),
+    ...(Object.keys(s.authors).length > 0 ? { authors: s.authors } : {}),
   };
 }
 
@@ -423,6 +425,8 @@ export interface ProjectSlice {
   journal: string;
   /** Commentaires ancrés des scènes (commentaires/<id>.md), hors historique comme le manuscrit. */
   comments: Comments;
+  /** Qui écrit dans le projet (auteurs/<appareil>.md, #128) : texte tel quel par appareil, hors historique. */
+  authors: AuthorFiles;
   markdownCopies: boolean;
   nodes: CardNode[];
   frames: FrameNode[];

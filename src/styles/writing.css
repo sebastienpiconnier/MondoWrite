@@ -1459,6 +1459,9 @@ button.comment-quote { cursor: pointer; min-height: 32px; }
 .comment-text::placeholder { color: var(--placeholder); }
 .comment-foot { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .comment-date { flex-basis: 100%; font-size: 0.75rem; color: var(--muted); }
+/* Auteur d'un commentaire, dans un projet à plusieurs (#128) : sa couleur en pastille, son nom à l'encre. */
+.comment-author { display: inline-flex; align-items: center; gap: 5px; color: var(--ink-2); font-weight: 600; }
+.comment-author-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--author); flex: none; }
 .comment-resolve { margin-right: auto; }
 .comment-resolve { min-height: 44px; }
 .comments-resolved { margin-top: 12px; }

@@ -1,5 +1,7 @@
 # Plan : collaboration (lot 16)
 
+> **Statut : lot A (#128) codé le 30 novembre 2026, à essayer par l'auteur ; ensuite #131 et #135.**
+
 Écrire à plusieurs et faire relire, **sans compte ni serveur** : le projet reste un dossier de fichiers Markdown et
 Fountain, partagé par le service que les auteurs utilisent déjà (Dropbox, OneDrive, Google Drive, iCloud Drive).
 Décidé le 23 novembre 2026. Les issues du lot (jalon « Lot 16 · Collaboration ») renvoient à ce plan.
@@ -25,12 +27,17 @@ Décidé le 23 novembre 2026. Les issues du lot (jalon « Lot 16 · Collaboratio
 
 ## Lot A · Identité (#128)
 
-- Profil : nom affiché dans le projet (prénom ou nom de plume, déjà dans `settings.profile`) et une couleur choisie.
-  Réglage de l'appareil, jamais dans le projet.
-- Chaque commentaire porte son auteur : titre « ## <id> · <date> · <nom> » (champ facultatif, une version d'avant le lit
-  comme aujourd'hui).
-- Le verrou de l'appareil porte aussi le nom de la personne (`Lock.who`, facultatif).
-- Fichier `auteurs.json` (facultatif) : nom et couleur de chaque contributeur vu dans le projet, pour l'affichage.
+- Profil : nom affiché dans le projet (nom de plume, sinon prénom, déjà dans `settings.profile`) et une couleur choisie
+  (`collabColor`, « 1 » à « 8 », palette `--pov-*`, sinon tirée de l'identifiant de l'appareil). Réglage de l'appareil.
+- **Fichier par appareil `auteurs/<appareil>.md`** (dans `TEXT_DIRS`, comme les verrous : un appareil n'écrit que le
+  sien, donc jamais de copie en conflit) : nom, couleur, identifiants des commentaires écrits sur cet appareil. Le
+  fichier d'un autre appareil est gardé tel quel, jamais réécrit.
+- **Le titre des commentaires ne change pas** (« ## <id> · <date> ») : la 1.52.0 et avant sautent un commentaire dont le
+  titre a un champ de plus (`HEAD_RE` de comments.ts), puis l'effacent en réenregistrant. L'auteur est donc lu dans
+  `auteurs/`, jamais dans `commentaires/`. Une version d'avant ignore `auteurs/` et n'y touche pas.
+- Le verrou de l'appareil porte aussi le nom de la personne (`Lock.who`, facultatif) : « ouvert par Camille (Mac) ».
+- Les noms ne s'affichent que si le projet a au moins deux auteurs (deux noms différents dans `auteurs/`) : rien ne
+  change pour qui écrit seul, même sur plusieurs appareils.
 
 ## Lot B · Mode Relecteur (#130)
 
@@ -54,8 +61,9 @@ Décidé le 23 novembre 2026. Les issues du lot (jalon « Lot 16 · Collaboratio
   On peut quand même la lui « reprendre » après confirmation (coauteur absent) ; le filet reste la détection de conflit.
 - Le verrou par appareil existant (projet ouvert ailleurs) est assoupli quand le projet est partagé : plusieurs
   personnes l'ouvrent en écriture, seules les scènes réservées sont tenues.
-- Journal des contributions : chaque enregistrement d'une scène note qui l'a changée (ligne ajoutée à `journal.md`,
-  sur le modèle de `ia-journal.md`, seulement ajouté). Affichage « Modifiée par… » dans la liste des scènes.
+- Journal des contributions : chaque enregistrement d'une scène note qui l'a changée (ligne ajoutée au journal de l'appareil,
+  un fichier par appareil, `journal/<appareil>.md`, seulement ajouté : un `journal.md` commun écrit par deux ordinateurs
+  donnerait des copies en conflit). Affichage « Modifiée par… » dans la liste des scènes.
 - « Ce projet est partagé » : réglage du projet (`shared: true` dans `cosmos.json`), qui allume tout cela.
 - Les cartes et `cosmos.json` restent sous le verrou du projet pour les changements de structure (canevas, plan) :
   à étudier pendant le lot, peut-être un verrou « structure » à part.
@@ -98,7 +106,9 @@ construire et plus facile à comprendre. Repose sur les versions des scènes (`v
 
 ## Ordre
 
-#128, puis #130 (utile seul : faire relire), puis #131, #132 et #135 ensemble (coécriture), puis #129.
+Revu le 30 novembre 2026, d'après le besoin d'Eddy (voir #135) : #128, puis #131 et #135 ensemble, avec la partie
+« copies de conflit » de #132 (coécriture, de quoi ne plus échanger les fichiers par mail), puis le reste de #132,
+puis #130 (relecture), puis #129.
 
 ## Hors du lot (écarté)
 

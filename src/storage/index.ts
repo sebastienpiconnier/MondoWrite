@@ -16,7 +16,8 @@ import { isCardId } from "../mentions";
 import { browserStorage } from "./browser";
 import { tauriStorage } from "./tauri";
 import { commentsFile, readCommentsFile, type Comments } from "../comments";
-import { CARDS_DIR, COMMENTS_DIR, JOURNAL_FILE, MANUSCRIPT_DIR, META_FILE, SCREENPLAY_FILE, TRASH_DIR, cardPath, commentsFilePath, isConflictCopy, manuscriptPath, trashPath, type FileMap } from "./paths";
+import { isDeviceId } from "../authors";
+import { AUTHORS_DIR, CARDS_DIR, COMMENTS_DIR, JOURNAL_FILE, MANUSCRIPT_DIR, META_FILE, SCREENPLAY_FILE, TRASH_DIR, authorFilePath, cardPath, commentsFilePath, isConflictCopy, manuscriptPath, trashPath, type FileMap } from "./paths";
 import { parse as parseScreenplay } from "../screenplay/parse";
 import { serialize as serializeScreenplay } from "../screenplay/serialize";
 import { isTauri } from "../platform";
@@ -215,6 +216,8 @@ export function serialize(project: Project): FileMap {
     const text = isCardId(id) ? commentsFile(list) : null;
     if (text) files[commentsFilePath(id)] = text;
   }
+  // Auteurs (#128) : un fichier par appareil, écrit tel quel (celui d'un autre appareil ne change jamais ici).
+  for (const [device, text] of Object.entries(project.authors ?? {})) if (isDeviceId(device) && text.trim()) files[authorFilePath(device)] = text;
   return files;
 }
 
@@ -271,6 +274,12 @@ export function deserialize(files: FileMap): Project | null {
     const list = isCardId(id) ? readCommentsFile(text) : [];
     if (list.length > 0) comments[id] = list;
   }
+  const authors: Record<string, string> = {};
+  for (const [path, text] of Object.entries(files)) {
+    if (!path.startsWith(`${AUTHORS_DIR}/`) || !path.endsWith(".md") || isConflictCopy(path)) continue;
+    const device = path.slice(AUTHORS_DIR.length + 1, -3);
+    if (isDeviceId(device) && text.trim()) authors[device] = text;
+  }
   const journal = files[JOURNAL_FILE];
-  return { meta, cards, screenplay, manuscript, ...(trash.length > 0 ? { trash } : {}), ...(journal?.trim() ? { journal } : {}), ...(Object.keys(comments).length > 0 ? { comments } : {}) };
+  return { meta, cards, screenplay, manuscript, ...(trash.length > 0 ? { trash } : {}), ...(journal?.trim() ? { journal } : {}), ...(Object.keys(comments).length > 0 ? { comments } : {}), ...(Object.keys(authors).length > 0 ? { authors } : {}) };
 }

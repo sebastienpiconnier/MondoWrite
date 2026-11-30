@@ -89,7 +89,8 @@ import { partChapters, structureMark, structureOf } from "./screenplay/structure
 import { fmt, getT } from "./i18n";
 import { demoProject } from "./demo";
 import { fileName } from "./screenplay/export";
-import { claimLock, otherHolder, releaseLock } from "./projectLock";
+import { claimLock, deviceId, otherHolder, releaseLock } from "./projectLock";
+import { collabName, withAuthorComment, withAuthorName, type AuthorFiles, type Me } from "./authors";
 import { endLoad, startLoad } from "./loadProgress";
 import { interactiveOffered, isInteractiveMeta, showsInteractive } from "./interactive";
 import { END_TARGET, choicesAfterUndo, choicesIn, cleanLabel, editChoice, renameTargets, sceneSlugs, withChoices, withEnding, type ChoiceLine, type EndingKind } from "./interactive/choices";
@@ -263,6 +264,8 @@ export interface CosmosState {
   versionsKeep: boolean;
   // ---------- Commentaires ancrés (1.13.0, comments.ts) : hors historique, comme le manuscrit ----------
   comments: Comments;
+  /** Qui écrit dans le projet (#128, authors.ts) : fichiers auteurs/<appareil>.md, tels quels, hors historique. */
+  authors: AuthorFiles;
   /** Commentaire montré dans le volet (affichage) ; `edit` : son champ prend le focus. */
   commentFocus: CommentFocus | null;
   setCommentFocus: (focus: CommentFocus | null) => void;
@@ -1362,12 +1365,19 @@ export const useCosmos = create<CosmosState>((set, get) => {
     );
     return layout.filter((l) => waiting.has(l.id) && !present.has(l.id));
   };
+  /** Cet appareil et la personne qui s'en sert, pour le fichier auteurs/ du projet (#128). */
+  const me = (): Me => {
+    const { profile } = useSettings.getState();
+    return { device: deviceId(), name: collabName(profile), color: profile.color };
+  };
   const openFiles = (files: FileMap): boolean => {
     const project = deserialize(files);
     if (!project) return false;
     const { state, dirty } = openProject(project);
     set({
       ...state,
+      // Nom ou couleur changés dans le profil depuis la dernière fois : le fichier de cet appareil suit (#128).
+      authors: withAuthorName(state.authors, me()),
       awaitingLayout: awaitingFrom(project.meta.layout, new Set(state.nodes.map((n) => n.id))),
       lastFiles: files,
       conflicts: [],
@@ -1811,6 +1821,7 @@ export const useCosmos = create<CosmosState>((set, get) => {
     versionsFor: null,
     versionsKeep: false,
     comments: {},
+    authors: {},
     commentFocus: null,
     setCommentFocus: (commentFocus) => set({ commentFocus }),
     addComment: (cardId, id, quote) => {
@@ -1818,7 +1829,8 @@ export const useCosmos = create<CosmosState>((set, get) => {
       const list = get().comments[cardId] ?? [];
       if (list.some((c) => c.id === id)) return;
       const comment: SceneComment = { id, date: localIso(new Date()), text: "", quote: cleanQuote(quote) };
-      set({ comments: { ...get().comments, [cardId]: [...list, comment] }, commentFocus: { cardId, id, edit: true } });
+      // Il entre dans le fichier de cet appareil (auteurs/), pour qu'un coauteur sache qui l'a écrit (#128).
+      set({ comments: { ...get().comments, [cardId]: [...list, comment] }, authors: withAuthorComment(get().authors, me(), id), commentFocus: { cardId, id, edit: true } });
       touch();
     },
     editComment: (cardId, id, text) => {
@@ -3280,7 +3292,7 @@ export const useCosmos = create<CosmosState>((set, get) => {
         else {
           // Déjà ouvert sur un autre appareil : lecture seule, avec un bandeau pour reprendre la main.
           const other = await otherHolder();
-          if (other) set({ lockedBy: other });
+          if (other) set({ lockedBy: other.who ? fmt(getT().app.lockedWho, { device: other.name, who: other.who }) : other.name });
           else {
             set({ lockedBy: null });
             await claimLock();
