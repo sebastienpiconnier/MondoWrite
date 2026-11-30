@@ -1826,6 +1826,34 @@ const scenarios = [
     },
   },
   {
+    name: "scénario : la bande entre deux pages recouvre l'ombre des bords, les pages se lisent séparées (novembre 2026)",
+    async run(h) {
+      const { page } = h;
+      await h.create("Pages", "scenario");
+      await h.view(4);
+      await page.getByRole("textbox", { name: "Texte du scénario" }).click();
+      await page.keyboard.type("INT. PHARE – NUIT");
+      for (let i = 1; i <= 40; i++) {
+        await page.keyboard.press("Enter");
+        await page.keyboard.type(`Ligne ${i}.`);
+      }
+      const box = await until(() => page.evaluate(() => {
+        const gap = document.querySelector(".sp-page .sp-pagebreak-gap");
+        if (!gap) return null;
+        const g = gap.getBoundingClientRect();
+        const p = document.querySelector(".sp-page").getBoundingClientRect();
+        return { left: p.left - g.left, right: g.right - p.right, height: g.height };
+      }), "pas de saut de page après 40 lignes");
+      assert(box.left >= 20 && box.right >= 20, `la bande ne déborde pas de la page : ${JSON.stringify(box)}`);
+      const scroll = await page.evaluate(() => { const s = document.querySelector(".screenplay .sp-scroll"); return s.scrollWidth - s.clientWidth; });
+      assert(scroll <= 0, `la bande fait défiler la feuille de côté (${scroll} px)`);
+      if (process.env.E2E_SHOT) {
+        await page.locator(".sp-page .sp-pagebreak-gap").first().scrollIntoViewIfNeeded();
+        await page.screenshot({ path: process.env.E2E_SHOT });
+      }
+    },
+  },
+  {
     name: "actes et séquences (#140, #142) : « + Séquence » regroupe les scènes, bloc repliable du séquencier, renommée, cadre du canevas",
     async run(h) {
       const { page } = h;

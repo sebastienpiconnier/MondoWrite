@@ -144,7 +144,11 @@
 .sp-el { margin: 1em 0 0; white-space: pre-wrap; overflow-wrap: break-word; }
 /* Entre deux pages : fin de page, marge basse, espace (bande de fond), marge haute et numéro. */
 .sp-pagebreak { position: relative; user-select: none; pointer-events: none; }
-.sp-pagebreak-gap { position: absolute; left: -9em; right: -6em; background: var(--ground); border-block: 1px solid var(--line); }
+/* La bande déborde de la page de 24 px de chaque côté : elle recouvre l'ombre des bords (14 px de flou), qui sinon
+   filait en deux barres verticales entre les pages et faisait lire une seule longue feuille (même correction que le
+   livre, writing.css). Pas de filet : la page s'arrête à son bord et à son ombre, comme la page suivante commence. */
+.sp-pagebreak-gap { position: absolute; left: calc(-9em - 24px); right: calc(-6em - 24px); background: var(--ground); }
+.screenplay .sp-scroll { overflow-x: hidden; }
 .sp-pagebreak-number { position: absolute; right: 0; color: var(--page-ink); }
 /* Réplique coupée par la page : (À SUIVRE) sous la réplique, le nom et (SUITE) en haut de la page suivante (au retrait du nom). */
 .sp-pagebreak-speech { position: absolute; left: 22ch; white-space: nowrap; text-transform: uppercase; color: var(--page-ink); }
