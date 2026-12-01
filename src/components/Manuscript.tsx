@@ -9,7 +9,9 @@
 // scène encore vide, en fait l'ouverture d'un nouveau chapitre. Retour arrière dans la scène vide annule
 // la coupure. Une scène peut aussi devenir une page du livre (page de titre, dédicace, prologue…, voir book.ts).
 
-import { SceneReservation, SceneShareMark } from "./SceneReservation";
+import { HolderFilterSelect, SceneReservation, SceneShareMark } from "./SceneReservation";
+import { deviceId } from "../projectLock";
+import { keptByHolder, sceneHolders, type HolderFilter } from "../reservations";
 import { useNoScroll } from "./useNoScroll";
 import { usePlotColor } from "./usePlotColor";
 import { useInteractive } from "../interactive/useInteractive";
@@ -35,7 +37,7 @@ import { BookEditor, PAGE, type BookApi } from "./BookEditor";
 import type { BookHandlers } from "./bookExtensions";
 import { SynopsisField } from "./SynopsisField";
 import { DirectionsSuggest, novelSceneText } from "./Atelier";
-import { MoreMenu, useKeyHint } from "./MoreMenu";
+import { MoreMenu, sections as menuGroupsOf, useKeyHint } from "./MoreMenu";
 import { usePhone } from "./usePhone";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSettled } from "./useSettled";
@@ -190,9 +192,14 @@ export function Manuscript() {
   const [povFilter, setPovFilter] = useState<string | null>(null);
   const povOn = povFilter && narrators.some((x) => x.id === povFilter) ? povFilter : null;
   const told = useMemo(() => new Set(povOn ? cards.filter((c) => c.type === "scene" && !c.page && c.fiche?.pov === povOn).map((c) => c.id) : []), [cards, povOn]);
+  // « Scènes réservées » d'un projet partagé (décembre 2026) : le volet seul, comme le point de vue.
+  const [holderFilter, setHolderFilter] = useState<HolderFilter>("");
+  const reservations = useCosmos((s) => (s.shared ? s.reservations : null));
+  const heldKeep = useMemo(() => (reservations ? keptByHolder(order, sceneHolders(reservations), deviceId(), holderFilter) : null), [reservations, order, holderFilter]);
   /** Scènes d'un groupe du volet : celles du narrateur, et les autres repliées par suites. */
   const withFolds = (ids: string[]): (string | { fold: string[] })[] => {
-    const keep = threadFold?.kept ?? (povOn ? told : null);
+    const first = threadFold?.kept ?? (povOn ? told : null);
+    const keep = first && heldKeep ? new Set([...first].filter((id) => heldKeep.has(id))) : (first ?? heldKeep);
     if (!keep) return ids;
     const out: (string | { fold: string[] })[] = [];
     for (const id of ids) {
@@ -758,6 +765,7 @@ export function Manuscript() {
             </select>
           </label>
         )}
+        <HolderFilterSelect value={holderFilter} onChange={setHolderFilter} />
         {groupByChapter(plan, order).map((group) => {
           const chapter = group.chapter;
           // Les pages liminaires et finales ne sont pas des destinations. Un groupe mixte se repère par sa première scène du récit.
@@ -858,6 +866,7 @@ export function Manuscript() {
                         title={m.povFoldHint}
                         onClick={() => {
                           setPovFilter(null);
+                          setHolderFilter("");
                           useCosmos.getState().setThreadFilter(null);
                           go(entry.fold[0]);
                         }}
@@ -1045,41 +1054,65 @@ export function Manuscript() {
             </button>
             {/* Le reste (1.11.1) : une seule rangée pour la barre, la corbeille en dernier et en rouge. */}
             <MoreMenu
-              items={[
-                { label: t.focus.enter, hint: key("Mod", "Shift", "F"), onSelect: () => setFocusMode(true) },
-                ...readerItems,
-                // Pas de chapitre ni de fusion dans un roman interactif : l'ordre du livre n'y est pas celui de la lecture.
-                !interactive && !pageKind && !opensChapter && { label: b.startChapter, onSelect: () => startChapterAt(current) },
-                // Fusionner (#23) : la scène suivante du même chapitre rejoint celle-ci ; sa carte part à la corbeille.
-                !interactive && !pageKind && !!useCosmos.getState().nextMergeable(current) && { label: t.merge.menu, onSelect: () => mergeNext() },
-                { label: t.textImage.insert, onSelect: () => insertImage() },
-                lt.available && !pageKind && { label: t.languageTool.menu, onSelect: () => void lt.run() },
-                lt.bulk && { label: t.languageTool.menuBook, onSelect: () => void lt.run("all") },
-                lt.available && lt.hasIssues && { label: t.languageTool.clear, onSelect: lt.clear },
-                // Roman interactif (lot 2) : un choix en fin de la scène du curseur.
-                interactive && !pageKind && { label: t.interactive.play.openHere, onSelect: () => openPlay(current) },
-                interactive && !pageKind && { label: t.interactive.choices.add, onSelect: () => bookApi.current?.editor()?.chain().focus().addChoice().run() },
-                { label: t.versions.keepMenu, hint: key("Mod", "Alt", "S"), onSelect: () => useCosmos.getState().openVersions(current, true) },
-                { label: t.versions.listMenu, onSelect: () => useCosmos.getState().openVersions(current) },
-                { label: t.replace.button, title: t.replace.buttonHint, hint: key("Mod", "Shift", "H"), onSelect: () => useCosmos.getState().openReplace({ sceneId: current }) },
-                { label: t.goto.button, title: t.goto.buttonHint, hint: key("Mod", "G"), onSelect: () => useCosmos.getState().setDialog("goto") },
-                { label: openFindings > 0 ? fmt(t.review.buttonCount, { n: openFindings }) : t.review.button, title: t.review.buttonHint, onSelect: openReview },
-                { label: t.synopsisView.menu, onSelect: () => useCosmos.getState().setDialog("synopsis") },
-                { label: useSettings.getState().plotColors ? t.plan.plotColorsOff : t.plan.plotColorsOn, onSelect: () => useSettings.getState().setPlotColors(!useSettings.getState().plotColors) },
-                !phone && !interactive && { label: boardOpen ? t.frise.shrink : t.frise.expand, onSelect: () => useBoard.getState().setOpen(!boardOpen) },
-                !phone && { label: t.projectStats.button, title: t.projectStats.buttonHint, onSelect: () => useCosmos.getState().setDialog("stats") },
-                {
-                  // La carte part à la corbeille ; son texte reste dans manuscrit/ et revient avec elle.
-                  label: t.trash.remove,
-                  title: fmt(t.trash.removeAria, { title }),
-                  danger: true,
-                  onSelect: () => {
-                    const next = order[at + 1] ?? order[at - 1] ?? null;
-                    useCosmos.getState().deleteCard(current);
-                    if (next) go(next);
-                  },
-                },
-              ]}
+              items={menuGroupsOf(
+                [undefined, [{ label: t.focus.enter, hint: key("Mod", "Shift", "F"), onSelect: () => setFocusMode(true) }, ...readerItems]],
+                [
+                  t.app.menuSections.scene,
+                  [
+                    // Pas de chapitre ni de fusion dans un roman interactif : l'ordre du livre n'y est pas celui de la lecture.
+                    !interactive && !pageKind && !opensChapter && { label: b.startChapter, onSelect: () => startChapterAt(current) },
+                    // Fusionner (#23) : la scène suivante du même chapitre rejoint celle-ci ; sa carte part à la corbeille.
+                    !interactive && !pageKind && !!useCosmos.getState().nextMergeable(current) && { label: t.merge.menu, onSelect: () => mergeNext() },
+                    { label: t.textImage.insert, onSelect: () => insertImage() },
+                    { label: t.versions.keepMenu, hint: key("Mod", "Alt", "S"), onSelect: () => useCosmos.getState().openVersions(current, true) },
+                    { label: t.versions.listMenu, onSelect: () => useCosmos.getState().openVersions(current) },
+                  ],
+                ],
+                [
+                  t.app.menuSections.story,
+                  [
+                    // Roman interactif (lot 2) : un choix en fin de la scène du curseur.
+                    interactive && !pageKind && { label: t.interactive.play.openHere, onSelect: () => openPlay(current) },
+                    interactive && !pageKind && { label: t.interactive.choices.add, onSelect: () => bookApi.current?.editor()?.chain().focus().addChoice().run() },
+                  ],
+                ],
+                [
+                  t.app.menuSections.find,
+                  [
+                    { label: t.replace.button, title: t.replace.buttonHint, hint: key("Mod", "Shift", "H"), onSelect: () => useCosmos.getState().openReplace({ sceneId: current }) },
+                    { label: t.goto.button, title: t.goto.buttonHint, hint: key("Mod", "G"), onSelect: () => useCosmos.getState().setDialog("goto") },
+                    { label: openFindings > 0 ? fmt(t.review.buttonCount, { n: openFindings }) : t.review.button, title: t.review.buttonHint, onSelect: openReview },
+                    lt.available && !pageKind && { label: t.languageTool.menu, onSelect: () => void lt.run() },
+                    lt.bulk && { label: t.languageTool.menuBook, onSelect: () => void lt.run("all") },
+                    lt.available && lt.hasIssues && { label: t.languageTool.clear, onSelect: lt.clear },
+                  ],
+                ],
+                [
+                  t.app.menuSections.view,
+                  [
+                    { label: t.synopsisView.menu, onSelect: () => useCosmos.getState().setDialog("synopsis") },
+                    { label: useSettings.getState().plotColors ? t.plan.plotColorsOff : t.plan.plotColorsOn, onSelect: () => useSettings.getState().setPlotColors(!useSettings.getState().plotColors) },
+                    !phone && !interactive && { label: boardOpen ? t.frise.shrink : t.frise.expand, onSelect: () => useBoard.getState().setOpen(!boardOpen) },
+                    !phone && { label: t.projectStats.button, title: t.projectStats.buttonHint, onSelect: () => useCosmos.getState().setDialog("stats") },
+                  ],
+                ],
+                [
+                  undefined,
+                  [
+                    {
+                      // La carte part à la corbeille ; son texte reste dans manuscrit/ et revient avec elle.
+                      label: t.trash.remove,
+                      title: fmt(t.trash.removeAria, { title }),
+                      danger: true,
+                      onSelect: () => {
+                        const next = order[at + 1] ?? order[at - 1] ?? null;
+                        useCosmos.getState().deleteCard(current);
+                        if (next) go(next);
+                      },
+                    },
+                  ],
+                ],
+              )}
             />
           </div>
           </div>

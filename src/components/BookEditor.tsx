@@ -3,8 +3,9 @@
 // Chaque scène garde son fichier : ce qu'on écrit est rangé dans la scène où se trouve le curseur.
 
 import { HeldScenes } from "./heldScenes";
+import { HeldRails } from "./HeldRails";
 import { useStableEditor } from "./useStableEditor";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { EditorContent, createDocument, getHTMLFromFragment, type Editor } from "@tiptap/react";
 import { Fragment, type Node as PMNode } from "@tiptap/pm/model";
 import Placeholder from "@tiptap/extension-placeholder";
@@ -618,6 +619,7 @@ export function BookEditor({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [current, editor, focusMode]);
 
+  const pageBox = useCallback(() => editor?.view.dom.closest<HTMLElement>(".ms-page") ?? null, [editor]);
   // Mode focus : mise en valeur redessinée quand le réglage change ; machine à écrire et voile de la ligne.
   const [veil, setVeil] = useState<{ top: number; bottom: number } | null>(null);
   useEffect(() => {
@@ -666,6 +668,7 @@ export function BookEditor({
   return (
     <>
       <EditorContent editor={editor} />
+      <HeldRails editor={editor} container={pageBox} enabled={!focusMode} />
       {create && (
         <SuggestionMenu
           title={t.manuscript.createTitle}

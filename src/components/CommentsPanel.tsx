@@ -8,6 +8,7 @@ import { useCosmos } from "../store";
 import { useSettings } from "../settings";
 import { fmt, useT } from "../i18n";
 import { isAnchored, orderComments, type SceneComment } from "../comments";
+import { PersonChip } from "./PersonChip";
 import { commentAuthor, readAuthorFile, showsAuthors, type Author } from "../authors";
 import { MoreMenu } from "./MoreMenu";
 import { deviceId } from "../projectLock";
@@ -235,9 +236,8 @@ function CommentItem({
         {(date || author) && (
           <span className="comment-date">
             {author && (
-              <span className="comment-author" style={{ ["--author" as string]: `var(--pov-${author.color})` }} title={fmt(t.by, { name: author.name || t.unnamed })}>
-                <span className="comment-author-dot" aria-hidden="true" />
-                <span className="sr-only">{fmt(t.by, { name: author.name || t.unnamed })}</span>
+              <span className="comment-author" title={fmt(t.by, { name: author.name || t.unnamed })}>
+                <PersonChip name={author.name || t.unnamed} color={author.color} label={fmt(t.by, { name: author.name || t.unnamed })} />
                 <span aria-hidden="true">{author.name || t.unnamed}</span>
               </span>
             )}

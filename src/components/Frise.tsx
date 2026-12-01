@@ -68,6 +68,7 @@ import { setupCircle } from "../setups";
 import { useBeatText } from "./useBeatText";
 import { usePlotColor } from "./usePlotColor";
 import { StatusDot, SceneStatusPicker } from "./SceneStatusPicker";
+import { SceneHolderChip } from "./PersonChip";
 import { PovPicker } from "./PovPicker";
 import { SceneIssue } from "./SceneIssue";
 import { SceneLinks } from "./LinkedCards";
@@ -511,6 +512,7 @@ export function FriseBoard({ mode, currentId = null, progress = 0, onGo, beforeM
         <span className="frise-card-top" aria-hidden="true">
           <span className="frise-num">{n}</span>
           {card && <StatusDot card={card} />}
+          {card && <SceneHolderChip id={card.id} className="frise-holder" />}
         </span>
         <span className="frise-card-title" aria-hidden="true">
           {title}

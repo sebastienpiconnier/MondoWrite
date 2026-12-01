@@ -24,6 +24,29 @@ export interface MoreItem {
   title?: string;
   /** Un filet avant cet élément : il commence un nouveau groupe (menu de l'app, #57). */
   rule?: boolean;
+  /**
+   * Titre d'un groupe qui commence à cet élément (« Cette scène », « Affichage »…) : écrit en petit au-dessus, et
+   * nom du groupe pour un lecteur d'écran (décembre 2026 : les menus ⋯ des vues d'écriture devenaient confus).
+   */
+  section?: string;
+}
+
+type Maybe = MoreItem | false | null | undefined;
+
+/** Éléments rangés par groupes titrés : le titre va au premier élément présent de chaque groupe (un groupe vide disparaît). */
+export function sections(...groups: [string | undefined, Maybe[]][]): MoreItem[] {
+  return groups.flatMap(([section, items]) => items.filter((i): i is MoreItem => !!i).map((item, k) => (k === 0 && section ? { ...item, section } : item)));
+}
+
+/** Groupes d'un menu : un nouveau à chaque `section`, et pour la partie rouge (pur, testé). */
+export function menuGroups(items: readonly MoreItem[]): { section?: string; items: MoreItem[] }[] {
+  const out: { section?: string; items: MoreItem[] }[] = [];
+  for (const [k, item] of items.entries()) {
+    const startsDanger = item.danger && k > 0 && !items[k - 1].danger;
+    if (out.length === 0 || item.section || startsDanger) out.push({ section: item.section, items: [] });
+    out[out.length - 1].items.push(item);
+  }
+  return out;
 }
 
 const MENU_WIDTH = 240;
@@ -59,7 +82,7 @@ export function MoreMenu({ items, label, className = "", icon, triggerProps }: M
   useLayoutEffect(() => {
     if (!open || !buttonRef.current) return;
     const r = buttonRef.current.getBoundingClientRect();
-    const height = ordered.length * 44 + 24;
+    const height = ordered.length * 44 + ordered.filter((i) => i.section).length * 28 + 24;
     const viewH = window.visualViewport?.height ?? window.innerHeight;
     const below = viewH - r.bottom - 14;
     const above = r.top - 14;
@@ -139,23 +162,37 @@ export function MoreMenu({ items, label, className = "", icon, triggerProps }: M
             style={{ left: place.left, top: place.top, width: MENU_WIDTH, maxHeight: place.max }}
             onKeyDown={onKey}
           >
-            {ordered.map((item, k) => (
-              <button
-                key={item.label}
-                type="button"
-                role="menuitem"
-                tabIndex={-1}
-                disabled={item.disabled}
-                title={item.title}
-                className={`${item.danger ? "is-danger" : ""}${(item.danger && k > 0 && !ordered[k - 1].danger) || (item.rule && k > 0) ? " has-rule" : ""}`}
-                onClick={() => {
-                  setOpen(false);
-                  item.onSelect();
-                }}
+            {menuGroups(ordered).map((group, g) => (
+              <div
+                key={g}
+                className={`more-menu-group${g > 0 ? " has-rule" : ""}`}
+                role={group.section ? "group" : "none"}
+                aria-label={group.section}
               >
-                <span>{item.label}</span>
-                {item.hint && <kbd>{item.hint}</kbd>}
-              </button>
+                {group.section && (
+                  <div className="more-menu-heading" aria-hidden="true">
+                    {group.section}
+                  </div>
+                )}
+                {group.items.map((item, k) => (
+                  <button
+                    key={item.label}
+                    type="button"
+                    role="menuitem"
+                    tabIndex={-1}
+                    disabled={item.disabled}
+                    title={item.title}
+                    className={`${item.danger ? "is-danger" : ""}${item.rule && k > 0 ? " has-rule" : ""}`}
+                    onClick={() => {
+                      setOpen(false);
+                      item.onSelect();
+                    }}
+                  >
+                    <span>{item.label}</span>
+                    {item.hint && <kbd>{item.hint}</kbd>}
+                  </button>
+                ))}
+              </div>
             ))}
           </div>,
           portalRoot(buttonRef.current),

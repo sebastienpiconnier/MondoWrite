@@ -2,7 +2,8 @@
 // canevas reste léger même avec un long manuscrit), et un éditeur dans la carte agrandie. C'est le même
 // texte que dans la vue Manuscrit (manuscrit/<id>.md) : rien n'est recopié.
 
-import { heldText, useHeldBy, useReadOnlyScene } from "./heldScenes";
+import { useHeldBy, useReadOnlyScene } from "./heldScenes";
+import { HeldNote } from "./PersonChip";
 import { useStableEditor } from "./useStableEditor";
 import { usePageSpell } from "./usePageSpell";
 import { useEffect, useMemo, useRef } from "react";
@@ -128,7 +129,7 @@ export function DraftEditor({ card, autofocus = false }: { card: CardData; autof
 
   return (
     <div className={`draft-body${held ? " is-held" : ""}`}>
-      {held && <p className="held-scene-note">{heldText(held)}</p>}
+      {held && <HeldNote holder={held} />}
       <EditorContent editor={editor} />
       {editor && <FootnotePopover editor={editor} />}
       {editor && <FormatBar editor={editor} atelier={card.title} />}

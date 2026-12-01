@@ -2,6 +2,7 @@ import { openGuide } from "./help";
 import { CoauthorNotice } from "./components/CoauthorChanges";
 import { ServiceCopiesNotice } from "./components/ServiceCopies";
 import { ReviewerNotice } from "./components/Reviewer";
+import { HeldBubble } from "./components/HeldBubble";
 import { useEffect } from "react";
 import { listenForNativeDragScroll } from "./components/nativeDragScroll";
 import { sendCommand } from "./commands";
@@ -314,6 +315,7 @@ export function App() {
         <CoauthorNotice />
         <ServiceCopiesNotice />
         <ReviewerNotice />
+        <HeldBubble />
         <ScrivenerReportNotice />
         <StoryImportReport />
         <NotesImportReport />

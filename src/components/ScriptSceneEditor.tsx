@@ -2,7 +2,8 @@
 // Scénario (Tab, Entrée, majuscules, éléments conservés), limité au corps de cette scène. L'en-tête est le
 // titre de la carte, le synopsis s'écrit au-dessus. Le texte vit dans scenario.fountain, rien n'est recopié.
 
-import { heldText, useHeldBy, useReadOnlyScene } from "./heldScenes";
+import { useHeldBy, useReadOnlyScene } from "./heldScenes";
+import { HeldNote } from "./PersonChip";
 import { useStableEditor } from "./useStableEditor";
 import { usePageSpell } from "./usePageSpell";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
@@ -122,7 +123,7 @@ export function ScriptSceneEditor({ card }: { card: CardData }) {
 
   return (
     <div className={`script-scene${held ? " is-held" : ""}`}>
-      {held && <p className="held-scene-note">{heldText(held)}</p>}
+      {held && <HeldNote holder={held} />}
       <SynopsisField
         value={synopsis}
         scene={card.title.trim() || sp.untitledScene}

@@ -45,7 +45,7 @@ import { MEDIA_DIR, META_FILE, SCREENPLAY_FILE, conflictCopyPath, isConflictCopy
 import { hideProject, showProject, splitHidden } from "./storage/recents";
 import { diffDisk, patchFiles, type FileConflict } from "./conflicts";
 import { mergeProjectFile } from "./merge3";
-import { heldByOthers, withReserved, withReturned } from "./reservations";
+import { heldByOthers, withAsked, withoutAsk, withReserved, withReturned } from "./reservations";
 import { nodesMoved, restorePositions, structureHolder, withClaim, withRelease } from "./structureLock";
 import { NO_FILTER, filterActive, hiddenCards, type CanvasFilter } from "./canvasFilter";
 import { classifyOpenError, classifySaveError, type OpenErrorKind, type SaveErrorKind } from "./saveErrors";
@@ -311,6 +311,8 @@ export interface CosmosState {
   reserveScene: (id: string, take?: boolean) => void;
   /** « Je la rends ». */
   returnScene: (id: string) => void;
+  /** Demander au coauteur qui tient la scène de la rendre ; `cancel` : retirer la demande. */
+  askScene: (id: string, cancel?: boolean) => void;
   /** Commentaire montré dans le volet (affichage) ; `edit` : son champ prend le focus. */
   commentFocus: CommentFocus | null;
   setCommentFocus: (focus: CommentFocus | null) => void;
@@ -2055,6 +2057,13 @@ export const useCosmos = create<CosmosState>((set, get) => {
     },
     returnScene: (id) => {
       const next = withReturned(get().reservations, deviceId(), id);
+      if (next === get().reservations) return;
+      set({ reservations: next });
+      touch();
+    },
+    askScene: (id, cancel = false) => {
+      if (!get().shared) return;
+      const next = cancel ? withoutAsk(get().reservations, deviceId(), id) : withAsked(get().reservations, { device: deviceId(), name: collabName(useSettings.getState().profile) }, id, Date.now());
       if (next === get().reservations) return;
       set({ reservations: next });
       touch();

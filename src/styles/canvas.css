@@ -591,3 +591,8 @@ ul[data-type="taskList"] li[data-checked="true"] > div { text-decoration: line-t
 .card-handle > .card-scene-number { margin-right: auto; flex: none; padding: 1px 7px; border-radius: 999px; font: 600 11px var(--font-ui); color: var(--ink-2); background: var(--ground); font-variant-numeric: tabular-nums; }
 /* Fond aux couleurs des intrigues de la scène (#143, réglage « Couleurs des intrigues ») : par-dessus la surface. */
 .card.has-plot { background-image: var(--plot-bg); background-color: transparent; }
+
+/* Projet partagé : scène tenue par quelqu'un (moi compris), liseré pointillé de sa couleur et pastille à l'initiale. */
+.card.is-taken { outline: 2px dashed var(--author); outline-offset: 3px; }
+.card .person-chip.card-holder { width: 22px; height: 22px; font-size: 11px; }
+.frise-holder.person-chip { width: 16px; height: 16px; font-size: 9px; }

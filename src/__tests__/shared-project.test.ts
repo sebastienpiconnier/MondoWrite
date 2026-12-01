@@ -161,8 +161,8 @@ describe("réservation d'une scène (fonctions pures)", () => {
   const eddy = { device: "ef56gh78", name: "Eddy" };
 
   it("écrite puis relue, lignes inconnues gardées", () => {
-    const text = reservationsFile({ name: "Eddy", scenes: [{ id: "aaa111", since: 5, take: false }, { id: "bbb222", since: 9, take: true }], extra: ["futur: x"] });
-    expect(readReservations(text)).toEqual({ name: "Eddy", scenes: [{ id: "aaa111", since: 5, take: false }, { id: "bbb222", since: 9, take: true }], extra: ["futur: x"] });
+    const text = reservationsFile({ name: "Eddy", scenes: [{ id: "aaa111", since: 5, take: false }, { id: "bbb222", since: 9, take: true }], asks: [{ id: "ccc333", at: 12 }], extra: ["futur: x"] });
+    expect(readReservations(text)).toEqual({ name: "Eddy", scenes: [{ id: "aaa111", since: 5, take: false }, { id: "bbb222", since: 9, take: true }], asks: [{ id: "ccc333", at: 12 }], extra: ["futur: x"] });
   });
 
   it("prendre, rendre ; même objet si rien ne change", () => {
@@ -188,7 +188,7 @@ describe("réservation d'une scène dans le projet", () => {
   it("la scène tenue par un coauteur ne s'écrit pas ici ; les autres, si", async () => {
     state().setShared(true);
     await state().save();
-    editDisk({ "reservations/ef56gh78.md": reservationsFile({ name: "Eddy", scenes: [{ id: "aaa111", since: Date.now() - 1000, take: false }], extra: [] }) });
+    editDisk({ "reservations/ef56gh78.md": reservationsFile({ name: "Eddy", scenes: [{ id: "aaa111", since: Date.now() - 1000, take: false }], asks: [], extra: [] }) });
     await state().syncFromDisk();
     expect(state().setSceneText("aaa111", parse("Ici.\n").elements)).toBeNull();
     expect(state().screenplay!.elements.map((e) => e.text)).toContain("La lanterne tourne.");

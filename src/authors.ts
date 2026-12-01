@@ -163,3 +163,19 @@ export function withAuthorPresent(files: AuthorFiles, me: Me): AuthorFiles {
   if (files[me.device]) return withAuthorName(files, me);
   return { ...files, [me.device]: authorFile({ name: me.name, color: isAuthorColor(me.color) ? me.color : "", comments: [], extra: [] }) };
 }
+
+/**
+ * Initiale montrée dans la pastille d'une personne (décembre 2026) : la première lettre de son nom, en capitale ;
+ * « ? » sans nom. Une lettre accentuée ou d'un autre alphabet reste telle quelle (Élodie : « É »).
+ */
+export function initialOf(name: string): string {
+  const letter = /\p{L}|\p{N}/u.exec(name.normalize("NFC"));
+  return letter ? letter[0].toLocaleUpperCase() : "?";
+}
+
+/** Couleur d'un appareil : celle de son fichier d'auteur, sinon celle tirée de son identifiant. */
+export function colorOf(files: AuthorFiles, device: string): string {
+  const raw = files[device];
+  const chosen = raw ? readAuthorFile(raw).color : "";
+  return chosen || deviceColor(device);
+}

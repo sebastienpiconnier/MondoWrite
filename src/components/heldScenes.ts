@@ -12,10 +12,11 @@ import { deviceId } from "../projectLock";
 import { heldByOthers, type Holder } from "../reservations";
 import { fmt, getT } from "../i18n";
 import { useSettings } from "../settings";
+import { colorOf, initialOf } from "../authors";
 
 const key = new PluginKey<{ ranges: Range[]; set: DecorationSet }>("cosmosHeldScenes");
 
-interface Range {
+export interface Range {
   id: string;
   from: number;
   to: number;
@@ -55,33 +56,104 @@ function rangesOf(doc: PMNode, startOf: (node: PMNode) => string | null | undefi
   return out;
 }
 
+/** Couleur d'un coauteur (`--pov-N`), lue dans son fichier d'auteur. */
+const colorVar = (device: string) => `--author: var(--pov-${colorOf(useCosmos.getState().authors, device)})`;
+
 function decorate(doc: PMNode, ranges: Range[]): DecorationSet {
   if (ranges.length === 0) return DecorationSet.empty;
   const t = getT().reservations;
   const decos: Decoration[] = [];
   for (const r of ranges) {
-    const text = fmt(t.heldBy, { name: r.holder.name || t.someone, since: sinceLabel(r.holder.since) });
+    const name = r.holder.name || t.someone;
+    const text = fmt(t.writing, { name, since: sinceLabel(r.holder.since) });
+    const style = colorVar(r.holder.device);
     decos.push(
-      Decoration.widget(r.head, () => {
-        const el = document.createElement("div");
-        el.className = "held-scene-note";
-        el.contentEditable = "false";
-        el.textContent = text;
-        return el;
-      }, { side: -1, key: `held:${r.id}:${text}` }),
+      Decoration.widget(
+        r.head,
+        () => {
+          // Étiquette de la couleur du coauteur, avec son initiale : on comprend avant de lire.
+          const el = document.createElement("div");
+          el.className = "held-scene-note";
+          el.contentEditable = "false";
+          el.setAttribute("style", style);
+          const chip = document.createElement("span");
+          chip.className = "person-chip";
+          chip.setAttribute("aria-hidden", "true");
+          chip.textContent = initialOf(name);
+          const label = document.createElement("span");
+          label.textContent = `${text} ${t.readOnly}`;
+          el.append(chip, label);
+          return el;
+        },
+        { side: -1, key: `held:${r.id}:${text}:${style}` },
+      ),
     );
     doc.nodesBetween(r.from, r.to, (node, pos) => {
-      if (pos >= r.from && pos + node.nodeSize <= r.to) decos.push(Decoration.node(pos, pos + node.nodeSize, { class: "is-held" }));
+      if (pos >= r.from && pos + node.nodeSize <= r.to) decos.push(Decoration.node(pos, pos + node.nodeSize, { class: "is-held", style, "data-held": r.id }));
       return false;
     });
   }
   return DecorationSet.create(doc, decos);
 }
 
+/** Scènes tenues dans le document (début, fin, qui), pour le filet de la marge. */
+export const heldRanges = (state: EditorState): readonly Range[] => key.getState(state)?.ranges ?? [];
+
+/** Événement d'une scène tenue touchée (clic, frappe refusée) : la bulle « Lui demander de la rendre » s'ouvre. */
+export const HELD_EVENT = "cosmos-held-scene";
+export interface HeldEventDetail {
+  id: string;
+  x: number;
+  y: number;
+}
+
+const rangeAt = (state: EditorState, pos: number) => (reviewing() ? undefined : heldRanges(state).find((r) => pos >= r.from && pos < r.to));
+
+function signal(view: { coordsAtPos: (pos: number) => { left: number; bottom: number } }, id: string, pos: number, x?: number, y?: number) {
+  let at = { x: x ?? 0, y: y ?? 0 };
+  if (x === undefined) {
+    try {
+      const c = view.coordsAtPos(pos);
+      at = { x: c.left, y: c.bottom };
+    } catch {
+      return;
+    }
+  }
+  window.dispatchEvent(new CustomEvent<HeldEventDetail>(HELD_EVENT, { detail: { id, ...at } }));
+}
+
 /** Mode Relecteur (#130) : tout le texte est tenu, seuls les commentaires y entrent. */
 const reviewing = () => useCosmos.getState().reviewer;
 const touches = (state: EditorState, from: number, to: number) => reviewing() || (key.getState(state)?.ranges ?? []).some((r) => from < r.to && to > r.from);
 const selectionTouches = (state: EditorState) => touches(state, state.selection.from, Math.max(state.selection.to, state.selection.from + 1));
+
+/**
+ * La sélection de la page aussi : juste après un clic ou une flèche, ProseMirror n'a pas encore relu où est le curseur
+ * (selectionchange arrive plus tard) ; une frappe rapide passait alors pour une frappe ailleurs.
+ */
+function caretTouches(view: { state: EditorState; dom: HTMLElement; posAtDOM: (node: Node, offset: number) => number }): boolean {
+  if (selectionTouches(view.state)) return true;
+  const sel = view.dom.ownerDocument.getSelection();
+  if (!sel?.anchorNode || !view.dom.contains(sel.anchorNode)) return false;
+  try {
+    const pos = view.posAtDOM(sel.anchorNode, sel.anchorOffset);
+    return touches(view.state, pos, pos + 1);
+  } catch {
+    return false;
+  }
+}
+
+function caretPos(view: { state: EditorState; dom: HTMLElement; posAtDOM: (node: Node, offset: number) => number }): number {
+  const sel = view.dom.ownerDocument.getSelection();
+  if (sel?.anchorNode && view.dom.contains(sel.anchorNode)) {
+    try {
+      return view.posAtDOM(sel.anchorNode, sel.anchorOffset);
+    } catch {
+      /* la sélection de l'éditeur */
+    }
+  }
+  return view.state.selection.from;
+}
 
 export const HELD_META = "cosmosHeldScenes";
 
@@ -112,6 +184,12 @@ export const HeldScenes = Extension.create<{ startOf: (node: PMNode) => string |
         props: {
           decorations: (state) => key.getState(state)?.set,
           handleTextInput: (view, from, to) => touches(view.state, from, Math.max(to, from + 1)),
+          // Un clic dans une scène tenue ouvre la bulle (le curseur se pose quand même : on peut lire, copier).
+          handleClick: (view, pos, event) => {
+            const r = rangeAt(view.state, pos);
+            if (r) signal(view, r.id, pos, event.clientX, event.clientY);
+            return false;
+          },
           handlePaste: (view) => selectionTouches(view.state),
           handleDrop: (view, event) => {
             const at = view.posAtCoords({ left: event.clientX, top: event.clientY });
@@ -121,27 +199,38 @@ export const HeldScenes = Extension.create<{ startOf: (node: PMNode) => string |
           // le curseur repart ailleurs) ; handleTextInput reste pour les autres chemins.
           handleDOMEvents: {
             beforeinput: (view, event) => {
-              if (!selectionTouches(view.state)) return false;
+              if (!caretTouches(view)) return false;
               event.preventDefault();
+              const pos = caretPos(view);
+              const r = rangeAt(view.state, pos);
+              if (r) signal(view, r.id, pos);
               return true;
             },
           },
           handleKeyDown: (view, event) => {
-            const erase = event.key === "Backspace" || event.key === "Delete" || event.key === "Enter" || ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "x");
+            // Une lettre aussi : refusée seulement à beforeinput, Chromium remettait le curseur au début du document,
+            // et la lettre suivante s'écrivait dans une autre scène (décembre 2026). Arrêtée dès l'appui.
+            const printable = event.key.length === 1 && !event.metaKey && !event.ctrlKey && !event.isComposing;
+            const erase = printable || event.key === "Backspace" || event.key === "Delete" || event.key === "Enter" || ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "x");
             // Relecteur : ni mise en forme, ni collage, ni changement de type d'élément (Tab) ; commenter (Alt) reste.
             const format = (event.metaKey || event.ctrlKey) && !event.altKey && ["b", "i", "u", "d", "v", "e"].includes(event.key.toLowerCase());
             if (reviewing() && (format || event.key === "Tab")) {
               event.preventDefault();
               return true;
             }
-            return erase && selectionTouches(view.state);
+            if (!erase || !caretTouches(view)) return false;
+            event.preventDefault();
+            const pos = caretPos(view);
+            const r = rangeAt(view.state, pos);
+            if (r) signal(view, r.id, pos);
+            return true;
           },
         },
         // Réservations changées (relecture du dossier, « Je la rends ») : les décorations suivent.
         view: (view) => {
           let last = heldNow();
           const unsubscribe = useCosmos.subscribe((s, prev) => {
-            if (s.reservations === prev.reservations && s.shared === prev.shared && s.reviewer === prev.reviewer) return;
+            if (s.reservations === prev.reservations && s.shared === prev.shared && s.reviewer === prev.reviewer && s.authors === prev.authors) return;
             const next = heldNow();
             if (next.size === 0 && last.size === 0) return;
             last = next;

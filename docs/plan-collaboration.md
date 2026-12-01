@@ -98,6 +98,17 @@ Décidé le 23 novembre 2026. Les issues du lot (jalon « Lot 16 · Collaboratio
   (`beforeinput` arrêté avant que le navigateur ne touche au texte) ; le store refuse aussi (`setManuscriptText`,
   `setSceneText`, `joinScenes`). Cadenas dans la liste des scènes (`SceneShareMark`). Pas encore : la carte Scène
   agrandie n'a que la garde du store (la frappe s'y perd sans message).
+- [x] **Scènes prises en couleur** (1er décembre 2026, demande de l'auteur) : la couleur de chaque personne (profil,
+  sinon tirée de l'appareil, `colorOf`) et son initiale (`initialOf`) dans une pastille (`PersonChip.tsx`), à la place
+  du cadenas, dans le volet des scènes, le Plan, le séquencier, la frise et sur la carte Scène du canevas (avec un
+  liseré pointillé) ; mes propres réservations aussi (pastille cerclée). Dans le texte : filet de la couleur dans la
+  marge (`HeldRails.tsx`, coupé aux sauts de page), étiquette « Eddy écrit cette scène depuis lundi » colorée. Un clic
+  ou une frappe refusée ouvre une bulle (`HeldBubble.tsx`) : « Lui demander de la rendre » (ligne `ask: <id> <quand>`
+  du fichier de réservations, valable seulement pour la réservation en cours, `withAsked`, `sceneAsks`) et « La
+  reprendre… ». Celui qui tient la scène voit la demande dans l'onglet Scène et dans la pastille « Partagé », qui dit
+  aussi qui tient combien de scènes. Filtre « Scènes réservées » des volets (`keptByHolder`). Initiales aussi sur les
+  commentaires. Corrigé au passage : une frappe refusée, faite juste après un clic, partait dans une autre scène
+  (curseur relu dans la page, `caretTouches`, et touche arrêtée dès l'appui).
 - [x] **« Modifiée par… »** (`sceneJournal.ts`) : `journal/<appareil>.md`, dernière date de chaque scène dont cet
   appareil a changé le texte, notée à l'enregistrement (`editedScenes` : `manuscrit/<id>.md`, ou la scène du Fountain),
   au plus toutes les 5 min par scène. Onglet Scène : « Modifiée par Eddy, mardi » ; liste : un crayon quand c'est un

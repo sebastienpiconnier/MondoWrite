@@ -4,6 +4,7 @@
 // (souris, doigt, et sans clavier physique sur mobile).
 // « @ » dans le texte cite une autre carte : un menu propose les cartes du projet, et un fil est tiré.
 
+import { SceneHolderChip, useSceneHolder } from "./PersonChip";
 import { sceneNumbers } from "../sceneNumbers";
 import { isInteractiveMeta } from "../interactive";
 import { plotCardBackground, plotColors, sceneBackground } from "../plotColors";
@@ -78,6 +79,8 @@ function CardNodeImpl({ id, data, selected, width }: NodeProps<CardNodeT>) {
   const lang = useSettings((s) => s.lang);
   // Scène : son numéro dans le récit, et le fond aux couleurs de ses intrigues (#143, réglage `plotColors`).
   const plotOn = useSettings((s) => s.plotColors);
+  // Projet partagé : la scène tenue par quelqu'un (moi compris) porte sa pastille et un liseré pointillé de sa couleur.
+  const holder = useSceneHolder(id);
   const sceneNumber = useCosmos((s) => (data.type === "scene" && !data.page && !isInteractiveMeta(s.metaKeep) ? sceneNumbers(s).get(id) : undefined));
   const plotBg = useCosmos((s) => (!plotOn ? undefined : data.type === "scene" ? sceneBackground(plotColors(s.nodes, s.edges), id) : data.type === "intrigue" ? plotCardBackground(plotColors(s.nodes, s.edges), id) : undefined));
 
@@ -444,7 +447,7 @@ function CardNodeImpl({ id, data, selected, width }: NodeProps<CardNodeT>) {
   }, [pendingFocus]);
 
   return (
-    <div ref={cardRef} className={`card type-${data.type}${selected ? " is-selected" : ""}${lifted ? " is-lifted" : ""}${data.type === "image" || data.type === "lien" || data.type === "document" ? ` is-${data.type}-card` : ""}${data.inbox ? " is-inbox" : ""}${plotBg ? " has-plot" : ""}`} style={plotBg ? { ["--plot-bg" as string]: plotBg } : { ["--type" as string]: typeColor(data.type) }}>
+    <div ref={cardRef} className={`card type-${data.type}${selected ? " is-selected" : ""}${lifted ? " is-lifted" : ""}${data.type === "image" || data.type === "lien" || data.type === "document" ? ` is-${data.type}-card` : ""}${data.inbox ? " is-inbox" : ""}${plotBg ? " has-plot" : ""}${holder ? " is-taken" : ""}`} style={{ ...(plotBg ? { ["--plot-bg" as string]: plotBg } : { ["--type" as string]: typeColor(data.type) }), ...(holder ? { ["--author" as string]: `var(--pov-${holder.color})` } : {}) }}>
       {(["top", "right", "bottom", "left"] as const).map((side) => (
         <Handle
           key={side}
@@ -504,6 +507,7 @@ function CardNodeImpl({ id, data, selected, width }: NodeProps<CardNodeT>) {
           {types[data.type].label}
         </button>
         {data.type === "scene" && <StorySection id={id} />}
+        {holder && <SceneHolderChip id={id} className="card-holder" />}
         {sceneNumber && (
           <span className="card-scene-number" title={fmt(t.card.sceneNumber, { n: sceneNumber })}>
             {sceneNumber}

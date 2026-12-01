@@ -7,6 +7,9 @@ import { deviceId } from "../projectLock";
 import { sceneHolders, readReservations } from "../reservations";
 import { lastEdits } from "../sceneJournal";
 import { sinceLabel } from "./heldScenes";
+import { PersonChip, SceneHolderChip, useSceneHolder } from "./PersonChip";
+import { colorOf } from "../authors";
+import { holdersCount, sceneAsks, type HolderFilter } from "../reservations";
 
 export function SceneReservation({ id }: { id: string }) {
   return (
@@ -21,18 +24,24 @@ function SceneReservationControls({ id }: { id: string }) {
   const t = useT().reservations;
   const shared = useCosmos((s) => s.shared);
   const reservations = useCosmos((s) => s.reservations);
+  const authors = useCosmos((s) => s.authors);
   const [asking, setAsking] = useState(false);
   const hintId = useId();
   if (!shared) return null;
   const me = deviceId();
   const holder = sceneHolders(reservations).get(id);
   const mineToo = !!reservations[me] && readReservations(reservations[me]).scenes.some((s) => s.id === id);
-  const { reserveScene, returnScene } = useCosmos.getState();
+  const asks = sceneAsks(reservations).get(id) ?? [];
+  const { reserveScene, returnScene, askScene } = useCosmos.getState();
+  const chip = (device: string, name: string, label: string) => <PersonChip name={name || t.someone} color={colorOf(authors, device)} label={label} />;
 
   if (holder && holder.device === me) {
+    const names = asks.map((a) => a.name || t.someone);
     return (
-      <div className="scene-reservation">
+      <div className="scene-reservation is-mine">
+        {chip(me, holder.name, fmt(t.heldByMe, { since: sinceLabel(holder.since) }))}
         <span>{fmt(t.mine, { since: sinceLabel(holder.since) })}</span>
+        {names.length > 0 && <strong className="scene-reservation-asked">{fmt(names.length > 1 ? t.askedByMany : t.askedByOne, { names: names.join(", ") })}</strong>}
         <button type="button" className="ghost-button" onClick={() => returnScene(id)}>
           {t.give}
         </button>
@@ -41,10 +50,13 @@ function SceneReservationControls({ id }: { id: string }) {
   }
   if (holder) {
     const name = holder.name || t.someone;
+    const mineAsk = asks.some((a) => a.device === me);
     return (
-      <div className="scene-reservation is-held">
-        <span>{fmt(t.heldBy, { name, since: sinceLabel(holder.since) })}</span>
+      <div className="scene-reservation is-held" style={{ ["--author" as string]: `var(--pov-${colorOf(authors, holder.device)})` }}>
+        {chip(holder.device, holder.name, fmt(t.heldBy, { name, since: sinceLabel(holder.since) }))}
+        <span>{fmt(t.writing, { name, since: sinceLabel(holder.since) })}</span>
         {mineToo && <span>{fmt(t.lost, { name })}</span>}
+        {mineAsk && <span role="status">{fmt(t.asked, { name })}</span>}
         {asking ? (
           <span role="alertdialog" aria-label={t.takeBack} className="scene-reservation-ask">
             <span>{fmt(t.takeBackConfirm, { name })}</span>
@@ -63,7 +75,16 @@ function SceneReservationControls({ id }: { id: string }) {
             </button>
           </span>
         ) : (
-          <span>
+          <span className="scene-reservation-actions">
+            {mineAsk ? (
+              <button type="button" className="ghost-button" onClick={() => askScene(id, true)}>
+                {t.askCancel}
+              </button>
+            ) : (
+              <button type="button" className="ghost-button" onClick={() => askScene(id)}>
+                {t.ask}
+              </button>
+            )}
             {mineToo && (
               <button type="button" className="ghost-button" onClick={() => returnScene(id)}>
                 {t.give}
@@ -90,28 +111,24 @@ function SceneReservationControls({ id }: { id: string }) {
 }
 
 /**
- * Repère d'une scène dans les listes d'un projet partagé : réservée par un coauteur (cadenas), ou modifiée en dernier
- * par un coauteur. Rien quand c'est cet appareil, ni hors d'un projet partagé.
+ * Repère d'une scène dans les listes d'un projet partagé : la pastille de la personne qui la tient (moi compris :
+ * on voit d'un coup d'œil ce qui est à soi et ce qui est aux autres), sinon « ✎ » si un coauteur l'a modifiée en
+ * dernier. Rien hors d'un projet partagé.
  */
 export function SceneShareMark({ id }: { id: string }) {
   const t = useT().reservations;
-  // Une chaîne (sélecteur stable) : « h » ou « e », puis le texte.
-  const mark = useCosmos((s) => {
+  const held = useSceneHolder(id);
+  const edited = useCosmos((s) => {
     if (!s.shared) return "";
-    const me = deviceId();
-    const holder = sceneHolders(s.reservations).get(id);
-    if (holder && holder.device !== me) return "h" + fmt(t.heldBy, { name: holder.name || t.someone, since: sinceLabel(holder.since) });
     const edit = lastEdits(s.sceneEdits).get(id);
-    if (edit && edit.device !== me) return "e" + fmt(t.editedBy, { name: edit.name || t.someone, when: sinceLabel(edit.at) });
-    return "";
+    return edit && edit.device !== deviceId() ? fmt(t.editedBy, { name: edit.name || t.someone, when: sinceLabel(edit.at) }) : "";
   });
-  if (!mark) return null;
-  const held = mark[0] === "h";
-  const text = mark.slice(1);
+  if (held) return <SceneHolderChip id={id} className="scene-share-mark" />;
+  if (!edited) return null;
   return (
-    <span className={`scene-share-mark${held ? " is-held" : ""}`} title={text}>
-      <span aria-hidden="true">{held ? "🔒" : "✎"}</span>
-      <span className="sr-only">{text}</span>
+    <span className="scene-share-mark" title={edited}>
+      <span aria-hidden="true">✎</span>
+      <span className="sr-only">{edited}</span>
     </span>
   );
 }
@@ -126,4 +143,35 @@ export function SceneEditedBy({ id }: { id: string }) {
     return edit.device === deviceId() ? fmt(t.editedByMe, { when: sinceLabel(edit.at) }) : fmt(t.editedBy, { name: edit.name || t.someone, when: sinceLabel(edit.at) });
   });
   return text ? <small className="scene-edited-by">{text}</small> : null;
+}
+
+/** « Scènes réservées » : toutes, les miennes, les libres, celles de chaque coauteur. Seulement si des scènes sont prises. */
+export function HolderFilterSelect({ value, onChange, className }: { value: HolderFilter; onChange: (v: HolderFilter) => void; className?: string }) {
+  const t = useT().reservations;
+  // Une chaîne (sélecteur stable) : les coauteurs qui tiennent des scènes, et si j'en tiens.
+  const key = useCosmos((s) => {
+    if (!s.shared) return "";
+    const holders = sceneHolders(s.reservations);
+    if (holders.size === 0) return "";
+    const me = deviceId();
+    return JSON.stringify({ mine: [...holders.values()].filter((h) => h.device === me).length, others: holdersCount(holders, me) });
+  });
+  if (!key) return null;
+  const { mine, others } = JSON.parse(key) as { mine: number; others: { device: string; name: string; n: number }[] };
+  const count = (n: number) => fmt(n === 1 ? t.countOne : t.countMany, { n });
+  return (
+    <label className={`ms-pov-filter ${className ?? ""}`}>
+      <span>{t.filter}</span>
+      <select value={value} onChange={(e) => onChange(e.target.value as HolderFilter)}>
+        <option value="">{t.filterAll}</option>
+        {mine > 0 && <option value="mine">{`${t.filterMine} · ${count(mine)}`}</option>}
+        {others.map((o) => (
+          <option key={o.device} value={`d:${o.device}`}>
+            {`${fmt(t.filterOf, { name: o.name || t.someone })} · ${count(o.n)}`}
+          </option>
+        ))}
+        <option value="free">{t.filterFree}</option>
+      </select>
+    </label>
+  );
 }

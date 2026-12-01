@@ -5,6 +5,7 @@
 
 import { usePlotColor } from "./usePlotColor";
 import { SceneStatusPicker } from "./SceneStatusPicker";
+import { SceneShareMark } from "./SceneReservation";
 import { PovPicker } from "./PovPicker";
 import { leafBeats, type PlanBeat } from "../plan";
 
@@ -615,6 +616,7 @@ export function Sequencier() {
                       <SceneStatusPicker card={card} />
                       {/* Scénario : le point de vue n'apparaît ici que dès qu'une scène du projet en a un. */}
                       {anyPov && <PovPicker card={card} />}
+                      <SceneShareMark id={card.id} />
                     </div>
                   )}
                   {speakers.length > 0 && (

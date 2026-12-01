@@ -1660,7 +1660,7 @@ const scenarios = [
       });
       await h.reloadAndOpen();
       await h.view(4);
-      await until(() => page.locator(".held-scene-note", { hasText: "Réservée par Eddy" }).isVisible(), "pas de mention « Réservée par Eddy » en tête de la scène");
+      await until(() => page.locator(".held-scene-note", { hasText: "Eddy écrit cette scène" }).isVisible(), "pas de mention « Eddy écrit cette scène » en tête de la scène");
       // L'éditeur se recharge un instant après l'ouverture de la vue : on attend qu'il soit posé.
       await h.wait(600);
       await page.locator(".ms-page p.is-held", { hasText: "Le réveil sonne." }).click();
@@ -1668,8 +1668,21 @@ const scenarios = [
       await page.keyboard.type(" Encore");
       await h.wait(400);
       const text = await page.locator(".ms-page").innerText();
-      assert(text.includes("Le réveil sonne.") && !text.includes("Le réveil sonne. Encore"), "la scène réservée a reçu la frappe :\n" + text);
-      assert((await page.locator(".scene-share-mark.is-held").count()) >= 1, "pas de repère de réservation dans la liste des scènes");
+      // Ni dans la scène réservée, ni ailleurs (la frappe refusée renvoyait le curseur au début du livre).
+      assert(text.includes("Le réveil sonne.") && !text.includes("Encore"), "la frappe refusée est entrée dans le texte :\n" + text);
+      assert((await page.locator(".scene-share-mark.person-chip", { hasText: "E" }).count()) >= 1, "pas de pastille d'Eddy dans la liste des scènes");
+      assert((await page.locator(".held-rail").count()) >= 1, "pas de filet de couleur dans la marge de la scène réservée");
+      // Le clic dans la scène a ouvert la bulle : on demande à Eddy de la rendre.
+      await until(() => page.locator(".held-bubble").isVisible(), "pas de bulle au clic dans la scène réservée");
+      await page.locator(".held-bubble").getByRole("button", { name: "Lui demander de la rendre" }).click();
+      await h.saved((f) => Object.entries(f).some(([k, v]) => k.startsWith("reservations/") && !k.includes("ij90kl12") && v.includes("ask: ")), "la demande n'est pas enregistrée");
+      // Filtre « Scènes réservées » : celles d'Eddy seulement.
+      await page.getByLabel("Scènes réservées").selectOption({ label: "Réservées par Eddy · 1 scène" });
+      await until(async () => (await page.locator(".ms-fold").count()) === 1, "le filtre n'a pas replié la scène libre");
+      // Sur le canevas : liseré pointillé et pastille d'Eddy sur la carte de sa scène.
+      await h.view(1);
+      await until(async () => (await page.locator(".card.is-taken .card-holder").count()) === 1, "pas de pastille d'Eddy sur la carte de la scène réservée");
+      if (process.env.E2E_SHOT) await page.screenshot({ path: process.env.E2E_SHOT });
     },
   },
   {

@@ -20,6 +20,7 @@ import { projectFacts } from "../interactive/projectFacts";
 import type { Fact } from "../interactive/facts";
 import { MarksTags, RenumberButton, SectionNumber } from "./StoryChoices";
 import { SceneStatusPicker } from "./SceneStatusPicker";
+import { SceneShareMark } from "./SceneReservation";
 import { PovPicker } from "./PovPicker";
 import { MoreMenu } from "./MoreMenu";
 import { SynopsisField } from "./SynopsisField";
@@ -279,6 +280,7 @@ export function Plan() {
             <div className="scene-pills">
               <SceneStatusPicker card={card} />
               <PovPicker card={card} />
+              <SceneShareMark id={card.id} />
             </div>
             {book && <MarksTags marks={book.marks.get(id)} />}
             {canArrange && arranging === id && (

@@ -2,7 +2,9 @@
 // « Dans cette scène ». Le texte vit dans scenario.fountain (store.screenplay) : l'éditeur en est
 // une lecture, reconvertie en modèle un court instant après chaque modification.
 
-import { SceneReservation, SceneShareMark } from "./SceneReservation";
+import { HolderFilterSelect, SceneReservation, SceneShareMark } from "./SceneReservation";
+import { deviceId } from "../projectLock";
+import { keptByHolder, sceneHolders, type HolderFilter } from "../reservations";
 import { HeldScenes, heldStart } from "./heldScenes";
 import { useNoScroll } from "./useNoScroll";
 import { useTouchGestures } from "./useTouchGestures";
@@ -36,6 +38,7 @@ import { ScenePlace } from "./ScenePlace";
 import { SideParts, type SidePart } from "./SideParts";
 import { usePlotColor } from "./usePlotColor";
 import { SceneRail, screenplayRange } from "./SceneRail";
+import { HeldRails } from "./HeldRails";
 import { SynopsisField } from "./SynopsisField";
 import { TitlePage } from "./TitlePage";
 import { LAYOUTS } from "../screenplay/layout";
@@ -91,7 +94,7 @@ import { fmt, getT, useT } from "../i18n";
 import { foldName } from "../review/names";
 import { FocusBar, FocusButton, FocusCounter, useFocusChrome } from "./FocusBar";
 import { FOCUS_SCRIPT_CH } from "../focusText";
-import { MoreMenu, useKeyHint } from "./MoreMenu";
+import { MoreMenu, sections, useKeyHint } from "./MoreMenu";
 import { colorFor, currentSet, setOf } from "../screenplay/revisions";
 import { revisionName, revisionVar } from "../revisionsText";
 import { usePhone } from "./usePhone";
@@ -1191,6 +1194,13 @@ export function ScreenplayView() {
     return [...speaking, ...silent.sort((x, y) => x.localeCompare(y, lang))];
   }, [elements, lang, wiredKey]);
   const keptScenes = useMemo(() => (charFilter ? new Set(keptBy(elements, charFilter)) : null), [elements, charFilter]);
+  // « Scènes réservées » d'un projet partagé (décembre 2026) : la liste seule, le texte ne change pas.
+  const [holderFilter, setHolderFilter] = useState<HolderFilter>("");
+  const reservationFiles = useCosmos((s) => (s.shared ? s.reservations : null));
+  const heldKeep = useMemo(
+    () => (reservationFiles ? keptByHolder(scenes.map((x) => x.cardId).filter((x): x is string => !!x), sceneHolders(reservationFiles), deviceId(), holderFilter) : null),
+    [reservationFiles, scenes, holderFilter],
+  );
   useEffect(() => {
     if (!editor || editor.isDestroyed) return;
     editor.view.dispatch(setCharacterFilter(editor.state, charFilter));
@@ -1240,9 +1250,10 @@ export function ScreenplayView() {
     if (!editor || editor.isDestroyed) return;
     editor.view.dispatch(setThreadFold(editor.state, threadFold));
   }, [editor, threadFold]);
-  /** Une scène de la liste est-elle montrée par le filtre en cours (personnage ou fil) ? */
+  /** Une scène de la liste est-elle montrée par le filtre en cours (personnage ou fil, et « Scènes réservées ») ? */
   const listed = (s: { index: number; cardId?: string }) =>
-    keptScenes ? keptScenes.has(s.index) : threadFold ? !!s.cardId && (threadFold.kept.has(s.cardId) || !threadFold.known.has(s.cardId)) : true;
+    (keptScenes ? keptScenes.has(s.index) : threadFold ? !!s.cardId && (threadFold.kept.has(s.cardId) || !threadFold.known.has(s.cardId)) : true) &&
+    (!heldKeep || (!!s.cardId && heldKeep.has(s.cardId)) || (holderFilter === "free" && !s.cardId));
 
   useNoScroll(rootRef, !!editor && !!screenplay);
   if (!editor || !screenplay) return null;
@@ -1710,8 +1721,9 @@ export function ScreenplayView() {
             )}
           </div>
         )}
+        <HolderFilterSelect value={holderFilter} onChange={setHolderFilter} className="sp-held-filter" />
         <ol className="sp-scene-list">
-          {sceneRows.map((row) => row.kind === "omitted" ? (keptScenes || threadFold ? null : (
+          {sceneRows.map((row) => row.kind === "omitted" ? (keptScenes || threadFold || heldKeep ? null : (
             <li key={`omitted:${row.id}`} className="sp-scene-omitted">
               <button type="button" aria-label={fmt(sp.omittedAria, { n: elements[row.at]?.sceneNumber ?? String(row.number) })} onClick={() => goTo(row.at)}>
                 <span className="is-slugline ms-name">
@@ -2021,33 +2033,52 @@ export function ScreenplayView() {
           )}
           <MoreMenu
             className="sp-option"
-            items={[
-              !focusMode && { label: sp.focus, title: sp.focusHint, hint: key("Mod", "Shift", "F"), onSelect: () => setFocusMode(true) },
-              ...readerItems,
-              { label: t.book.chutier.title, title: t.format.chutier, hint: key("Mod", "Shift", "K"), onSelect: sendToChutier },
-              { label: t.comments.element, hint: key("Mod", "Alt", "M"), onSelect: commentElement },
-              lt.available && { label: t.languageTool.menu, onSelect: () => void lt.run() },
-              lt.bulk && { label: t.languageTool.menuScript, onSelect: () => void lt.run("all") },
-              lt.available && lt.hasIssues && { label: t.languageTool.clear, onSelect: lt.clear },
-              // Fusionner (#23) : la scène suivante (sans section entre elles) rejoint celle-ci.
-              !!scene?.cardId && !!useCosmos.getState().nextMergeable(scene.cardId) && { label: t.merge.menu, onSelect: mergeNext },
-              { label: t.revisions.menu, onSelect: () => useCosmos.getState().setDialog("revisions") },
-              !!openPass && { label: t.revisions.close, onSelect: () => useCosmos.getState().closeRevision() },
-              { label: t.versions.keepMenu, hint: key("Mod", "Alt", "S"), disabled: !scene?.cardId, onSelect: () => openVersions(true) },
-              { label: t.versions.listMenu, disabled: !scene?.cardId, onSelect: () => openVersions(false) },
-              { label: t.replace.button, title: t.replace.buttonHint, hint: key("Mod", "Shift", "H"), onSelect: openReplace },
-              { label: t.goto.button, title: t.goto.buttonHint, hint: key("Mod", "G"), onSelect: () => useCosmos.getState().setDialog("goto") },
-              // Synopsis (#147) : sous chaque en-tête (hors pages), ou lu seul dans sa fenêtre.
-              { label: writing.showSynopsis ? t.synopsisView.hide : t.synopsisView.show, onSelect: () => { const st = useSettings.getState(); st.setWriting({ ...st.writing, showSynopsis: !st.writing.showSynopsis }); } },
-              { label: writing.showNotes ? t.screenplay.notesHide : t.screenplay.notesShow, onSelect: () => { const st = useSettings.getState(); st.setWriting({ ...st.writing, showNotes: !st.writing.showNotes }); } },
-              { label: t.synopsisView.menu, onSelect: () => useCosmos.getState().setDialog("synopsis") },
-              { label: useSettings.getState().plotColors ? t.plan.plotColorsOff : t.plan.plotColorsOn, onSelect: () => useSettings.getState().setPlotColors(!useSettings.getState().plotColors) },
-              !phone && { label: boardOpen ? t.frise.shrink : t.frise.expand, onSelect: () => useBoard.getState().setOpen(!boardOpen) },
-              { label: openFindings > 0 ? fmt(t.review.buttonCount, { n: openFindings }) : t.review.button, title: t.review.buttonHint, onSelect: openReview },
-              !phone && { label: t.projectStats.button, title: t.projectStats.buttonHint, onSelect: () => useCosmos.getState().setDialog("stats") },
+            items={sections(
+              [undefined, [!focusMode && { label: sp.focus, title: sp.focusHint, hint: key("Mod", "Shift", "F"), onSelect: () => setFocusMode(true) }, ...readerItems]],
+              [
+                t.app.menuSections.scene,
+                [
+                  { label: t.comments.element, hint: key("Mod", "Alt", "M"), onSelect: commentElement },
+                  { label: t.book.chutier.title, title: t.format.chutier, hint: key("Mod", "Shift", "K"), onSelect: sendToChutier },
+                  // Fusionner (#23) : la scène suivante (sans section entre elles) rejoint celle-ci.
+                  !!scene?.cardId && !!useCosmos.getState().nextMergeable(scene.cardId) && { label: t.merge.menu, onSelect: mergeNext },
+                  { label: t.versions.keepMenu, hint: key("Mod", "Alt", "S"), disabled: !scene?.cardId, onSelect: () => openVersions(true) },
+                  { label: t.versions.listMenu, disabled: !scene?.cardId, onSelect: () => openVersions(false) },
+                ],
+              ],
+              [
+                t.app.menuSections.revisions,
+                [
+                  { label: t.revisions.menu, onSelect: () => useCosmos.getState().setDialog("revisions") },
+                  !!openPass && { label: t.revisions.close, onSelect: () => useCosmos.getState().closeRevision() },
+                ],
+              ],
+              [
+                t.app.menuSections.find,
+                [
+                  { label: t.replace.button, title: t.replace.buttonHint, hint: key("Mod", "Shift", "H"), onSelect: openReplace },
+                  { label: t.goto.button, title: t.goto.buttonHint, hint: key("Mod", "G"), onSelect: () => useCosmos.getState().setDialog("goto") },
+                  { label: openFindings > 0 ? fmt(t.review.buttonCount, { n: openFindings }) : t.review.button, title: t.review.buttonHint, onSelect: openReview },
+                  lt.available && { label: t.languageTool.menu, onSelect: () => void lt.run() },
+                  lt.bulk && { label: t.languageTool.menuScript, onSelect: () => void lt.run("all") },
+                  lt.available && lt.hasIssues && { label: t.languageTool.clear, onSelect: lt.clear },
+                ],
+              ],
+              [
+                t.app.menuSections.view,
+                [
+                  // Synopsis (#147) : sous chaque en-tête (hors pages), ou lu seul dans sa fenêtre.
+                  { label: writing.showSynopsis ? t.synopsisView.hide : t.synopsisView.show, onSelect: () => { const st = useSettings.getState(); st.setWriting({ ...st.writing, showSynopsis: !st.writing.showSynopsis }); } },
+                  { label: writing.showNotes ? t.screenplay.notesHide : t.screenplay.notesShow, onSelect: () => { const st = useSettings.getState(); st.setWriting({ ...st.writing, showNotes: !st.writing.showNotes }); } },
+                  { label: t.synopsisView.menu, onSelect: () => useCosmos.getState().setDialog("synopsis") },
+                  { label: useSettings.getState().plotColors ? t.plan.plotColorsOff : t.plan.plotColorsOn, onSelect: () => useSettings.getState().setPlotColors(!useSettings.getState().plotColors) },
+                  !phone && { label: boardOpen ? t.frise.shrink : t.frise.expand, onSelect: () => useBoard.getState().setOpen(!boardOpen) },
+                  !phone && { label: t.projectStats.button, title: t.projectStats.buttonHint, onSelect: () => useCosmos.getState().setDialog("stats") },
+                ],
+              ],
               // Pages verrouillées (#46) : la scène laisse « OMIS » à sa place ; en rouge, en dernier (elle part à la corbeille).
-              locked && !!scene && { label: sp.omitScene, title: sp.omitSceneHint, danger: true, onSelect: omitCurrent },
-            ]}
+              [undefined, [locked && !!scene && { label: sp.omitScene, title: sp.omitSceneHint, danger: true, onSelect: omitCurrent }]],
+            )}
           />
           {/* Mode Atelier : variantes de l'élément en cours, « Je l'ai repris », trois directions pour la scène. */}
           <ScreenplayAtelier editor={editor} />
@@ -2087,6 +2118,7 @@ export function ScreenplayView() {
             {revisionRules && <style>{revisionRules}</style>}
             <EditorContent editor={editor} />
             <SceneRail editor={editor} range={screenplayRange} container={railBox} enabled={!focusMode} />
+            <HeldRails editor={editor} container={railBox} enabled={!focusMode} />
             {editor && <LanguageToolBubble editor={editor} />}
             {editor && <GlossaryBubble editor={editor} />}
             {editor && <LanguageToolLive editor={editor} accept={ltAccept} />}
