@@ -97,6 +97,18 @@ export const en: Messages = {
 
   // Home screen: choose the project to work on.
   home: {
+    navLabel: "Home",
+    navProjects: "My projects",
+    navExamples: "Examples to download",
+    navHidden: "Hidden projects",
+    hiddenHint: "These projects no longer show in “My projects”. Their files are untouched: tap one to show it again.",
+    searchPlaceholder: "Search your projects",
+    viewLabel: "Project layout",
+    viewGrid: "Covers",
+    viewList: "List",
+    resumeAction: "Resume",
+    newClose: "Close",
+    removeTitle: "Delete the project?",
     loading: {
       title: "Opening “{title}”…",
       untitled: "Opening the project…",

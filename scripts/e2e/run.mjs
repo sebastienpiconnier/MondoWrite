@@ -96,6 +96,13 @@ function findChromium() {
 
 class Failure extends Error {}
 
+/** Nouveau projet : le formulaire est sur la page tant qu'il n'y a aucun projet, sinon dans une fenêtre. */
+async function openNewForm(page) {
+  if (await page.locator(".home-form input[type=text]").first().isVisible().catch(() => false)) return;
+  await page.locator(".home-new").click();
+  await page.locator(".home-form input[type=text]").first().waitFor();
+}
+
 /** Réglages (#57) : le bouton ouvre le menu de l'app, puis « Réglages… » ouvre la fenêtre des réglages. */
 async function openSettings(page) {
   await page.getByRole("button", { name: "Réglages et aide", exact: true }).first().click();
@@ -140,6 +147,7 @@ function helpers(page, base) {
     /** Crée un projet depuis l'accueil et attend le canevas. */
     async create(title, kind = "roman") {
       await h.home();
+      await openNewForm(page);
       await page.locator(".home-form input[type=text]").fill(title);
       await page.locator(`.home-kinds input[value="${kind === "scenario" ? "scenario" : "roman"}"]`).check();
       await page.locator(".home-create").click();
@@ -148,7 +156,10 @@ function helpers(page, base) {
     /** Ouvre le projet d'exemple (bouton à côté de « Créer le projet »). */
     async example() {
       await h.home();
-      await page.locator(".home-form .home-buttons .ghost-button").first().click();
+      // Sans projet, le bouton est à côté de « Créer le projet » ; sinon dans la barre latérale.
+      const inline = page.locator(".home-form .home-buttons .ghost-button").first();
+      if (await inline.isVisible().catch(() => false)) await inline.click();
+      else await page.locator(".home-nav-item", { hasText: "Essayer avec un exemple" }).click();
       await h.canvas();
       // La visite guidée s'ouvre avec l'exemple : on la ferme si elle est là.
       await h.closeTour();
@@ -287,7 +298,32 @@ const scenarios = [
       // Barre du haut : plus de bouton Enregistrer, le statut enregistre ; « Projets » ramène à l'accueil.
       assert((await page.getByRole("button", { name: "Enregistrer", exact: true }).count()) === 0, "le bouton Enregistrer est encore là");
       await page.locator(".topbar .tb-back").click();
-      await until(() => page.locator(".home-create").first().isVisible(), "« Projets » ne ramène pas à l'accueil");
+      await until(() => page.locator(".home-new").first().isVisible(), "« Projets » ne ramène pas à l'accueil");
+    },
+  },
+  {
+    name: "accueil : nouveau projet en fenêtre, couvertures ou liste gardée sur l'appareil, recherche",
+    async run(h) {
+      const { page } = h;
+      await h.create("Le Phare");
+      await page.locator(".topbar .tb-back").click();
+      await page.locator(".home-new").click();
+      await until(() => page.locator("dialog.home-dialog .home-form").isVisible(), "« Nouveau projet » n'ouvre pas sa fenêtre");
+      await page.locator("dialog.home-dialog .home-form input[type=text]").fill("Nuit blanche");
+      await page.locator('dialog.home-dialog .home-kinds input[value="scenario"]').check();
+      await page.locator("dialog.home-dialog .home-create").click();
+      await h.canvas();
+      await page.locator(".topbar .tb-back").click();
+      await until(async () => (await page.locator(".home-list.is-grid .home-card").count()) === 2, "les deux projets ne sont pas en couvertures");
+      await page.getByRole("button", { name: "Liste", exact: true }).click();
+      await until(() => page.locator(".home-list.is-list").isVisible(), "la vue Liste ne s'affiche pas");
+      await page.getByRole("searchbox").fill("phare");
+      await until(async () => (await page.locator(".home-list .home-row").count()) === 1, "la recherche ne filtre pas les projets");
+      await page.reload();
+      await page.locator(".home").waitFor();
+      await until(() => page.locator(".home-list.is-list").isVisible(), "la vue Liste n'est pas gardée après un rechargement");
+      await page.getByRole("button", { name: "Scénarios", exact: true }).click();
+      await until(async () => (await page.locator(".home-list .home-row").count()) === 1, "le filtre Scénarios ne garde pas le seul scénario");
     },
   },
   {
@@ -1693,6 +1729,13 @@ const scenarios = [
       await together.click();
       await until(() => page.getByRole("combobox", { name: "Rôle de Eddy" }).isVisible(), "pas de choix du rôle d'Eddy");
       if (process.env.E2E_SHOT2) await page.screenshot({ path: process.env.E2E_SHOT2 });
+      // « Partage du projet… » de la pastille ouvre les Réglages au bon volet, même si un autre onglet était choisi.
+      await page.getByRole("tab", { name: "Général" }).click();
+      await page.keyboard.press("Escape");
+      await page.locator("button.sharing-badge").first().click();
+      await page.getByRole("menuitem", { name: /^Partage du projet/ }).click();
+      await until(async () => (await page.getByRole("tab", { name: "Ce projet" }).getAttribute("aria-selected")) === "true", "« Partage du projet… » n'ouvre pas l'onglet Ce projet");
+      await until(() => page.locator("#settings-section-together[open]").isVisible(), "« Partage du projet… » n'ouvre pas le volet « Écrire à plusieurs »");
     },
   },
   {
@@ -2165,13 +2208,14 @@ const scenarios = [
       await h.wait(300);
       assert((await page.locator(".scene-rail").count()) === 0, "le trait reste en mode focus");
       await page.keyboard.press("Escape");
-      // Manuscrit de l'exemple : le trait suit la scène choisie dans le volet.
+      // Manuscrit : plus de trait dans la marge (retiré en novembre 2026 à la demande de l'auteur), la liste suffit.
       await h.example();
       await h.view(4);
       const rows = page.locator(".ms-scenes button[data-scene], .ms-scenes [data-scene] > button, .ms-scenes button.is-movable");
       await until(() => rows.count(), "le volet des scènes est vide");
       await rows.nth(1).click();
-      await until(() => page.locator(".ms-page .scene-rail").count(), "pas de trait dans le manuscrit");
+      await h.wait(400);
+      assert((await page.locator(".ms-page .scene-rail").count()) === 0, "un trait est revenu dans la marge du manuscrit");
     },
   },
   {
@@ -4198,6 +4242,7 @@ const scenarios = [
       await page.keyboard.press("Escape");
       const radio = page.locator('.home-kinds input[value="interactive"]');
       await until(() => radio.isVisible(), "l'option cochée, « Un roman interactif » n'apparaît pas à la création");
+      await openNewForm(page);
       await page.locator(".home-form input[type=text]").fill("Le Puits");
       await radio.check();
       await page.locator(".home-create").click();
@@ -4314,6 +4359,7 @@ const scenarios = [
 
       // Un roman ordinaire ne voit rien de tout cela.
       await page.locator(".topbar .tb-back").click();
+      await openNewForm(page);
       await page.locator(".home-form input[type=text]").fill("Roman ordinaire");
       await page.locator('.home-kinds input[value="roman"]').check();
       await page.locator(".home-create").click();
@@ -4339,6 +4385,7 @@ const scenarios = [
         if (!saved.experimental?.interactive) localStorage.setItem(key, JSON.stringify({ ...saved, lang: "fr", experimental: { interactive: true } }));
       });
       await h.home();
+      await openNewForm(page);
       await page.locator(".home-form input[type=text]").fill("Trois scènes");
       await page.locator('.home-kinds input[value="interactive"]').check();
       await page.locator(".home-create").click();

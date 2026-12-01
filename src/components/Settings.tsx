@@ -35,6 +35,7 @@ import { AI_PROVIDERS, aiErrorText, PROVIDERS, isAiProvider, isLoopback, isReady
 import { canEmbed, isEmbedModel, proposeEmbedModel } from "../ai/semantic";
 import { appleAvailability, isOffered, type FmAvailability } from "../ai/apple";
 import { ATELIER_SETTING_ID } from "./Atelier";
+import { SETTINGS_SECTIONS, revealSettingsSpot, useSettingsSpot, type SettingsTab } from "../settingsSpot";
 import { aiConfig } from "../settings";
 import { fmt } from "../i18n";
 import { SOURCE_INFO } from "../imageSources";
@@ -51,7 +52,6 @@ import { LT_CUSTOM_DEFAULT, LT_SERVERS, isLtServer, ltLeavesDevice, ltLive } fro
 /** Valeur du choix « Autre modèle… » de la liste. */
 const OTHER_MODEL = "\u0000other";
 
-type SettingsTab = "project" | "general" | "writing" | "ai";
 
 export function Settings({ project = true }: { project?: boolean }) {
   const trashCount = useCosmos((s) => s.trash.length);
@@ -144,6 +144,12 @@ export function Settings({ project = true }: { project?: boolean }) {
   const chatgptControls = useChatGPTSettings(provider === "chatgpt", open);
   // Barre des menus du Mac (Réglages…) et Cmd/Ctrl + virgule : ouvrir.
   useCommand("settings", () => setOpen(true));
+  // Ouvrir à un endroit précis (pastille « Partagé », repère « Atelier ») : onglet, volet, champ.
+  useSettingsSpot((spot) => {
+    setOpen(true);
+    setTab(spot.tab);
+    requestAnimationFrame(() => revealSettingsSpot(spot));
+  });
   const wheelMode = useSettings((s) => s.wheelMode);
   const plotPalette = useSettings((s) => s.plotPalette);
   const finePointer = typeof window !== "undefined" && !!window.matchMedia?.("(any-pointer: fine)").matches;
@@ -402,7 +408,7 @@ export function Settings({ project = true }: { project?: boolean }) {
             </SettingsDisclosure>
           )}
           {/* Écrire à plusieurs : projet partagé (#131), avec qui (#130), mode Relecteur, commentaires d'un .zip. */}
-          <SettingsDisclosure title={t.settings.projectTogether} summary={togetherSummary} name={ids.panel + "-project-sections"}>
+          <SettingsDisclosure id={SETTINGS_SECTIONS.together} title={t.settings.projectTogether} summary={togetherSummary} name={ids.panel + "-project-sections"}>
             {storage.copies && (
               <>
               <label className="settings-check" htmlFor={ids.shared}>
@@ -420,7 +426,7 @@ export function Settings({ project = true }: { project?: boolean }) {
           {/* IA pour ce projet : assistant externe (#62) et mode Atelier (1.8.0, seulement quand une IA est branchée
               ou s'il est déjà actif, pour pouvoir l'arrêter). */}
           {(mcpProject || isReady(config) || aiMode === "atelier") && (
-            <SettingsDisclosure title={t.settings.projectAi} summary={aiSummary} name={ids.panel + "-project-sections"}>
+            <SettingsDisclosure id={SETTINGS_SECTIONS.projectAi} title={t.settings.projectAi} summary={aiSummary} name={ids.panel + "-project-sections"}>
               <McpProjectSetting />
               {(isReady(config) || aiMode === "atelier") && (
                 <>
@@ -499,7 +505,7 @@ export function Settings({ project = true }: { project?: boolean }) {
           )}
           </SettingsDisclosure>
           {/* Le nom d'auteur vient du profil (fenêtre « Toi, l'auteur », ProfileDialog). */}
-          <SettingsDisclosure title={t.settings.profileSection} summary={author || t.settings.authorNone} name={ids.panel + "-general-sections"}>
+          <SettingsDisclosure id={SETTINGS_SECTIONS.profile} title={t.settings.profileSection} summary={author || t.settings.authorNone} name={ids.panel + "-general-sections"}>
           <div className="settings-label" id={ids.author}>{t.settings.author}</div>
           <p className="settings-value" aria-labelledby={ids.author}>{author || t.settings.authorNone}</p>
           <p className="settings-hint">{t.settings.authorHint}</p>
@@ -516,7 +522,7 @@ export function Settings({ project = true }: { project?: boolean }) {
           </SettingsDisclosure>
           {/* Projets dans iCloud et mises à jour : seulement là où ils existent (app de bureau, Mac, iPhone, iPad). */}
           {(canUpdate() || (storage.icloud && icloudOk !== null)) && (
-            <SettingsDisclosure title={t.settings.appSection} summary={appSummary} name={ids.panel + "-general-sections"}>
+            <SettingsDisclosure id={SETTINGS_SECTIONS.app} title={t.settings.appSection} summary={appSummary} name={ids.panel + "-general-sections"}>
               {icloudOk === false && storage.icloud && (
                 <p className="settings-hint" id={ids.icloudHint}>
                   {storage.canPickFolder ? t.settings.icloudOffMac : t.settings.icloudOff}

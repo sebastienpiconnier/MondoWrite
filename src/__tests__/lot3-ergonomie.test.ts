@@ -46,9 +46,10 @@ describe("liste des projets (#27)", () => {
   });
 
   it("réglages relus prudemment", () => {
-    expect(readListPrefs({ sort: "name", kind: "scenario" })).toEqual({ sort: "name", kind: "scenario" });
-    expect(readListPrefs({ sort: "taille", kind: "poème" })).toEqual({ sort: "recent", kind: "all" });
-    expect(readListPrefs(null)).toEqual({ sort: "recent", kind: "all" });
+    expect(readListPrefs({ sort: "name", kind: "scenario" })).toEqual({ sort: "name", kind: "scenario", view: "grid" });
+    expect(readListPrefs({ view: "list" }).view).toBe("list");
+    expect(readListPrefs({ sort: "taille", kind: "poème", view: "mur" })).toEqual({ sort: "recent", kind: "all", view: "grid" });
+    expect(readListPrefs(null)).toEqual({ sort: "recent", kind: "all", view: "grid" });
     expect(LIST_TOOLS_MIN).toBeGreaterThan(1);
   });
 });

@@ -114,6 +114,18 @@ export const es = {
     emptyScenes: "Ninguna escena coincide.",
   },
   home: {
+    navLabel: "Inicio",
+    navProjects: "Mis proyectos",
+    navExamples: "Ejemplos para descargar",
+    navHidden: "Proyectos ocultos",
+    hiddenHint: "Estos proyectos ya no aparecen en «Mis proyectos». Sus archivos están intactos: toca uno para volver a mostrarlo.",
+    searchPlaceholder: "Buscar en tus proyectos",
+    viewLabel: "Presentación de los proyectos",
+    viewGrid: "Portadas",
+    viewList: "Lista",
+    resumeAction: "Retomar",
+    newClose: "Cerrar",
+    removeTitle: "¿Eliminar el proyecto?",
     loading: {
       title: "Abriendo «{title}»…",
       untitled: "Abriendo el proyecto…",

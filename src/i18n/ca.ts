@@ -80,6 +80,18 @@ export const ca = {
     empty: "No coincideix cap targeta.",
   },
   home: {
+    navLabel: "Inici",
+    navProjects: "Els meus projectes",
+    navExamples: "Exemples per baixar",
+    navHidden: "Projectes amagats",
+    hiddenHint: "Aquests projectes ja no surten a «Els meus projectes». Els fitxers són intactes: toca’n un per tornar-lo a mostrar.",
+    searchPlaceholder: "Cerca als teus projectes",
+    viewLabel: "Presentació dels projectes",
+    viewGrid: "Portades",
+    viewList: "Llista",
+    resumeAction: "Reprèn",
+    newClose: "Tanca",
+    removeTitle: "Vols suprimir el projecte?",
     loading: {
       title: "S’està obrint «{title}»…",
       untitled: "S’està obrint el projecte…",

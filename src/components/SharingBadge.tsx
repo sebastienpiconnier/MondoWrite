@@ -6,7 +6,7 @@ import { useCosmos } from "../store";
 import { deviceId } from "../projectLock";
 import { sharedPeople } from "../roles";
 import { sceneAsks, sceneHolders } from "../reservations";
-import { sendCommand } from "../commands";
+import { openSettingsAt } from "../settingsSpot";
 import { MoreMenu } from "./MoreMenu";
 
 export function SharingBadge() {
@@ -63,7 +63,7 @@ export function SharingBadge() {
         ...holdings.asks.flatMap(([id, asks], i) =>
           asks.map((a, k) => ({ label: fmt(r.askNotice, { name: a.name || s.someone, title: sceneTitle(id) }), rule: i === 0 && k === 0, onSelect: () => useCosmos.getState().openInManuscript(id) })),
         ),
-        { label: `${s.open}…`, rule: true, onSelect: () => sendCommand("settings") },
+        { label: `${s.open}…`, rule: true, onSelect: () => openSettingsAt({ tab: "project", section: "together" }) },
       ]}
     />
   );

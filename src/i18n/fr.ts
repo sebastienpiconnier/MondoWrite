@@ -104,6 +104,18 @@ export const fr = {
 
   // Écran d'accueil : choisir le projet sur lequel travailler.
   home: {
+    navLabel: "Accueil",
+    navProjects: "Mes projets",
+    navExamples: "Exemples à télécharger",
+    navHidden: "Projets masqués",
+    hiddenHint: "Ces projets ne s’affichent plus dans « Mes projets ». Leurs fichiers sont intacts : touche-en un pour le réafficher.",
+    searchPlaceholder: "Chercher dans tes projets",
+    viewLabel: "Présentation des projets",
+    viewGrid: "Couvertures",
+    viewList: "Liste",
+    resumeAction: "Reprendre",
+    newClose: "Fermer",
+    removeTitle: "Supprimer le projet ?",
     loading: {
       title: "Ouverture de « {title} »…",
       untitled: "Ouverture du projet…",

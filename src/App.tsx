@@ -41,6 +41,7 @@ import { shownView, usePhone } from "./components/usePhone";
 import { toggleFullscreen } from "./fullscreen";
 import { isMobileOS } from "./platform";
 import { findOrSearch } from "./writingFind";
+import { rememberCover } from "./projectCovers";
 
 const AUTOSAVE_DELAY = 2500; // ms après la dernière modification (800 faisait clignoter « Non enregistré » à chaque pause)
 /** Ce qui s'écrit dans le projet : toute modification de l'un d'eux relance le délai de la sauvegarde auto. */
@@ -53,6 +54,17 @@ const SAVED_KEYS = [
 export function App() {
   const t = useT();
   useEffect(listenForNativeDragScroll, []);
+  // Vignette de la couverture du projet ouvert, pour la vue « Couvertures » de l'accueil (projectCovers.ts).
+  useEffect(() => {
+    const sync = (s: CosmosState) => {
+      const id = s.screen === "project" ? storage.current?.() : null;
+      if (id) void rememberCover(id, s.pitch.visuel, (name) => storage.readMedia(name));
+    };
+    sync(useCosmos.getState());
+    return useCosmos.subscribe((s, before) => {
+      if (s.screen !== before.screen || s.pitch.visuel !== before.pitch.visuel) sync(s);
+    });
+  }, []);
   const storedView = useCosmos((s) => s.view);
   // Téléphone : Carnet à la place du canevas et du Plan (usePhone.ts).
   const phone = usePhone();

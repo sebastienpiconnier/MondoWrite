@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 
 /** Volet natif commun aux réglages d’écriture et aux champs facultatifs du profil. */
-export function SettingsDisclosure({ title, summary, name, initiallyOpen, children }: {
+export function SettingsDisclosure({ id, title, summary, name, initiallyOpen, children }: {
+  id?: string;
   title: string;
   summary?: string;
   name?: string;
@@ -9,7 +10,7 @@ export function SettingsDisclosure({ title, summary, name, initiallyOpen, childr
   children: ReactNode;
 }) {
   return (
-    <details className="settings-disclosure" name={name} open={initiallyOpen}>
+    <details id={id} className="settings-disclosure" name={name} open={initiallyOpen}>
       <summary>
         <strong>{title}</strong>
         {summary && <small>{summary}</small>}

@@ -18,7 +18,7 @@ import { useCosmos } from "../store";
 import { aiConfig, useSettings } from "../settings";
 import { fmt, useT } from "../i18n";
 import { AiError, aiErrorText, complete, isReady, type AiConfig } from "../ai/providers";
-import { sendCommand } from "../commands";
+import { openSettingsAt } from "../settingsSpot";
 import type { CardData } from "../types";
 import { plainText } from "../search";
 import { pitchFields, type Pitch, type PitchText } from "../pitch";
@@ -127,17 +127,8 @@ export function AtelierBadge() {
       title={t.atelier.badgeHint}
       aria-label={t.atelier.badgeHint}
       onClick={() => {
-        sendCommand("settings");
-        // Le panneau s'ouvre au rendu suivant : la case reçoit alors le focus.
-        requestAnimationFrame(() =>
-          requestAnimationFrame(() => {
-            // La case est dans le volet « IA pour ce projet » des Réglages : on l'ouvre d'abord.
-            const box = document.getElementById(ATELIER_SETTING_ID);
-            const fold = box?.closest("details");
-            if (fold) fold.open = true;
-            box?.focus();
-          }),
-        );
+        // La case est dans le volet « IA pour ce projet » de l'onglet Ce projet.
+        openSettingsAt({ tab: "project", section: "projectAi", focus: ATELIER_SETTING_ID });
       }}
     >
       {t.atelier.badge}

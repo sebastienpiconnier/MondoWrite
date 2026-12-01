@@ -9,21 +9,26 @@ export type ProjectSort = (typeof PROJECT_SORTS)[number];
 export type KindFilter = "all" | ProjectKind;
 
 /** À partir de combien de projets la recherche, le tri et le filtre apparaissent. */
-export const LIST_TOOLS_MIN = 6;
+export const LIST_TOOLS_MIN = 2;
+
+/** Présentation des projets : couvertures (comme des livres sur une étagère) ou liste. */
+export type ProjectView = "grid" | "list";
 
 export interface ListPrefs {
   sort: ProjectSort;
   kind: KindFilter;
+  view: ProjectView;
 }
 
-export const DEFAULT_PREFS: ListPrefs = { sort: "recent", kind: "all" };
+export const DEFAULT_PREFS: ListPrefs = { sort: "recent", kind: "all", view: "grid" };
 const KEY = "mondowrite.home.list";
 
 export function readListPrefs(raw: unknown = loadRaw()): ListPrefs {
   const v = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   const sort = PROJECT_SORTS.includes(v.sort as ProjectSort) ? (v.sort as ProjectSort) : DEFAULT_PREFS.sort;
   const kind = v.kind === "roman" || v.kind === "scenario" ? v.kind : "all";
-  return { sort, kind };
+  const view = v.view === "list" ? "list" : "grid";
+  return { sort, kind, view };
 }
 
 function loadRaw(): unknown {
@@ -36,7 +41,7 @@ function loadRaw(): unknown {
 
 export function writeListPrefs(prefs: ListPrefs) {
   try {
-    if (prefs.sort === DEFAULT_PREFS.sort && prefs.kind === DEFAULT_PREFS.kind) localStorage.removeItem(KEY);
+    if (prefs.sort === DEFAULT_PREFS.sort && prefs.kind === DEFAULT_PREFS.kind && prefs.view === DEFAULT_PREFS.view) localStorage.removeItem(KEY);
     else localStorage.setItem(KEY, JSON.stringify(prefs));
   } catch {
     /* non mémorisé, sans gravité */
@@ -50,7 +55,7 @@ const fold = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLo
  * Projets à afficher : ceux dont le titre ou le nom du dossier contient chaque mot de la recherche, du type choisi,
  * dans l'ordre choisi. `nameOf` donne le nom affiché (titre, sinon dossier, sinon « Sans titre »).
  */
-export function listProjects(list: ProjectEntry[], query: string, prefs: ListPrefs, lang: string, nameOf: (p: ProjectEntry) => string): ProjectEntry[] {
+export function listProjects(list: ProjectEntry[], query: string, prefs: Pick<ListPrefs, "sort" | "kind">, lang: string, nameOf: (p: ProjectEntry) => string): ProjectEntry[] {
   const words = fold(query).split(/\s+/).filter(Boolean);
   const byName = (a: ProjectEntry, b: ProjectEntry) => nameOf(a).localeCompare(nameOf(b), lang, { sensitivity: "base", numeric: true });
   const byRecent = (a: ProjectEntry, b: ProjectEntry) => b.openedAt - a.openedAt || byName(a, b);

@@ -155,3 +155,8 @@
   .ribbon-toggle[aria-expanded="true"],
   .ribbon-toggle[aria-pressed="true"] { font-weight: 600; text-decoration-thickness: 2px; }
 }
+/* Accueil sur téléphone : la recherche passe sous la barre du haut, sur toute la largeur. */
+@media (max-width: 720px) {
+  .home .topbar.home-topbar { flex-wrap: wrap; }
+  .home .topbar.home-topbar .home-search { order: 3; flex: 1 1 100%; width: 100%; }
+}

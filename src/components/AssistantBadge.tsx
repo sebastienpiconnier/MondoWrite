@@ -2,6 +2,7 @@
 // Le serveur note chaque lecture (`seen/<clé>`, commande `mcp_seen`) ; l'app la relit de temps en temps. Le menu de la
 // pastille dit qui et quand, et coupe l'accès au projet d'un geste. App de bureau seulement, rien n'est enregistré.
 
+import { openSettingsAt } from "../settingsSpot";
 import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { fmt, useT } from "../i18n";
@@ -11,7 +12,6 @@ import { storage } from "../storage";
 import { backupKey } from "../backups";
 import { mcpAllows, mcpAvailable } from "../mcp";
 import { MoreMenu } from "./MoreMenu";
-import { sendCommand } from "../commands";
 
 /** La pastille reste tant que la dernière lecture date de moins de… */
 export const SEEN_RECENT_MS = 10 * 60_000;
@@ -91,7 +91,7 @@ export function AssistantBadge() {
       }
       items={[
         { label: said, disabled: true, onSelect: () => {} },
-        { label: t.settings.open, onSelect: () => sendCommand("settings") },
+        { label: t.settings.open, onSelect: () => openSettingsAt({ tab: "project", section: "projectAi" }) },
         {
           label: t.mcp.cut,
           danger: true,
