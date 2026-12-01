@@ -88,9 +88,16 @@ export function MoreMenu({ items, label, className = "", icon, triggerProps }: M
     const above = r.top - 14;
     // Vers le haut s'il ne tient pas dessous et qu'il y a plus de place dessus. S'il ne tient d'aucun côté (iPhone,
     // menu long), il prend le côté le plus grand et défile : jamais une entrée hors de l'écran (novembre 2026).
-    const up = height > below && above > below;
     // Aligné sur le bord droit du bouton (il est le plus souvent au bout d'une barre), sans sortir de l'écran.
     const left = Math.max(8, Math.min(r.right - MENU_WIDTH, window.innerWidth - MENU_WIDTH - 8));
+    if (height > below && height > above) {
+      // Ne tient d'aucun côté (ruban agrandi ouvert, petite fenêtre, iPhone) : il prend toute la hauteur de
+      // l'écran, quitte à couvrir son bouton, et ne défile que s'il dépasse encore (décembre 2026).
+      const max = viewH - 16;
+      setPlace({ left, top: Math.max(8, viewH - 8 - Math.min(height, max)), up: false, max });
+      return;
+    }
+    const up = height > below;
     setPlace({ left, top: up ? r.top - 6 : r.bottom + 6, up, max: Math.max(120, up ? above : below) });
   }, [open, ordered.length]);
 

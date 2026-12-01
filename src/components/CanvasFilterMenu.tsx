@@ -8,10 +8,11 @@ import { fmt, useT } from "../i18n";
 import { useSettings } from "../settings";
 import { narratorCounts } from "../pov";
 import type { CardData } from "../types";
+import { TypeIcon } from "./TypeIcon";
 import { useVocab } from "../vocab";
 import { useCosmos } from "../store";
 import { filterActive } from "../canvasFilter";
-import { typesFor, typeColor } from "../types";
+import { typesFor } from "../types";
 import { linkedScenes } from "../setups";
 import { EyeIcon } from "./EyeIcon";
 
@@ -104,7 +105,7 @@ export function CanvasFilterMenu() {
                   checked={shown}
                   onChange={() => setFilterTypes(shown ? [...filter.types, type] : filter.types.filter((x) => x !== type))}
                 />
-                <span className="add-card-dot" style={{ background: typeColor(type) }} aria-hidden="true" />
+                <TypeIcon type={type} />
                 {labels[type].label}
               </label>
             );

@@ -30,9 +30,10 @@ describe("projet interactif", () => {
     expect(isInteractiveMeta(interactiveMeta())).toBe(true);
   });
 
-  it("ne se montre interactif que si l'option est active : sinon c'est un roman", () => {
+  it("se montre interactif dès que le projet l'est et que la version le permet : sinon c'est un roman", () => {
     expect(showsInteractive(interactiveMeta(), on, true)).toBe(true);
-    expect(showsInteractive(interactiveMeta(), NO_EXPERIMENTS, true)).toBe(false);
+    // Plus expérimental (décembre 2026) : l'ancienne option ne décide plus rien.
+    expect(showsInteractive(interactiveMeta(), NO_EXPERIMENTS, true)).toBe(true);
     expect(showsInteractive(interactiveMeta(), on, false)).toBe(false);
     expect(showsInteractive({}, on, true)).toBe(false);
   });

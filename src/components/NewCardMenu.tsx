@@ -8,8 +8,9 @@ import { useCosmos } from "../store";
 import { formOf } from "../pitch";
 import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { useT } from "../i18n";
+import { TypeIcon } from "./TypeIcon";
 import { useVocab } from "../vocab";
-import { typesFor, typeColor, type CardType } from "../types";
+import { typesFor, type CardType } from "../types";
 
 /** Types qui ouvrent une fenêtre avant de créer la carte : leur libellé finit par « … ». */
 const ASKS: CardType[] = ["image", "document"];
@@ -99,7 +100,7 @@ export function NewCardMenu({ onCreate }: { onCreate: (type: CardType) => void }
                   className="add-card-item"
                   onClick={() => choose(type)}
                 >
-                  <span className="add-card-dot" style={{ background: typeColor(type) }} aria-hidden="true" />
+                  <TypeIcon type={type} />
                   <span className="add-card-text">
                     <span className="add-card-label">
                       {types[type].label}
