@@ -1656,6 +1656,7 @@ const scenarios = [
         files["cosmos.json"] = JSON.stringify(meta, null, 2);
         const first = Object.keys(files).find((k) => k.startsWith("manuscrit/")).slice("manuscrit/".length, -3);
         files["reservations/ij90kl12.md"] = `name: Eddy\nscene: ${first} ${Date.now() - 60000}\n`;
+        files["auteurs/ij90kl12.md"] = "name: Eddy\ncolor: 3\n";
         localStorage.setItem(key, JSON.stringify(files));
       });
       await h.reloadAndOpen();
@@ -1683,6 +1684,15 @@ const scenarios = [
       await h.view(1);
       await until(async () => (await page.locator(".card.is-taken .card-holder").count()) === 1, "pas de pastille d'Eddy sur la carte de la scène réservée");
       if (process.env.E2E_SHOT) await page.screenshot({ path: process.env.E2E_SHOT });
+      // Réglages › Ce projet : en volets ; « Écrire à plusieurs » dit avec qui.
+      await page.keyboard.press("Control+,");
+      await page.getByRole("tab", { name: "Ce projet" }).click();
+      const together = page.locator("summary", { hasText: "Écrire à plusieurs" });
+      await until(() => together.isVisible(), "pas de volet « Écrire à plusieurs » dans les Réglages");
+      assert((await together.innerText()).includes("Partagé avec Eddy"), "le volet ne dit pas avec qui le projet est partagé");
+      await together.click();
+      await until(() => page.getByRole("combobox", { name: "Rôle de Eddy" }).isVisible(), "pas de choix du rôle d'Eddy");
+      if (process.env.E2E_SHOT2) await page.screenshot({ path: process.env.E2E_SHOT2 });
     },
   },
   {
@@ -3482,6 +3492,7 @@ const scenarios = [
       });
       await h.create("Atelier");
       await openSettings(page);
+      await page.locator("summary", { hasText: "IA pour ce projet" }).click();
       await page.getByLabel("Activer le mode Atelier pour ce projet").check();
       await page.keyboard.press("Escape");
       await until(() => page.locator(".atelier-badge").isVisible(), "le repère « Atelier » n'apparaît pas dans la barre du haut");
@@ -3525,6 +3536,7 @@ const scenarios = [
       });
       await h.create("Le Phare", "scenario");
       await openSettings(page);
+      await page.locator("summary", { hasText: "IA pour ce projet" }).click();
       await page.getByLabel("Activer le mode Atelier pour ce projet").check();
       await page.keyboard.press("Escape");
       await h.view(4);
@@ -3565,6 +3577,7 @@ const scenarios = [
       });
       await h.create("Images");
       await openSettings(page);
+      await page.locator("summary", { hasText: "IA pour ce projet" }).click();
       await page.getByLabel("Activer le mode Atelier pour ce projet").check();
       await page.keyboard.press("Escape");
       const id = await h.newCard("Inès Morvan");
@@ -3601,6 +3614,7 @@ const scenarios = [
       });
       await h.create("Le Phare", "scenario");
       await openSettings(page);
+      await page.locator("summary", { hasText: "IA pour ce projet" }).click();
       await page.getByLabel("Activer le mode Atelier pour ce projet").check();
       await page.keyboard.press("Escape");
       await h.view(4);
@@ -3719,6 +3733,7 @@ const scenarios = [
       });
       await h.create("Le Phare");
       await openSettings(page);
+      await page.locator("summary", { hasText: "IA pour ce projet" }).click();
       await page.getByLabel("Activer le mode Atelier pour ce projet").check();
       await page.keyboard.press("Escape");
       await h.view(3);

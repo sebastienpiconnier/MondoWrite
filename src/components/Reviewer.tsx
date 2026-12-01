@@ -1,6 +1,8 @@
 // Mode Relecteur (#130, reviewer.ts, roles.ts) : réglage du projet ouvert sur cet appareil (Réglages › Ce projet),
 // bandeau tant qu'il est allumé, « Demander à écrire » quand l'auteur l'impose, « Reprendre les commentaires d'un
 // .zip » pour l'auteur, et « Partagé avec » (rôle de chaque personne, demandes à écrire).
+import { PersonChip } from "./PersonChip";
+import { deviceColor } from "../authors";
 import { useId, useMemo, useState } from "react";
 import { useCosmos } from "../store";
 import { fmt, useT } from "../i18n";
@@ -105,14 +107,13 @@ export function SharingList() {
   return (
     <div className="sharing-list">
       <p className="settings-label">{t.title}</p>
-      {others.length === 0 && <p className="settings-hint">{t.alone}</p>}
       <ul>
         {people.map((p) => {
           const name = p.me ? `${p.name || t.someone} (${t.me})` : p.name || t.someone;
           return (
             <li key={p.device} className="sharing-person">
-              <span className="sharing-dot" style={{ ["--author" as string]: p.color ? `var(--pov-${p.color})` : "var(--ink-2)" }} aria-hidden="true" />
-              <span className="sharing-name">{name}</span>
+              <PersonChip name={p.name || t.someone} color={p.color || deviceColor(p.device)} label={name} />
+              <span className="sharing-name" aria-hidden="true">{name}</span>
               {p.me || reviewer ? (
                 <span className="sharing-role">{p.reviewer ? t.reviewer : t.coauthor}</span>
               ) : (
@@ -136,6 +137,7 @@ export function SharingList() {
           );
         })}
       </ul>
+      {others.length === 0 && <p className="settings-hint">{t.alone}</p>}
       <p className="settings-hint">{t.hint}</p>
     </div>
   );

@@ -1316,7 +1316,6 @@ kbd { display: inline-block; min-width: 1.6em; padding: 1px 6px; border: 1px sol
 @media (pointer: coarse) { .icon-button.sharing-badge { min-height: 44px; } }
 .sharing-list ul { list-style: none; margin: 4px 0; padding: 0; display: grid; gap: 6px; }
 .sharing-person { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
-.sharing-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--author); flex: none; }
 .sharing-name { flex: 1 1 auto; min-width: 0; }
 .sharing-role { color: var(--ink-2); font-size: 0.875rem; }
 .sharing-request { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; width: 100%; padding-left: 20px; color: var(--accent-ink); font-size: 0.875rem; }

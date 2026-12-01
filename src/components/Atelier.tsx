@@ -129,7 +129,15 @@ export function AtelierBadge() {
       onClick={() => {
         sendCommand("settings");
         // Le panneau s'ouvre au rendu suivant : la case reçoit alors le focus.
-        requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById(ATELIER_SETTING_ID)?.focus()));
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => {
+            // La case est dans le volet « IA pour ce projet » des Réglages : on l'ouvre d'abord.
+            const box = document.getElementById(ATELIER_SETTING_ID);
+            const fold = box?.closest("details");
+            if (fold) fold.open = true;
+            box?.focus();
+          }),
+        );
       }}
     >
       {t.atelier.badge}

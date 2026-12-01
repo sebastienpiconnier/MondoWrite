@@ -620,6 +620,7 @@ await step("atelier", async () => {
   ]);
   await appMenu(T("Réglages…", "Settings…", "Ajustes…"));
   await settingsTab(T("Ce projet", "This project", "Este proyecto"));
+  await page.locator("summary", { hasText: T("IA pour ce projet", "AI for this project", "IA para este proyecto") }).click();
   await page.getByLabel(T("Activer le mode Atelier pour ce projet", "Turn on Workshop mode for this project", "Activar el modo Taller para este proyecto")).check();
   await page.keyboard.press("Escape");
   await page.mouse.click(700, 500);

@@ -39,7 +39,9 @@ import { aiConfig } from "../settings";
 import { fmt } from "../i18n";
 import { SOURCE_INFO } from "../imageSources";
 import { ImageModelField } from "./ImageGen";
-import { McpAppSettings, McpProjectSetting } from "./McpSettings";
+import { McpAppSettings, McpProjectSetting, useMcpProjectVisible } from "./McpSettings";
+import { sharedPeople } from "../roles";
+import { deviceId } from "../projectLock";
 import { SettingsDisclosure } from "./SettingsDisclosure";
 import { ApiCredential } from "./ApiCredential";
 import { SystemFontField } from "./SystemFontField";
@@ -126,6 +128,13 @@ export function Settings({ project = true }: { project?: boolean }) {
   const markdownCopies = useCosmos((s) => s.markdownCopies);
   const shared = useCosmos((s) => s.shared);
   const aiMode = useCosmos((s) => s.aiMode);
+  const reviewing = useCosmos((s) => s.reviewer);
+  const collaborators = useCosmos((s) => s.authors);
+  const mcpProject = useMcpProjectVisible();
+  const mcpAccess = useSettings((s) => (mcpProject ? (s.mcp.projects[storage.current?.() ?? ""] ?? "") : ""));
+  const others = sharedPeople(collaborators, {}, deviceId()).filter((p) => !p.me).map((p) => p.name || t.sharing.someone);
+  const togetherSummary = reviewing ? t.settings.reviewing : !shared ? t.settings.notShared : others.length > 0 ? fmt(t.settings.sharedWith, { names: others.join(", ") }) : t.settings.sharedAlone;
+  const aiSummary = [aiMode === "atelier" ? t.settings.atelierOn : t.settings.atelierOff, mcpAccess ? t.settings.mcpOpen : ""].filter(Boolean).join(" · ");
   // Roman interactif (lot 0) : réglage de l'appareil, et projet ouvert qui en est un (clé gardée dans metaKeep).
   const experimental = useSettings((s) => s.experimental);
   const metaKeep = useCosmos((s) => s.metaKeep);
@@ -321,8 +330,9 @@ export function Settings({ project = true }: { project?: boolean }) {
               </p>
             </>
           )}
+          {/* Le reste en volets repliables, un ouvert à la fois (décembre 2026 : l'onglet devenait une longue liste). */}
           {kind === "scenario" && (
-            <>
+            <SettingsDisclosure title={t.settings.projectScript} summary={t.settings.projectScriptSummary} name={ids.panel + "-project-sections"}>
               <div className="settings-field-row">
                 <label htmlFor={ids.paper}>{t.kinds.paper}</label>
                 <select
@@ -371,11 +381,11 @@ export function Settings({ project = true }: { project?: boolean }) {
                 {t.settings.afterAction}
                 <small className="screenplay-mark">{t.screenplay.contd}</small>
               </label>
-            </>
+            </SettingsDisclosure>
           )}
           {/* Copies Markdown du projet (markdown/) : seulement là où il y a un vrai dossier (pas le navigateur). */}
           {storage.copies && (
-            <>
+            <SettingsDisclosure title={t.settings.projectFiles} summary={markdownCopies ? t.settings.markdownOn : t.settings.markdownOff} name={ids.panel + "-project-sections"}>
               <label className="settings-check" htmlFor={ids.copies}>
                 <input id={ids.copies} type="checkbox" checked={markdownCopies} aria-describedby={ids.copiesHint} onChange={(e) => useCosmos.getState().setMarkdownCopies(e.target.checked)} />
                 {t.copies.setting}
@@ -383,11 +393,12 @@ export function Settings({ project = true }: { project?: boolean }) {
               <p className="settings-hint" id={ids.copiesHint}>
                 {t.copies.hint}
               </p>
-            </>
+            </SettingsDisclosure>
           )}
-          {/* Projet partagé (#131) : seulement là où il y a un vrai dossier (pas le navigateur). */}
-          {storage.copies && (
-            <>
+          {/* Écrire à plusieurs : projet partagé (#131), avec qui (#130), mode Relecteur, commentaires d'un .zip. */}
+          <SettingsDisclosure title={t.settings.projectTogether} summary={togetherSummary} name={ids.panel + "-project-sections"}>
+            {storage.copies && (
+              <>
               <label className="settings-check" htmlFor={ids.shared}>
                 <input id={ids.shared} type="checkbox" checked={shared} aria-describedby={ids.sharedHint} onChange={(e) => useCosmos.getState().setShared(e.target.checked)} />
                 {t.shared.setting}
@@ -395,16 +406,18 @@ export function Settings({ project = true }: { project?: boolean }) {
               <p className="settings-hint" id={ids.sharedHint}>
                 {t.shared.hint}
               </p>
-            </>
-          )}
-          {/* Mode Relecteur (#130) : réglage de cet appareil pour ce projet. */}
-          {shared && <SharingList />}
-          <ReviewerSettings />
-          {/* Assistant externe (#62) : ce projet ouvert à l'assistant, si l'auteur l'a autorisé (onglet IA). */}
-          <McpProjectSetting />
-          {/* Mode Atelier (1.8.0) : seulement quand une IA est branchée (ou s'il est déjà actif, pour pouvoir l'arrêter). */}
-          {(isReady(config) || aiMode === "atelier") && (
-            <>
+              </>
+            )}
+            {shared && <SharingList />}
+            <ReviewerSettings />
+          </SettingsDisclosure>
+          {/* IA pour ce projet : assistant externe (#62) et mode Atelier (1.8.0, seulement quand une IA est branchée
+              ou s'il est déjà actif, pour pouvoir l'arrêter). */}
+          {(mcpProject || isReady(config) || aiMode === "atelier") && (
+            <SettingsDisclosure title={t.settings.projectAi} summary={aiSummary} name={ids.panel + "-project-sections"}>
+              <McpProjectSetting />
+              {(isReady(config) || aiMode === "atelier") && (
+                <>
               <label className="settings-check" htmlFor={ATELIER_SETTING_ID}>
                 <input
                   id={ATELIER_SETTING_ID}
@@ -420,7 +433,9 @@ export function Settings({ project = true }: { project?: boolean }) {
                 {aiMode !== "atelier" && <p>{t.atelier.settingHint}</p>}
                 <p>{t.atelier.settingKdp}</p>
               </div>
-            </>
+                </>
+              )}
+            </SettingsDisclosure>
           )}
             </section>
           )}

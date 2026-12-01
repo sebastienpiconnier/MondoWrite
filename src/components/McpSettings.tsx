@@ -96,6 +96,12 @@ export function McpAppSettings() {
 }
 
 /** Onglet Ce projet : accès de l'assistant au projet ouvert (aucun, lecture, écriture). Seulement si l'assistant est autorisé. */
+/** Le réglage du projet ouvert à l'assistant est-il proposé (assistant autorisé sur l'appareil, projet ouvert) ? */
+export function useMcpProjectVisible(): boolean {
+  const enabled = useSettings((s) => s.mcp.enabled);
+  return mcpAvailable() && enabled && !!storage.current?.();
+}
+
 export function McpProjectSetting() {
   const t = useT();
   const mcp = useSettings((s) => s.mcp);
