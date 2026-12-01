@@ -4192,6 +4192,8 @@ const scenarios = [
       assert((await page.locator('.home-kinds input[value="interactive"]').count()) === 0, "« Un roman interactif » est proposé alors que l'option est coupée");
       await openSettings(page);
       if (await page.getByRole("tab", { name: "Général", exact: true }).count()) await page.getByRole("tab", { name: "Général", exact: true }).click();
+      if (process.env.E2E_SHOT) await page.locator(".settings-panel").screenshot({ path: process.env.E2E_SHOT });
+      await page.locator("summary", { hasText: "Fonctions expérimentales" }).click();
       await page.getByRole("checkbox", { name: "Roman interactif" }).check();
       await page.keyboard.press("Escape");
       const radio = page.locator('.home-kinds input[value="interactive"]');

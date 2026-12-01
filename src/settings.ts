@@ -114,7 +114,6 @@ export interface WritingSettings {
   /** Police de l'ordinateur choisie par son nom (`pageFont` « system », discussion #61) ; vide = police par défaut. */
   customFont: string;
   /** « Juste écrire » (discussion #61) : les projets s'ouvrent sur le Manuscrit et les autres vues se cachent. */
-  writerMode: boolean;
 }
 
 /** Polices de la page (#24), toutes embarquées sous licence OFL (l'app marche hors ligne). Clés jamais traduites. */
@@ -180,7 +179,6 @@ function readWriting(raw: unknown): WritingSettings {
     pageFont: isPageFont(w.pageFont) ? w.pageFont : "plex",
     lineSpacing: isLineSpacing(w.lineSpacing) ? w.lineSpacing : "normal",
     customFont: cleanFontName(w.customFont),
-    writerMode: w.writerMode === true,
   };
 }
 /** Pour les tests : la lecture prudente des réglages d'écriture. */
@@ -467,5 +465,3 @@ export function initSettings() {
   });
 }
 
-/** Vue d'un projet qu'on ouvre : le Manuscrit en mode « Juste écrire », sinon le canevas. */
-export const firstView = (): "toile" | "manuscrit" => (useSettings.getState().writing.writerMode ? "manuscrit" : "toile");

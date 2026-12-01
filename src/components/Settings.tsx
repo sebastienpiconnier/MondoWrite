@@ -20,7 +20,7 @@ import { openExternal } from "../platform";
 import { MoreMenu, useKeyHint } from "./MoreMenu";
 import { openPalette } from "../commandList";
 import { unlearnAll } from "../learn";
-import { REPO } from "../updates";
+import { canUpdate, REPO } from "../updates";
 
 /** Guide des traducteurs sur GitHub. */
 const TRANSLATE_URL = `https://github.com/${REPO}/blob/main/TRANSLATING.md`;
@@ -157,7 +157,7 @@ export function Settings({ project = true }: { project?: boolean }) {
     return () => q.removeEventListener("change", on);
   }, []);
   const rootRef = useRef<HTMLDivElement>(null);
-  const ids = { panel: useId(), lang: useId(), theme: useId(), palette: useId(), kind: useId(), kindHint: useId(), paper: useId(), paperHint: useId(), numbers: useId(), numbersHint: useId(), author: useId(), pixabay: useId(), unsplash: useId(), photosHint: useId(), ai: useId(), aiModel: useId(), aiHint: useId(), aiEmbed: useId(), aiEmbedHint: useId(), updates: useId(), copies: useId(), copiesHint: useId(), shared: useId(), sharedHint: useId(), typography: useId(), typographyHint: useId(), spell: useId(), spellHint: useId(), suggestions: useId(), suggestionsHint: useId(), glossary: useId(), glossaryHint: useId(), focusHl: useId(), focusTw: useId(), icloud: useId(), icloudHint: useId(), wheel: useId(), plotPalette: useId(), plotPaletteHint: useId(), pageZoom: useId(), pageFont: useId(), lineSpacing: useId(), pageLookHint: useId(), writerHint: useId(), atelierHint: useId(), experimental: useId(), experimentalHint: useId(), lt: useId(), ltHint: useId(), ltUser: useId(), ltKey: useId(), ltKeyHint: useId(), ltUrl: useId(), ltUrlHint: useId(), ltLive: useId(), ltLiveHint: useId(), informalHint: useId() };
+  const ids = { panel: useId(), lang: useId(), theme: useId(), palette: useId(), kind: useId(), kindHint: useId(), paper: useId(), paperHint: useId(), numbers: useId(), numbersHint: useId(), author: useId(), pixabay: useId(), unsplash: useId(), photosHint: useId(), ai: useId(), aiModel: useId(), aiHint: useId(), aiEmbed: useId(), aiEmbedHint: useId(), updates: useId(), copies: useId(), copiesHint: useId(), shared: useId(), sharedHint: useId(), typography: useId(), typographyHint: useId(), spell: useId(), spellHint: useId(), suggestions: useId(), suggestionsHint: useId(), glossary: useId(), glossaryHint: useId(), focusHl: useId(), focusTw: useId(), icloud: useId(), icloudHint: useId(), wheel: useId(), plotPalette: useId(), plotPaletteHint: useId(), pageZoom: useId(), pageFont: useId(), lineSpacing: useId(), pageLookHint: useId(), atelierHint: useId(), experimental: useId(), experimentalHint: useId(), lt: useId(), ltHint: useId(), ltUser: useId(), ltKey: useId(), ltKeyHint: useId(), ltUrl: useId(), ltUrlHint: useId(), ltLive: useId(), ltLiveHint: useId(), informalHint: useId() };
 
   // Fermeture : Échap (retour du focus sur le bouton) ou clic/appui à l'extérieur.
   useEffect(() => {
@@ -230,6 +230,12 @@ export function Settings({ project = true }: { project?: boolean }) {
     document.getElementById(`${ids.panel}-tab-${next}`)?.focus();
   };
 
+  const autoUpdates = useSettings((st) => st.updates.auto);
+  // Résumés des volets de l'onglet Général (cachés une fois le volet ouvert).
+  const lookSummary = [DICTIONARIES[lang].meta.name, { system: t.settings.themeSystem, light: t.settings.themeLight, dark: t.settings.themeDark }[themePref], t.settings.palettes[palette]].join(" · ");
+  const photoKeys = (["pixabay", "unsplash"] as const).filter((k) => photos.keys[k].trim()).map((k) => SOURCE_INFO[k].name);
+  const photosSummary = photoKeys.length ? fmt(t.settings.photosKeys, { sources: new Intl.ListFormat(lang, { type: "conjunction" }).format(photoKeys) }) : t.settings.photosNoKey;
+  const appSummary = [storage.icloud && icloudOk ? (icloudOn ? t.settings.icloudOnShort : t.settings.icloudOffShort) : "", canUpdate() ? (autoUpdates ? t.settings.updatesAuto : t.settings.updatesManual) : ""].filter(Boolean).join(" · ");
   const themes: { value: ThemePref; label: string }[] = [
     { value: "system", label: t.settings.themeSystem },
     { value: "light", label: t.settings.themeLight },
@@ -441,7 +447,8 @@ export function Settings({ project = true }: { project?: boolean }) {
           )}
 
           <section className="settings-col" role="tabpanel" id={`${ids.panel}-general`} aria-labelledby={`${ids.panel}-tab-general`} hidden={tab !== "general"}>
-          {/* Réglages de l'appareil (langue, apparence, profil, mises à jour, clés de photos) */}
+          {/* Réglages de l'appareil, en volets (un seul ouvert à la fois), comme Ce projet et Écriture. */}
+          <SettingsDisclosure title={t.settings.lookSection} summary={lookSummary} name={ids.panel + "-general-sections"} initiallyOpen>
           <label htmlFor={ids.lang}>{t.settings.language}</label>
           <select id={ids.lang} value={lang} onChange={(e) => isLang(e.target.value) && setLang(e.target.value)}>
             {(offeredLangs().includes(lang) ? offeredLangs() : [...offeredLangs(), lang]).map((code) => (
@@ -490,7 +497,9 @@ export function Settings({ project = true }: { project?: boolean }) {
               </select>
             </>
           )}
+          </SettingsDisclosure>
           {/* Le nom d'auteur vient du profil (fenêtre « Toi, l'auteur », ProfileDialog). */}
+          <SettingsDisclosure title={t.settings.profileSection} summary={author || t.settings.authorNone} name={ids.panel + "-general-sections"}>
           <div className="settings-label" id={ids.author}>{t.settings.author}</div>
           <p className="settings-value" aria-labelledby={ids.author}>{author || t.settings.authorNone}</p>
           <p className="settings-hint">{t.settings.authorHint}</p>
@@ -504,10 +513,41 @@ export function Settings({ project = true }: { project?: boolean }) {
           >
             {t.settings.profileEdit}
           </button>
-          {/* Mises à jour : app de bureau seulement (rien dans le navigateur ni sur mobile). */}
-          <UpdateSettings checkboxId={ids.updates} />
+          </SettingsDisclosure>
+          {/* Projets dans iCloud et mises à jour : seulement là où ils existent (app de bureau, Mac, iPhone, iPad). */}
+          {(canUpdate() || (storage.icloud && icloudOk !== null)) && (
+            <SettingsDisclosure title={t.settings.appSection} summary={appSummary} name={ids.panel + "-general-sections"}>
+              {icloudOk === false && storage.icloud && (
+                <p className="settings-hint" id={ids.icloudHint}>
+                  {storage.canPickFolder ? t.settings.icloudOffMac : t.settings.icloudOff}
+                </p>
+              )}
+              {icloudOk && storage.icloud && (
+                <>
+                  <label className="settings-check" htmlFor={ids.icloud}>
+                    <input
+                      id={ids.icloud}
+                      type="checkbox"
+                      aria-describedby={ids.icloudHint}
+                      checked={icloudOn}
+                      onChange={(e) => {
+                        setIcloudOn(e.target.checked);
+                        void useCosmos.getState().setIcloud(e.target.checked);
+                      }}
+                    />
+                    {t.settings.icloud}
+                  </label>
+                  <p className="settings-hint" id={ids.icloudHint}>
+                    {storage.canPickFolder ? t.settings.icloudHintMac : t.settings.icloudHint}
+                  </p>
+                </>
+              )}
+              {/* Mises à jour : app de bureau seulement (rien dans le navigateur ni sur mobile). */}
+              <UpdateSettings checkboxId={ids.updates} heading={false} />
+            </SettingsDisclosure>
+          )}
           {/* Photos libres : Openverse sans clé ; Pixabay et Unsplash avec la clé de l'auteur, sur cet appareil seulement. */}
-          <div className="eyebrow settings-sep">{t.photos.settingsSection}</div>
+          <SettingsDisclosure title={t.photos.settingsSection} summary={photosSummary} name={ids.panel + "-general-sections"}>
           {(["pixabay", "unsplash"] as const).map((source) => (
             <Fragment key={source}>
               <label htmlFor={ids[source]}>{fmt(t.photos.settingsKey, { source: SOURCE_INFO[source].name })}</label>
@@ -525,10 +565,10 @@ export function Settings({ project = true }: { project?: boolean }) {
           <p className="settings-hint" id={ids.photosHint}>
             {t.photos.settingsHint}
           </p>
+          </SettingsDisclosure>
           {/* Fonctions expérimentales (roman interactif, lot 0) : coupées par défaut, absentes d'une version sans le module. */}
           {INTERACTIVE_BUILD && (
-            <>
-              <div className="eyebrow settings-sep">{t.interactive.settingsTitle}</div>
+            <SettingsDisclosure title={t.interactive.settingsTitle} summary={experimental.interactive ? t.settings.experimentalOn : t.settings.experimentalOff} name={ids.panel + "-general-sections"}>
               <label className="settings-check" htmlFor={ids.experimental}>
                 <input
                   id={ids.experimental}
@@ -542,7 +582,7 @@ export function Settings({ project = true }: { project?: boolean }) {
               <p className="settings-hint" id={ids.experimentalHint}>
                 {t.interactive.settingHint}
               </p>
-            </>
+            </SettingsDisclosure>
           )}
           </section>
 
@@ -689,16 +729,9 @@ export function Settings({ project = true }: { project?: boolean }) {
               )}
             </SettingsDisclosure>
           </SettingsDisclosure>
-          <SettingsDisclosure title={t.settings.workspace} summary={t.settings.workspaceSummary} name={ids.panel + "-writing-sections"}>
-            {/* « Juste écrire » (discussion #61) : les projets s'ouvrent sur la page d'écriture, les autres vues se cachent. */}
-            <label className="settings-check">
-              <input type="checkbox" checked={writing.writerMode} aria-describedby={ids.writerHint} onChange={(e) => setWriting({ ...writing, writerMode: e.target.checked })} />
-              {t.settings.writerMode}
-            </label>
-            <p className="settings-hint" id={ids.writerHint}>
-              {t.settings.writerModeHint}
-            </p>
-            {phone && (
+          {/* Mode focus sur téléphone : sa barre n'a que la sortie, ses réglages sont donc ici. */}
+          {phone && (
+          <SettingsDisclosure title={t.settings.workspace} summary={t.focus.highlights[writing.highlight]} name={ids.panel + "-writing-sections"}>
               <>
                 <div className="settings-field-row">
                   <label htmlFor={ids.focusHl}>{t.settings.focusHighlight}</label>
@@ -715,33 +748,8 @@ export function Settings({ project = true }: { project?: boolean }) {
                   {t.settings.focusTypewriter}
                 </label>
               </>
-            )}
-            {icloudOk === false && storage.icloud && (
-              <p className="settings-hint" id={ids.icloudHint}>
-                {storage.canPickFolder ? t.settings.icloudOffMac : t.settings.icloudOff}
-              </p>
-            )}
-            {icloudOk && storage.icloud && (
-              <>
-                <label className="settings-check" htmlFor={ids.icloud}>
-                  <input
-                    id={ids.icloud}
-                    type="checkbox"
-                    aria-describedby={ids.icloudHint}
-                    checked={icloudOn}
-                    onChange={(e) => {
-                      setIcloudOn(e.target.checked);
-                      void useCosmos.getState().setIcloud(e.target.checked);
-                    }}
-                  />
-                  {t.settings.icloud}
-                </label>
-                <p className="settings-hint" id={ids.icloudHint}>
-                  {storage.canPickFolder ? t.settings.icloudHintMac : t.settings.icloudHint}
-                </p>
-              </>
-            )}
           </SettingsDisclosure>
+          )}
           </section>
 
           <section className="settings-col" role="tabpanel" id={`${ids.panel}-ai`} aria-labelledby={`${ids.panel}-tab-ai`} hidden={tab !== "ai"}>

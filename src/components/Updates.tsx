@@ -90,7 +90,7 @@ export function UpdateNotice() {
 }
 
 /** Réglages : vérification au lancement, et vérification à la demande avec son résultat. */
-export function UpdateSettings({ checkboxId, withAuto = true }: { checkboxId?: string; withAuto?: boolean }) {
+export function UpdateSettings({ checkboxId, withAuto = true, heading = true }: { checkboxId?: string; withAuto?: boolean; heading?: boolean }) {
   const t = useT().updates;
   const auto = useSettings((s) => s.updates.auto);
   const status = useUpdates((s) => s.status);
@@ -100,7 +100,7 @@ export function UpdateSettings({ checkboxId, withAuto = true }: { checkboxId?: s
     <>
       {withAuto && (
         <>
-          <div className="eyebrow settings-sep">{t.section}</div>
+          {heading && <div className="eyebrow settings-sep">{t.section}</div>}
           <label className="settings-check" htmlFor={checkboxId}>
             <input id={checkboxId} type="checkbox" checked={auto} onChange={(e) => useSettings.getState().setUpdates({ auto: e.target.checked })} />
             {t.auto}

@@ -53,7 +53,7 @@ import type { Screenplay, ScreenplayElement } from "./screenplay/model";
 import { listScenes, sceneSynopsis, setSceneSynopsis } from "./screenplay/scenes";
 import { screenplayWords } from "./screenplay/words";
 import { defaultPaper, type Paper } from "./screenplay/layout";
-import { aiConfig, firstView, useSettings } from "./settings";
+import { aiConfig, useSettings } from "./settings";
 import { mcpAllows, publishMcp } from "./mcp";
 import { bibleOrder } from "./bibleParts";
 import { importExtensions, importFromFile } from "./import";
@@ -1526,7 +1526,7 @@ export const useCosmos = create<CosmosState>((set, get) => {
       storyReport: null,
       notesReport: 0,
       screen: "project",
-      view: firstView(),
+      view: "toile",
       focusId: null,
       openFailed: false,
       openError: null,
@@ -3727,7 +3727,7 @@ export const useCosmos = create<CosmosState>((set, get) => {
         storyReport: null,
         notesReport: 0,
         screen: "project",
-        view: firstView(),
+        view: "toile",
         focusId: null,
         openFailed: false,
         openError: null,
@@ -4591,7 +4591,7 @@ export const useCosmos = create<CosmosState>((set, get) => {
         notesReport: 0,
         loaded: true,
         screen: "project",
-        view: firstView(),
+        view: "toile",
         focusId: null,
         openFailed: false,
         openError: null,
