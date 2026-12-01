@@ -53,37 +53,42 @@
 .manuscript.hide-scenes.hide-side { grid-template-columns: minmax(0, 1fr); grid-template-areas: "main"; }
 .manuscript.hide-scenes .ms-scenes, .manuscript.hide-side .sp-side, .manuscript.hide-meta .ms-meta { display: none; }
 /* Poignées : un onglet sur le bord de la page pour replier ou rouvrir un volet (la barre de la scène en haut). */
-/* Poignées des volets (décembre 2026, plus discrètes) : au repos, un simple trait gris contre le bord ; au survol
-   ou au focus du clavier, l'onglet et son chevron reparaissent. La zone cliquable garde sa taille (44 px au doigt). */
-.edge-handle { position: absolute; z-index: 14; display: grid; place-items: center; padding: 0; border: 1px solid transparent; background: transparent; color: var(--muted); cursor: pointer; transition: background-color 0.15s, border-color 0.15s; }
-.edge-handle::before { content: ""; position: absolute; border-radius: 2px; background: var(--line-2); transition: opacity 0.15s, background-color 0.15s; }
+/* Poignées des volets (décembre 2026, discrètes) : au repos, un trait contre le bord (`--muted`, assez marqué pour
+   se voir) ; au survol ou au focus du clavier, le chevron seul, sans fond ni contour. La zone cliquable garde sa taille
+   (44 px au doigt). En arrivant sur le Scénario, le trait fait un petit aller-retour (1 s) pour se signaler. */
+.edge-handle { position: absolute; z-index: 14; display: grid; place-items: center; padding: 0; border: 0; background: transparent; color: var(--ink-2); cursor: pointer; }
+.edge-handle::before { content: ""; position: absolute; border-radius: 2px; background: var(--muted); transition: opacity 0.15s; }
 .edge-handle svg { opacity: 0; transition: transform 0.15s, opacity 0.15s; }
 .edge-handle.is-left, .edge-handle.is-right { top: 50%; transform: translateY(-50%); width: 20px; height: 64px; }
 .edge-handle.is-left, .edge-handle.is-right { --edge-bar: 3px; }
 .edge-handle.is-left::before, .edge-handle.is-right::before { top: 14px; bottom: 14px; width: var(--edge-bar); }
-.edge-handle.is-left { left: -1px; border-left: 0; border-radius: 0 10px 10px 0; }
+.edge-handle.is-left { left: -1px; }
 .edge-handle.is-left::before { left: 4px; }
-.edge-handle.is-right { right: -1px; border-right: 0; border-radius: 10px 0 0 10px; }
+.edge-handle.is-right { right: -1px; }
 .edge-handle.is-right::before { right: 4px; }
-.edge-handle.is-top { top: -1px; left: 50%; transform: translateX(-50%); width: 60px; height: 19px; border-top: 0; border-radius: 0 0 10px 10px; }
+.edge-handle.is-top { top: -1px; left: 50%; transform: translateX(-50%); width: 60px; height: 19px; }
 .edge-handle.is-top::before { left: 16px; right: 16px; top: 4px; height: 3px; }
 .ms-meta-anchor > .edge-handle.is-top { top: calc(100% - 1px); }
-.edge-handle.is-top svg, .edge-handle.is-left svg, .edge-handle.is-right svg { width: 12px; height: 12px; }
+.edge-handle.is-top svg, .edge-handle.is-left svg, .edge-handle.is-right svg { width: 14px; height: 14px; }
 .edge-handle.is-left svg { transform: rotate(180deg); }
 .edge-handle.is-left.is-open svg { transform: none; }
 .edge-handle.is-right svg { transform: none; }
 .edge-handle.is-right.is-open svg { transform: rotate(180deg); }
 .edge-handle.is-top svg { transform: rotate(-90deg); }
 .edge-handle.is-top.is-open svg { transform: rotate(90deg); }
-.edge-handle:focus-visible { background: var(--surface); border-color: var(--line); color: var(--ink-2); }
+.edge-handle:focus-visible { color: var(--ink); }
 .edge-handle:focus-visible::before { opacity: 0; }
 .edge-handle:focus-visible svg { opacity: 1; }
 @media (any-hover: hover) {
-  .edge-handle:hover { background: var(--surface); border-color: var(--line); color: var(--ink-2); }
+  .edge-handle:hover { color: var(--ink); }
   .edge-handle:hover::before { opacity: 0; }
   .edge-handle:hover svg { opacity: 1; }
 }
-/* Au doigt : zone plus grande, le trait un peu plus épais, toujours sans ombre. */
+/* Arrivée sur le Scénario : le trait des poignées latérales va vers le texte et revient, une fois. */
+@keyframes edge-nudge-left { 0%, 100% { translate: 0 0; } 25%, 65% { translate: 5px 0; } 45% { translate: 1px 0; } }
+@keyframes edge-nudge-right { 0%, 100% { translate: 0 0; } 25%, 65% { translate: -5px 0; } 45% { translate: -1px 0; } }
+.screenplay > .edge-handle.is-left::before { animation: edge-nudge-left 1s ease-in-out 0.3s 1; }
+.screenplay > .edge-handle.is-right::before { animation: edge-nudge-right 1s ease-in-out 0.3s 1; }
 @media (pointer: coarse) {
   .edge-handle.is-left, .edge-handle.is-right { width: 24px; height: 88px; --edge-bar: 4px; }
   .edge-handle.is-top { width: 88px; height: 22px; }
