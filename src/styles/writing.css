@@ -61,7 +61,7 @@
 /* Poignées : un onglet sur le bord de la page pour replier ou rouvrir un volet (la barre de la scène en haut). */
 /* Poignées des volets (décembre 2026, discrètes) : au repos, un trait contre le bord (`--muted`, assez marqué pour
    se voir) ; au survol ou au focus du clavier, le chevron seul, sans fond ni contour. La zone cliquable garde sa taille
-   (44 px au doigt). En arrivant sur le Scénario, le trait fait un petit aller-retour (1 s) pour se signaler. */
+   (44 px au doigt). */
 .edge-handle { position: absolute; z-index: 14; display: grid; place-items: center; padding: 0; border: 0; background: transparent; color: var(--ink-2); cursor: pointer; }
 .edge-handle::before { content: ""; position: absolute; border-radius: 2px; background: var(--muted); transition: opacity 0.15s; }
 .edge-handle svg { opacity: 0; transition: transform 0.15s, opacity 0.15s; }
@@ -90,11 +90,6 @@
   .edge-handle:hover::before { opacity: 0; }
   .edge-handle:hover svg { opacity: 1; }
 }
-/* Arrivée sur le Scénario : le trait des poignées latérales va vers le texte et revient, une fois. */
-@keyframes edge-nudge-left { 0%, 100% { translate: 0 0; } 25%, 65% { translate: 5px 0; } 45% { translate: 1px 0; } }
-@keyframes edge-nudge-right { 0%, 100% { translate: 0 0; } 25%, 65% { translate: -5px 0; } 45% { translate: -1px 0; } }
-.screenplay > .edge-handle.is-left::before { animation: edge-nudge-left 1s ease-in-out 0.3s 1; }
-.screenplay > .edge-handle.is-right::before { animation: edge-nudge-right 1s ease-in-out 0.3s 1; }
 @media (pointer: coarse) {
   .edge-handle.is-left, .edge-handle.is-right { width: 24px; height: 88px; --edge-bar: 4px; }
   .edge-handle.is-top { width: 88px; height: 22px; }
