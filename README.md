@@ -10,7 +10,7 @@
 
 <a href="https://youtu.be/HW7D9uyo8l8"><img src="docs/images/video-poster-fr.jpg" width="640" alt="Voir la vidéo de présentation de MondoWrite (1 min 20)"></a>
 
-[Télécharger](#télécharger) · [Fonctionnalités](#fonctionnalités) · [L'IA, au choix](#lia-au-choix) · [Plateformes](#plateformes) · [Développer](#pour-développer)
+[Télécharger](#télécharger) · [Fonctionnalités](#fonctionnalités) · [Roman interactif](#le-roman-interactif) · [Écrire à plusieurs](#écrire-à-plusieurs) · [L'IA, au choix](#lia-au-choix) · [Plateformes](#plateformes) · [Développer](#pour-développer)
 
 ---
 
@@ -37,10 +37,12 @@ MondoWrite rassemble tout au même endroit, du premier fragment jusqu'au livre i
 - **4 vues, 1 seul contenu.** Canevas, Bible, Plan et Manuscrit restent synchronisés : modifiez un trait de caractère sur le Canevas, la Bible se met à jour. Vous ne recopiez jamais la même information.
 - **La scène là où vous l'avez imaginée.** Chaque carte Scène porte son texte, son synopsis et son statut (brouillon, à revoir, terminée). Écrivez-la dans la carte agrandie ou dans le Manuscrit.
 - **Un vrai éditeur de scénario.** Format cinéma, pages et minutes en temps réel, séquencier, complétion des personnages et des décors, import et export Fountain et Final Draft.
-- **Des structures éprouvées, ou les vôtres.** Trois actes, Save the Cat!, voyage du héros, cercle de Dan Harmon, Freytag, Hauge, sept points, kishōtenketsu, romance, polar, huit séquences, épisode de série, et vos propres gabarits. Le ruban du récit montre la place réelle de chaque case, et une chronologie par intrigue repère d'un coup d'œil où un sous-fil s'estompe.
+- **Des structures éprouvées, ou les vôtres.** Trois actes, Save the Cat!, voyage du héros, cercle de Dan Harmon, Freytag, Hauge, sept points, kishōtenketsu, romance, polar, huit séquences, épisode de série, et vos propres gabarits. Le ruban du récit montre la place réelle de chaque case, et la frise pose le récit sur une ligne de montage : chaque scène à sa longueur, une piste par intrigue, personnage et lieu, pour voir d'un coup d'œil où un sous-fil s'estompe.
 - **La fiche personnage comme moteur dramatique.** Veut, A besoin de, Blessure, en trois cases lisibles, et un assistant qui vous pose les bonnes questions.
-- **Du premier jet au livre imprimé.** PDF au format manuscrit, Word, EPUB, livre broché prêt pour Amazon KDP. Et dans l'autre sens, importez votre manuscrit Word ou votre scénario existant.
-- **Relire en auteur.** Aller à, lecture à voix haute avec une voix par personnage, statistiques des personnages et des décors, et un onglet « Vérifier » qui pose des questions sans jamais corriger à votre place.
+- **Du premier jet au livre imprimé.** PDF au format manuscrit, Word, EPUB, livre broché prêt pour Amazon KDP, couverture complète comprise. Et dans l'autre sens, importez votre manuscrit Word, votre projet Scrivener ou votre scénario existant.
+- **Le roman interactif.** Une histoire à choix, où le canevas devient la carte des choix : publiée en page web jouable, en livre-jeu EPUB ou en livre-jeu imprimé, sans une ligne de code.
+- **Écrire à plusieurs.** Partagez le dossier du projet par Dropbox, OneDrive, Google Drive ou iCloud Drive : chacun prend sa scène, voit ce que les autres ont changé et l'accepte ou le refuse, et un relecteur commente sans toucher au texte. Sans compte ni serveur.
+- **Relire en auteur.** Aller à, lecture à voix haute avec une voix par personnage, statistiques et courbes des personnages, glossaire de votre monde, vérification par LanguageTool à la demande, et un onglet « Vérifier » qui pose des questions sans jamais corriger à votre place.
 - **Sur ordinateur, iPad et iPhone.** La même app partout. Sur iPhone, canevas, plan, manuscrit et Bible tiennent dans quatre onglets à portée du pouce, le menu ⋯ exporte le manuscrit, la Bible ou le projet, et tout se retrouve sur le Mac et l'iPad par iCloud.
 - **Votre œuvre vous appartient.** Pas de compte, pas de cloud, pas d'abonnement : vos projets sont de simples fichiers Markdown sur votre machine.
 - **Gratuit et open source.** MondoWrite est un logiciel libre, distribué sous licence AGPL-3.0 : vous pouvez l'utiliser, l'étudier, le modifier et le partager.
@@ -66,7 +68,11 @@ Toutes les captures viennent du projet d'exemple, « Le Petit Chaperon rouge » 
 </tr>
 <tr>
 <td><img src="docs/guide/images/fr/sequencier-fiches.jpg" alt="Le séquencier en fiches, rangé par actes"><br><b>Le séquencier.</b> Les scènes en fiches, rangées dans les cases de la structure.</td>
-<td><img src="docs/guide/images/fr/plan-chronologie.jpg" alt="Chronologie : une ligne par intrigue, personnage et lieu, une colonne par scène"><br><b>La chronologie.</b> Où paraît chaque intrigue, chaque personnage, chaque lieu.</td>
+<td><img src="docs/guide/images/fr/frise.jpg" alt="La frise : chaque scène à sa longueur, avec une piste par intrigue, personnage et lieu"><br><b>La frise.</b> Le récit sur une ligne de montage : chaque scène à sa longueur, une piste par intrigue, personnage et lieu.</td>
+</tr>
+<tr>
+<td><img src="docs/guide/images/fr/puits-carte.jpg" alt="Le roman interactif « Le Puits » sur le canevas : chaque flèche est un choix du lecteur"><br><b>Le roman interactif.</b> Le canevas devient la carte des choix.</td>
+<td><img src="docs/guide/images/fr/puits-lecture.jpg" alt="Lecture de l'histoire interactive, avec ses choix"><br><b>Lire l'histoire.</b> Jouer son récit comme le lecteur, à partir de n'importe quelle scène.</td>
 </tr>
 </table>
 
@@ -74,6 +80,10 @@ Toutes les captures viennent du projet d'exemple, « Le Petit Chaperon rouge » 
 <summary><strong>Plus de captures</strong></summary>
 
 <table>
+<tr>
+<td width="50%"><img src="docs/guide/images/fr/stats-courbes.jpg" alt="Statistiques, onglet Courbes : la courbe cumulée de chaque personnage"><br><b>Les courbes.</b> La fortune de chaque personnage, scène après scène.</td>
+<td width="50%"><img src="docs/guide/images/fr/puits-sections.jpg" alt="Les sections du livre d'un roman interactif, numérotées comme dans un livre-jeu"><br><b>Les sections du livre.</b> Numérotées et mélangées comme dans un livre-jeu, avec leurs repères.</td>
+</tr>
 <tr>
 <td width="50%"><img src="docs/guide/images/fr/ruban.jpg" alt="Le ruban du récit avec la ligne d'une intrigue"><br><b>Le ruban du récit.</b> La place réelle de chaque case, ses repères, et la ligne de chaque intrigue.</td>
 <td width="50%"><img src="docs/guide/images/fr/plan-cercle.jpg" alt="Le cercle de Dan Harmon dessiné en huit étapes"><br><b>Le cercle de Dan Harmon.</b> Les huit étapes en cercle, avec leurs scènes.</td>
@@ -117,7 +127,7 @@ MondoWrite est en cours de développement (version 1.53.0). **Guide de l’utili
 ### Le canevas
 
 - **Cartes libres :** double-clic ou clic droit sur le canevas, bouton « Nouvelle carte » ou touche N, et vous écrivez directement son titre (Entrée passe au texte). Texte riche (gras, italique, listes). Une nouvelle carte ne se pose jamais sur une autre.
-- **Seize types de carte :** Idée, Personnage, Lieu, Scène, Intrigue, Thème, Question, Secret, Groupe, Objet, Événement, Règle du monde, Épisode (série), Image, Lien, Document. On change de type en tapant `/` en début de ligne ou en touchant l'étiquette du type.
+- **Dix-sept types de carte :** Idée, Personnage, Lieu, Scène, Intrigue, Thème, Question, Secret, Groupe, Objet, Événement, Règle du monde, Terme (le vocabulaire de votre monde, rassemblé en glossaire), Épisode (série), Image, Lien, Document. On change de type en tapant `/` en début de ligne ou en touchant l'étiquette du type.
 - **Coller, comme dans Milanote :** collez ou déposez un lien ou une image sur le canevas : une seule carte **Lien** ou **Image** naît là où vous êtes (un texte collé devient une Idée, une Scène s'il commence par un en-tête comme « INT. PHARE - NUIT », et un intertitre `# …` lui donne son titre). L'adresse d'une image, ou une image glissée depuis une page web, devient une carte Image. Plusieurs fichiers déposés d'un coup font une carte chacun, et un fichier `.md` ou `.txt` devient la carte qu'il annonce (titre, type et fiche d'une carte MondoWrite ou d'une note Obsidian). Collez une adresse dans une carte encore vide : c'est elle qui devient la carte Lien, sans en créer une deuxième. « Organiser le canevas » les range dans les cadres Images et Liens, et la Bible a une rubrique pour chacun. Pour un lien, MondoWrite lit la page : titre, auteur, date de publication et image du site arrivent d'eux-mêmes. Le même lien collé deux fois ne crée qu'une carte. Un lien garde le jour où vous l'avez consulté ; « Compléter depuis la page » remplit ce qui manque, « Ouvrir » affiche la page.
 - **Cartes repliées :** une carte au texte long se replie, « Plus de détails » la déplie.
 - **Mise en forme et Markdown :** sélectionnez un mot, une barre propose gras, italique, barré, titre, listes, case à cocher, citation. Le Markdown marche à la frappe (`**gras**`, `*italique*`, `# titre`, `- liste`, `[ ] tâche`) et au collage, dans les cartes, la Bible et le manuscrit, et les fichiers restent en Markdown.
@@ -170,8 +180,9 @@ Puis toutes les fiches, générées à partir des cartes, sur une seule page et 
 - **Chapitres :** dans chaque case, les scènes se regroupent par chapitre. « Nouveau chapitre à partir d'ici » coupe le récit à une scène ; le numéro suit tout seul, le titre est facultatif.
 - **Chaque gabarit s'explique :** sous le choix, une phrase dit ce qu'il est.
 - **Changer d'avis :** passer d'un gabarit à l'autre ne perd rien, chaque gabarit garde son rangement.
-- **Liste ou fiches :** le plan s'affiche en liste ou en fiches.
-- **Chronologie par intrigue :** un tableau des scènes où chaque intrigue (une carte Thème), chaque personnage et chaque lieu a sa ligne. Vous voyez d'un coup d'œil où une intrigue disparaît trop longtemps, et vous reliez une carte à une scène en touchant une case.
+- **Liste, fiches ou frise :** le plan s'affiche en liste, en fiches ou en frise. Dans la frise, chaque scène a la largeur de sa longueur, sous une règle des pages et du minutage ; dessous, une piste par intrigue, thème, personnage et lieu. On y déplace les scènes en les glissant, et les préparations d'une scène à l'autre (ce qu'une scène promet, celle qui paie) s'y lisent ligne par ligne.
+- **Courbes :** dans les Statistiques, la courbe du récit et celle de chaque personnage, scène après scène, avec leur lecture.
+- **Les pistes de la frise :** sous les scènes, chaque intrigue, thème, personnage et lieu a sa ligne. Vous voyez d'un coup d'œil où une intrigue disparaît trop longtemps, et vous reliez une carte à une scène en touchant une case.
 
 ### L'assistant personnage
 
@@ -188,7 +199,7 @@ Puis toutes les fiches, générées à partir des cartes, sur une seule page et 
 - **Importer un manuscrit :** depuis la page des projets, « Importer… » fait d'un fichier Word (`.docx`), PDF, Markdown ou texte un projet roman (un PDF de scénario est reconnu à sa mise en page et devient un projet scénario). Les chapitres viennent des titres, des sauts de page et des lignes « Chapitre 3 » ; les séparateurs (`***`, `#`, `* * *`) coupent les scènes, chacune avec sa carte ; le gras et l'italique sont gardés, un prologue et un épilogue deviennent des pages du livre (règles reprises de NEO). Un projet **Scrivener** (roman ou script) devient lui aussi un projet MondoWrite, avec ses synopsis, statuts, commentaires, notes de bas de page, et ses instantanés devenus versions.
 - **Statut de scène :** brouillon, à revoir ou terminée, une pastille de couleur sur la carte, dans le Plan, le séquencier et la liste des scènes. Les statistiques comptent les scènes terminées.
 - **Le synopsis en filigrane :** une scène encore vide affiche son synopsis en gris, comme une note de plan, jusqu'à ce que vous écriviez. Au-dessus de la page, une barre discrète : le titre de la scène, le type de page, le mode focus et la corbeille.
-- **Mode focus :** la page seule à l'écran, en machine à écrire si vous le souhaitez (la ligne en cours reste à hauteur d'yeux), avec la phrase, la ligne ou le paragraphe en pleine encre et le reste estompé. Ctrl/Cmd+Maj+X marque un passage « à reprendre ».
+- **Mode focus :** le texte seul à l'écran (« Cacher la structure » efface aussi titres de chapitre et séparateurs), en machine à écrire si vous le souhaitez (la ligne en cours reste à hauteur d'yeux), avec la phrase, la ligne ou le paragraphe en pleine encre et le reste estompé. Ctrl/Cmd+Maj+X marque un passage « à reprendre ».
 - **Dans cette scène :** à côté de la page, les personnages et les lieux cités dans le texte, le synopsis de la scène (modifiable sur place) et le Chutier.
 - **Statistiques et objectifs**, repliés en bas de la même colonne : mots, pages, temps de lecture, scènes écrites, moyenne par scène ; mots écrits aujourd'hui, jours d'affilée, objectif du jour et objectif du livre (idée reprise de NEO), avec une échéance (le but du jour se calcule), un objectif de séance, par scène et par chapitre. **Synonymes** hors ligne (Ctrl/Cmd + Alt + Y, français pour l'instant) et **annuaire de noms** par pays pour les personnages.
 - **Aller à** (Ctrl/Cmd+G) : une page, une scène, un chapitre, un passage à reprendre ou une note.
@@ -197,6 +208,9 @@ Puis toutes les fiches, générées à partir des cartes, sur une seule page et 
 - **Fusionner deux scènes :** « Fusionner avec la scène suivante » (menu ⋯ du Manuscrit, du Scénario, du Plan et du séquencier) réunit texte, synopsis, fils et commentaires en une seule scène ; « Annuler » les sépare de nouveau.
 - **Point de vue :** une pastille dit qui raconte la scène, et le ruban du récit se colore par narrateur pour voir l'alternance des voix.
 - **Versions d'une scène :** « Garder cette version… » (Ctrl/Cmd + Alt + S), puis relire, comparer mot à mot ou revenir en arrière.
+- **Images dans le texte :** collez ou déposez une image dans une scène, dans le texte, en tête de chapitre ou seule sur sa page ; elle suit dans Word, l'EPUB, le PDF et le livre broché.
+- **Glossaire :** les mots de votre monde (cartes Terme) sont soulignés en pointillé dans le texte ; un clic montre leur définition.
+- **LanguageTool :** grammaire et orthographe vérifiées à la demande, pour une scène ou tout le texte, avec le service public, un compte Premium ou votre propre serveur.
 - **Commentaires et notes de bas de page :** des remarques ancrées dans un passage, à résoudre, jamais exportées ; des notes numérotées toutes seules, exportées en vraies notes dans Word, l'EPUB et le PDF.
 - **Votre page :** police (IBM Plex Serif, Literata, EB Garamond, Atkinson Hyperlegible, Courier Prime) et interligne de la page d'écriture au choix (Réglages › Écriture), sans toucher aux exports.
 - **Vos fichiers :** chaque scène écrite est un fichier Markdown dans `manuscrit/`. Supprimer une carte n'efface jamais son texte : elle va à la corbeille et en revient avec lui.
@@ -235,6 +249,33 @@ Pour un projet scénario, la vue Scénario est un éditeur au format cinéma, re
 - **Un format ouvert :** le texte est enregistré dans `scenario.fountain`, au format Fountain, lisible par les autres logiciels de scénario.
 
 </details>
+
+### Le roman interactif
+
+Un troisième type de projet, à côté du roman et du scénario : une histoire à choix, pensée pour les auteurs plutôt que pour les programmeurs. Pas de code, pas de système de jeu : des scènes, des choix et, si besoin, des faits que le lecteur apprend en chemin.
+
+![« Le Puits » sur le canevas : chaque carte Scène est une section, chaque flèche un choix du lecteur](docs/guide/images/fr/puits-carte.jpg)
+
+- **La carte des choix :** sur le canevas, chaque carte Scène est une section et chaque flèche un choix, avec son texte dans une pilule. Tirez une flèche d'une scène à une autre pour ajouter un choix ; lâchée dans le vide, elle crée la scène suivante. « Organiser » range l'histoire en arbre, le départ en haut, et des repères signalent le départ, les fins (bonnes ou mauvaises) et les scènes que rien n'atteint.
+- **Les choix dans le Manuscrit :** sous le texte de chaque scène, ses choix et la scène où chacun mène. Couper une scène ajoute « Continuer » vers la suivante.
+- **Ce que sait le lecteur :** un choix peut noter un fait (« a pris la lanterne ») ou compter, et un autre n'apparaître que si le fait est vrai. Les règles s'écrivent en mots, jamais en variables.
+- **Les sections du livre :** le Plan numérote les sections comme dans un livre-jeu, mélangées pour qu'on ne lise pas la suite par hasard, avec les numéros que vous voulez figer.
+- **Vérifier et lire :** l'onglet « Vérifier » signale les scènes inaccessibles, les choix qui ne mènent nulle part ou les faits jamais donnés ; « Lire l'histoire » la joue à partir de n'importe quelle scène, avec les choix fermés et leur raison.
+- **Publier :** page web jouable (un seul fichier HTML, ou une archive pour itch.io), avec couverture, thème clair ou sombre, progression gardée et fins découvertes ; livre-jeu EPUB aux renvois cliquables ; livre-jeu imprimé pour Amazon KDP, avec sa feuille d'aventure ; livre-jeu PDF pour l'écran.
+- **Importer :** une histoire écrite dans Twine (Twee) ou Inky (Ink) devient un roman interactif.
+- **Un exemple pour commencer :** « Le Puits », une courte histoire fantastique illustrée de 29 sections et six fins, s'ouvre avec une visite guidée.
+
+### Écrire à plusieurs
+
+Écrire un projet à deux ou plus, ou le faire relire, sans compte ni serveur : le projet reste un dossier, partagé par le service que vous utilisez déjà (Dropbox, OneDrive, Google Drive, iCloud Drive). Tant qu'un projet n'est pas partagé, rien de tout cela n'apparaît.
+
+- **Un projet partagé :** cochez « Ce projet est partagé » (Réglages › Ce projet) ; chaque coauteur ouvre le dossier sur son ordinateur. Ce que chacun change dans des scènes ou des cartes différentes est réuni à l'enregistrement ; si la même scène a changé des deux côtés, MondoWrite demande laquelle garder, sans rien perdre.
+- **Prendre une scène :** « Je prends cette scène » la réserve le temps qu'il faut ; les autres la voient en lecture seule, marquée à votre initiale et à votre couleur, et peuvent vous demander de la rendre. Qui réorganise le canevas ou le plan en prend la main quelques minutes.
+- **Voir ce que les autres ont changé :** à l'ouverture, un bandeau dit qui a modifié quoi depuis votre dernière visite ; chaque changement s'accepte, ou vous revenez à votre version (la leur reste dans les versions de la scène).
+- **Faire relire :** en mode Relecteur, on commente et on propose une autre formulation sans modifier le texte ; l'auteur accepte ou refuse chaque proposition.
+- **Les copies des services :** une copie de conflit créée par Dropbox, OneDrive, Google Drive, iCloud ou Syncthing est repérée, et vous choisissez laquelle garder.
+
+Pensé pour l'ordinateur (Mac, Windows, Linux) ; sur iPhone et iPad, pas encore essayé.
 
 ### L'IA, au choix
 
@@ -284,9 +325,10 @@ Les consignes exactes envoyées à l'IA sont publiées dans [docs/prompts-ia.md]
 ### Les exports
 
 - **Manuscrit :** les scènes d'un même chapitre forment un chapitre, séparées par « * * * ». PDF au format manuscrit « Shunn », celui qu'attendent agents et éditeurs (Courier 12, double interligne, en-tête « Nom / TITRE / page », nombre de mots arrondi sur la page de garde, chaque chapitre sur une nouvelle page, « # » entre deux scènes, signets par chapitre), Word (.docx), EPUB pour liseuse, ou un seul fichier Markdown.
-- **Livre broché (KDP) :** un PDF d'intérieur prêt pour l'impression à la demande d'Amazon KDP et un gabarit de couverture à sa mesure. Quatre formats (5 × 8 à 6 × 9 pouces), marges en miroir et grand fond selon le nombre de pages, chapitres en belle page, page 1 au début du récit, titres courants et folios aux coins extérieurs, texte justifié et césuré (français, anglais), veuves et orphelines évitées, lettrine. Page de copyright par défaut (droits réservés, mention de fiction, ISBN) si le livre n'a pas la sienne, table des matières avec numéros de page, mot au lecteur avec tes liens, « Du même auteur », signets par chapitre. Le gabarit de couverture donne le dos selon le papier, le fond perdu, les zones sûres et la place du code-barres. Réglages gardés dans le projet.
+- **Livre broché (KDP) :** un PDF d'intérieur prêt pour l'impression à la demande d'Amazon KDP et un gabarit de couverture à sa mesure. Quatre formats (5 × 8 à 6 × 9 pouces), marges en miroir et grand fond selon le nombre de pages, chapitres en belle page, page 1 au début du récit, titres courants et folios aux coins extérieurs, texte justifié et césuré (français, anglais), veuves et orphelines évitées, lettrine. Page de copyright par défaut (droits réservés, mention de fiction, ISBN) si le livre n'a pas la sienne, table des matières avec numéros de page, mot au lecteur avec tes liens, « Du même auteur », signets par chapitre. Le gabarit de couverture donne le dos selon le papier, le fond perdu, les zones sûres et la place du code-barres, et MondoWrite fabrique aussi la couverture complète (premier plat, dos, quatrième) à partir de votre image, avec ses contrôles avant l'envoi. Réglages gardés dans le projet.
 - **Scénario :** PDF au format standard (Courier 12, marges normalisées, répliques coupées proprement entre deux pages), Fountain et Final Draft (FDX).
 - **Bible :** PDF, Word ou Markdown, la couverture du projet en tête, puis les rubriques choisies dans la Bible, dans son ordre, avec les images de chaque fiche et leurs liens. Pour vous seul, ou pour un tiers (dossier de présentation, bible de série), en trois rendus ; les fiches des personnages s'enchaînent.
+- **Roman interactif :** page web jouable (.html ou .zip pour itch.io), livre-jeu EPUB, livre-jeu imprimé (KDP) et livre-jeu PDF pour l'écran, et texte suivi pour relire.
 - **Canevas :** image PNG du tableau entier, PDF standard (A4, à envoyer) ou grand format (A1, à imprimer), et le texte des cartes en Word ou Markdown, un cadre par partie.
 - **Sans rien installer :** tout est fabriqué par l'app elle-même.
 
@@ -307,7 +349,7 @@ Les consignes exactes envoyées à l'IA sont publiées dans [docs/prompts-ia.md]
 ## Prise en main
 
 - **Choisir un projet :** à chaque lancement, l'accueil liste vos projets. Depuis un projet, le bouton « Projets » enregistre et y revient.
-- **Nouveau projet :** un titre de travail, roman ou scénario, et sur ordinateur le dossier où l'enregistrer. « Essayer avec un exemple » crée un projet complet, « Le Petit Chaperon rouge » de Perrault illustré par Gustave Doré (personnages, lieux, plan en trois actes, chapitres et conte écrit dans le manuscrit), et ouvre une visite guidée en six étapes (elle reste dans les Réglages).
+- **Nouveau projet :** un titre de travail, roman, scénario ou roman interactif, et sur ordinateur le dossier où l'enregistrer. « Essayer avec un exemple » crée un projet complet, « Le Petit Chaperon rouge » de Perrault illustré par Gustave Doré (personnages, lieux, plan en trois actes, chapitres et conte écrit dans le manuscrit), et ouvre une visite guidée en six étapes (elle reste dans les Réglages). L’exemple « Le Puits » fait de même pour un roman interactif.
 - **Nouvelle carte :** double-clic ou clic droit sur le canevas, touche N, ou bouton « Nouvelle carte ». On écrit directement. Un appui long sur une carte (doigt, stylet ou souris) la soulève : elle est sélectionnée, avec une ombre portée, pour être déplacée.
 - **Changer le type :** taper `/` en début de ligne, ou toucher l'étiquette du type (« IDÉE »).
 - **Relier :** tirer un fil depuis un point au bord d'une carte vers une autre, puis nommer le lien.
@@ -345,7 +387,9 @@ Gardienne remplaçante. Ne supporte pas le **silence**.
 | Étape | Contenu |
 |---|---|
 | Mobile | Android |
-| Synchronisation | Au-delà d'iCloud, puis collaboration |
+| Écrire à plusieurs | Sur iPhone et iPad |
+| Import | Finitions de l'import Scrivener |
+| Grand chantier | Univers partagé entre plusieurs projets |
 
 ## Plateformes
 

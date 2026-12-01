@@ -10,7 +10,7 @@
 
 <a href="https://youtu.be/o6AGiJrQib4"><img src="docs/images/video-poster-en.jpg" width="640" alt="Watch the MondoWrite presentation video (1 min 20)"></a>
 
-[Download](#download) · [Features](#features) · [AI, your choice](#ai-your-choice) · [Platforms](#platforms) · [Development](#development)
+[Download](#download) · [Features](#features) · [Interactive novel](#the-interactive-novel) · [Writing together](#writing-together) · [AI, your choice](#ai-your-choice) · [Platforms](#platforms) · [Development](#development)
 
 ---
 
@@ -37,10 +37,12 @@ MondoWrite brings it all into one place, from the first fragment to the printed 
 - **4 views, 1 single content.** Canvas, Bible, Outline and Manuscript stay in sync: change a character trait on the Canvas and the Bible updates. You never copy the same information twice.
 - **The scene where you imagined it.** Every Scene card holds its text, its synopsis and its status (draft, to revise, done). Write it in the expanded card or in the Manuscript.
 - **A true screenplay editor.** Industry format, live page and minute count, outline, character and location completion, Fountain and Final Draft import and export.
-- **Proven structures, or your own.** Three acts, Save the Cat!, the Hero’s Journey, Dan Harmon’s story circle, Freytag, Hauge, seven points, kishōtenketsu, romance, mystery, eight sequences, TV episode, and your own templates. The story ribbon shows how much room each beat really takes, and a timeline by plotline spots at a glance where a subplot fades out.
+- **Proven structures, or your own.** Three acts, Save the Cat!, the Hero’s Journey, Dan Harmon’s story circle, Freytag, Hauge, seven points, kishōtenketsu, romance, mystery, eight sequences, TV episode, and your own templates. The story ribbon shows how much room each beat really takes, and the timeline lays the story out like an editing bench: each scene at its length, a track per plot, character and place, to spot at a glance where a subplot fades out.
 - **The character sheet as a dramatic engine.** Wants, Needs, Wound, in three readable boxes, and an assistant that asks you the right questions.
-- **From first draft to printed book.** Manuscript-format PDF, Word, EPUB, and a paperback ready for Amazon KDP. And the other way round, import your Word manuscript or your existing screenplay.
-- **Review like an author.** Go to, reading aloud with one voice per character, character and location statistics, and a “Check” tab that asks questions without ever correcting for you.
+- **From first draft to printed book.** Manuscript-format PDF, Word, EPUB, and a paperback ready for Amazon KDP, full cover included. And the other way round, import your Word manuscript, your Scrivener project or your existing screenplay.
+- **The interactive novel.** A choice-based story where the canvas becomes the story map: published as a playable web page, an EPUB gamebook or a printed gamebook, without a line of code.
+- **Writing together.** Share the project folder through Dropbox, OneDrive, Google Drive or iCloud Drive: each person takes a scene, sees what the others changed and accepts or rejects it, and a reviewer comments without touching the text. No account, no server.
+- **Review like an author.** Go to, reading aloud with one voice per character, character statistics and arcs, a glossary of your world, on-demand LanguageTool checking, and a “Check” tab that asks questions without ever correcting for you.
 - **On computer, iPad and iPhone.** The same app everywhere. On iPhone, canvas, outline, manuscript and Bible fit in four tabs within thumb’s reach, the ⋯ menu exports the manuscript, the Bible or the project, and it all shows up on your Mac and iPad through iCloud.
 - **Your work belongs to you.** No account, no cloud, no subscription: your projects are plain Markdown files on your own machine.
 - **Free and open source.** MondoWrite is free software, released under the AGPL-3.0: you can use it, study it, change it and share it.
@@ -66,7 +68,11 @@ All screenshots come from the sample project, Perrault’s “Little Red Riding 
 </tr>
 <tr>
 <td><img src="docs/guide/images/en/sequencier-fiches.jpg" alt="The Outline as index cards, sorted by acts"><br><b>The Outline.</b> Scenes as index cards, placed in the beats of the structure.</td>
-<td><img src="docs/guide/images/en/plan-chronologie.jpg" alt="Timeline: one row per plot, character and place, one column per scene"><br><b>The timeline.</b> Where each plot, each character, each place appears.</td>
+<td><img src="docs/guide/images/en/frise.jpg" alt="The timeline: each scene at its length, with a track per plot, character and place"><br><b>The timeline.</b> The story on an editing bench: each scene at its length, a track per plot, character and place.</td>
+</tr>
+<tr>
+<td><img src="docs/guide/images/en/puits-carte.jpg" alt="The interactive novel “The Well” on the canvas: each arrow is a reader’s choice"><br><b>The interactive novel.</b> The canvas becomes the story map.</td>
+<td><img src="docs/guide/images/en/puits-lecture.jpg" alt="Reading the interactive story, with its choices"><br><b>Read the story.</b> Play your story as the reader will, from any scene.</td>
 </tr>
 </table>
 
@@ -74,6 +80,10 @@ All screenshots come from the sample project, Perrault’s “Little Red Riding 
 <summary><strong>More screenshots</strong></summary>
 
 <table>
+<tr>
+<td width="50%"><img src="docs/guide/images/en/stats-courbes.jpg" alt="Statistics, Arcs tab: each character’s cumulative curve"><br><b>Arcs.</b> Each character’s fortunes, scene after scene.</td>
+<td width="50%"><img src="docs/guide/images/en/puits-sections.jpg" alt="The book sections of an interactive novel, numbered as in a gamebook"><br><b>The book sections.</b> Numbered and shuffled as in a gamebook, with their markers.</td>
+</tr>
 <tr>
 <td width="50%"><img src="docs/guide/images/en/ruban.jpg" alt="The story ribbon with a plotline row"><br><b>The story ribbon.</b> How much room each beat really takes, where it usually starts, and a row for each plot.</td>
 <td width="50%"><img src="docs/guide/images/en/plan-cercle.jpg" alt="Dan Harmon’s story circle drawn in eight steps"><br><b>Dan Harmon’s story circle.</b> The eight steps drawn as a circle, with their scenes.</td>
@@ -117,7 +127,7 @@ MondoWrite is under active development (version 1.53.0). **Illustrated user guid
 ### The canvas
 
 - **Free-form cards:** double-click or right-click the canvas, use the “New card” button or press `N`, and start writing its title (`Enter` moves on to the text). Rich text (bold, italic, lists). A new card never lands on top of another.
-- **Sixteen card types:** Idea, Character, Place, Scene, Plot, Theme, Question, Secret, Group, Object, Event, World rule, Episode (series), Image, Link, Document. Change the type by typing `/` at the start of a line or by tapping the type label.
+- **Seventeen card types:** Idea, Character, Place, Scene, Plot, Theme, Question, Secret, Group, Object, Event, World rule, Term (your world’s vocabulary, gathered in a glossary), Episode (series), Image, Link, Document. Change the type by typing `/` at the start of a line or by tapping the type label.
 - **Pasting, as in Milanote:** paste or drop a link or an image onto the canvas: a single **Link** or **Image** card is born where you are (a pasted text becomes an Idea, a Scene if it starts with a heading such as “INT. LIGHTHOUSE - NIGHT”, and a `# …` heading gives it its title). An image address, or an image dragged from a web page, becomes an Image card. Several files dropped at once make one card each, and a `.md` or `.txt` file becomes the card it describes (title, type and sheet of a MondoWrite card or an Obsidian note). Paste an address into a card that is still empty: that card becomes the Link card, without making a second one. “Organize the canvas” sorts them into Images and Links frames, and the Bible has a section for each. For a link, MondoWrite reads the page: title, author, publication date and the site’s image come in on their own. Pasting the same link twice makes only one card. A link keeps the day you read it; “Fill in from the page” adds what is missing, “Open” shows the page.
 - **Folded cards:** a card with a long text folds up, “More details” opens it.
 - **Formatting and Markdown:** select a word, a bar offers bold, italic, strikethrough, heading, lists, checkbox, quote. Markdown works as you type (`**bold**`, `*italic*`, `# heading`, `- list`, `[ ] task`) and when you paste, in cards, the Bible and the manuscript, and files stay in Markdown.
@@ -169,8 +179,9 @@ Then every entry, generated from your cards, on a single page and grouped by sec
 - **Writing from the outline:** a scene created in a slot gets its card on the canvas right away, and its title can be edited from both sides. Each scene has its **synopsis** (what happens, in one sentence), written right in the outline.
 - **Chapters:** within each slot, scenes are grouped by chapter. “New chapter from here” cuts the story at a scene; the number follows on its own, the title is optional.
 - **Changing your mind:** switching templates loses nothing, each template keeps its own arrangement.
-- **List or index cards:** the outline shows as a list or as index cards.
-- **Timeline by storyline:** a table of scenes where each storyline (a Theme card), character and place has its row. You see at a glance where a storyline goes missing for too long, and you link a card to a scene by tapping a cell.
+- **List, index cards or timeline:** the outline shows as a list, as index cards or as a timeline. In the timeline, each scene is as wide as it is long, under a ruler of pages and running time; below, a track per plot, theme, character and place. Drag scenes to move them, and read setups and payoffs from one scene to another line by line.
+- **Arcs:** in Statistics, the story curve and each character’s curve, scene after scene, with what they show.
+- **Timeline tracks:** under the scenes, each plot, theme, character and place has its row. You see at a glance where a storyline goes missing for too long, and you link a card to a scene by tapping a cell.
 
 ### The character assistant
 
@@ -184,7 +195,7 @@ Then every entry, generated from your cards, on a single page and grouped by sec
 - **Chapters as you write, as in NEO:** Enter twice on an empty line breaks the scene, the rest goes into a new scene; Enter a third time starts a new chapter. Each break is announced at the bottom of the page with an “Undo” button; Backspace in the empty scene undoes it too. The chapter number and title sit at the top of the page, as in a book.
 - **The pages of a book:** a scene can become a title page, copyright, dedication, epigraph, prologue, epilogue, acknowledgments or “about the author”. They place themselves before or after the story, and each one says what goes there (“Who is this book for?”).
 - **One scene at a time, on pages:** you write the text of each scene in outline order, on book-format pages sized to your screen (indents, justified text, a drop cap at each chapter opening), numbered from one scene to the next. Scenes are grouped by chapter; move a chapter by dragging it in the left column, or with its arrows. A scene too: drag it (above or below another), use its arrows, or Alt+↑ / Alt+↓; it joins the chapter of its new neighbour. Above the page, a quiet bar: the scene title, the page type, focus mode and the trash.
-- **Focus mode:** the page alone on screen, typewriter-style if you like (the current line stays at eye level), with the sentence, line or paragraph in full ink and the rest faded. Ctrl/Cmd+Shift+X marks a passage “to revisit”.
+- **Focus mode:** the text alone on screen (“Hide structure” also hides chapter titles and separators), typewriter-style if you like (the current line stays at eye level), with the sentence, line or paragraph in full ink and the rest faded. Ctrl/Cmd+Shift+X marks a passage “to revisit”.
 - **Import a manuscript:** on the projects page, “Import…” turns a Word (`.docx`), PDF, Markdown or text file into a novel project (a screenplay PDF is recognized by its layout and becomes a screenplay project). Chapters come from headings, page breaks and “Chapter 3” lines; separators (`***`, `#`, `* * *`) split the scenes, each with its card; bold and italics are kept, a prologue and an epilogue become book pages (rules taken from NEO). A **Scrivener** project (novel or script) also becomes a MondoWrite project, with its synopses, statuses, comments, footnotes, and its snapshots turned into versions.
 - **Scene status:** draft, to revise or done, a coloured dot on the card, in the Outline, the step outline and the scene list. The statistics count the scenes done.
 - **The synopsis as a watermark:** an empty scene shows its synopsis in grey, like an outline note, until you write.
@@ -196,6 +207,9 @@ Then every entry, generated from your cards, on a single page and grouped by sec
 - **Merge two scenes:** “Merge with next scene” (⋯ menu of the Manuscript, the Screenplay, the Outline and the step outline) joins text, synopsis, threads and comments into one scene; “Undo” splits them again.
 - **Point of view:** a badge shows who tells the scene, and the story ribbon is coloured by narrator to see how the voices alternate.
 - **Scene versions:** “Keep this version…” (Ctrl/Cmd + Alt + S), then read, compare word by word or go back.
+- **Images in the text:** paste or drop an image into a scene, inline, at the head of a chapter or alone on its page; it carries through to Word, EPUB, PDF and the paperback.
+- **Glossary:** your world’s words (Term cards) are underlined with dots in the text; a click shows their definition.
+- **LanguageTool:** grammar and spelling checked on demand, for one scene or the whole text, with the public service, a Premium account or your own server.
 - **Comments and footnotes:** notes anchored to a passage, to resolve, never exported; footnotes numbered automatically, exported as real notes in Word, EPUB and PDF.
 - **Your page:** choose the font (IBM Plex Serif, Literata, EB Garamond, Atkinson Hyperlegible, Courier Prime) and line spacing of the writing page (Settings › Writing), without changing the exports.
 - **Your files:** every written scene is a Markdown file in `manuscrit/`. Deleting a card never erases its text: it goes to the trash and comes back with it.
@@ -234,6 +248,33 @@ For a screenplay project, the Screenplay view is an editor in standard film form
 - **An open format:** the text is saved to `scenario.fountain`, in [Fountain](https://fountain.io) format, readable by other screenwriting software.
 
 </details>
+
+### The interactive novel
+
+A third kind of project, alongside the novel and the screenplay: a choice-based story, designed for authors rather than programmers. No code, no game system: scenes, choices and, when needed, facts the reader learns along the way.
+
+![“The Well” on the canvas: each Scene card is a section, each arrow a reader’s choice](docs/guide/images/en/puits-carte.jpg)
+
+- **The story map:** on the canvas, each Scene card is a section and each arrow a choice, with its text in a pill. Draw an arrow from one scene to another to add a choice; drop it in empty space and it creates the next scene. “Organize” lays the story out as a tree, the start at the top, and markers flag the start, the endings (good or bad) and the scenes nothing leads to.
+- **Choices in the Manuscript:** under each scene’s text, its choices and the scene each one leads to. Splitting a scene adds “Continue” to the next one.
+- **What the reader knows:** a choice can note a fact (“took the lantern”) or keep count, and another appear only if the fact is true. Rules are written in words, never as variables.
+- **The book sections:** the Outline numbers the sections like a gamebook, shuffled so that the next one is not read by chance, with the numbers you choose to lock.
+- **Check and read:** the “Check” tab flags unreachable scenes, choices that lead nowhere or facts never given; “Read the story” plays it from any scene, with closed choices and why.
+- **Publish:** a playable web page (a single HTML file, or an archive for itch.io), with a cover, light or dark theme, saved progress and endings found; an EPUB gamebook with clickable references; a printed gamebook for Amazon KDP, with its adventure sheet; a PDF gamebook for the screen.
+- **Import:** a story written in Twine (Twee) or Inky (Ink) becomes an interactive novel.
+- **An example to start with:** “The Well”, a short illustrated fantasy story of 29 sections and six endings, opens with a guided tour.
+
+### Writing together
+
+Write a project with one or more co-authors, or have it reviewed, with no account and no server: the project stays a folder, shared through the service you already use (Dropbox, OneDrive, Google Drive, iCloud Drive). As long as a project is not shared, none of this shows.
+
+- **A shared project:** tick “This project is shared” (Settings › This project); each co-author opens the folder on their computer. What each person changes in different scenes or cards is merged on save; if the same scene changed on both sides, MondoWrite asks which to keep, without losing anything.
+- **Take a scene:** “I’ll take this scene” reserves it for as long as you need; the others see it read-only, marked with your initial and colour, and can ask you to hand it back. Whoever reorganizes the canvas or the outline holds it for a few minutes.
+- **See what the others changed:** on opening, a banner says who changed what since your last visit; accept each change, or go back to your version (theirs stays in the scene’s versions).
+- **Get a review:** in Reviewer mode, you comment and suggest another wording without changing the text; the author accepts or rejects each suggestion.
+- **Sync service copies:** a conflict copy made by Dropbox, OneDrive, Google Drive, iCloud or Syncthing is spotted, and you choose which one to keep.
+
+Designed for computers (Mac, Windows, Linux); not yet tried on iPhone and iPad.
 
 ### AI, your choice
 
@@ -283,9 +324,10 @@ The exact instructions sent to the AI are published in [docs/prompts-ia.md](docs
 ### Exports
 
 - **Manuscript:** scenes of the same chapter form one chapter, separated by “* * *”. PDF in Shunn manuscript format, the one agents and editors expect (Courier 12, double spaced, “Name / TITLE / page” header, rounded word count on the title page, each chapter on a new page, “#” between scenes, bookmarks per chapter), Word (.docx), EPUB for e-readers, or a single Markdown file.
-- **Paperback (KDP):** a print-ready interior PDF for Amazon KDP print on demand, and a cover template sized to it. Four trim sizes (5 × 8 to 6 × 9 inches), mirror margins with a gutter set by page count, chapters on right-hand pages, page 1 at the start of the story, running heads and folios at the outside corners, justified and hyphenated text (French, English), widows and orphans avoided, drop caps. A default copyright page (all rights reserved, fiction notice, ISBN) when the book has none of its own, a table of contents with page numbers, a note to the reader with your links, “Also by”, bookmarks per chapter. The cover template gives the spine for the paper, the bleed, the safe areas and the barcode area. Settings are kept in the project.
+- **Paperback (KDP):** a print-ready interior PDF for Amazon KDP print on demand, and a cover template sized to it. Four trim sizes (5 × 8 to 6 × 9 inches), mirror margins with a gutter set by page count, chapters on right-hand pages, page 1 at the start of the story, running heads and folios at the outside corners, justified and hyphenated text (French, English), widows and orphans avoided, drop caps. A default copyright page (all rights reserved, fiction notice, ISBN) when the book has none of its own, a table of contents with page numbers, a note to the reader with your links, “Also by”, bookmarks per chapter. The cover template gives the spine for the paper, the bleed, the safe areas and the barcode area, and MondoWrite also builds the full cover (front, spine, back) from your image, with checks before upload. Settings are kept in the project.
 - **Screenplay:** PDF in standard format (Courier 12, standard margins, dialogue split cleanly across pages), Fountain and Final Draft (FDX).
 - **Bible:** PDF, Word or Markdown, the project cover first, then the sections chosen in the Bible, in its order, with each entry’s images and links. For yourself, or for someone else (pitch package, series bible), in three styles; character sheets follow one another.
+- **Interactive novel:** a playable web page (.html, or .zip for itch.io), EPUB gamebook, printed gamebook (KDP) and PDF gamebook for the screen, plus continuous text for proofreading.
 - **Canvas:** a PNG image of the whole board, a standard PDF (A4, to send) or large-format PDF (A1, to print), and the card text in Word or Markdown, one part per frame.
 - **Nothing to install:** everything is produced by the app itself.
 
@@ -306,7 +348,7 @@ The exact instructions sent to the AI are published in [docs/prompts-ia.md](docs
 ## Getting started
 
 - **Choose a project:** on every launch, the home screen lists your projects. From a project, the “Projects” button saves and goes back there.
-- **New project:** a working title, novel or screenplay, and on a computer the folder to save it in. “Try with an example” creates a full project, Perrault’s “Little Red Riding Hood” illustrated by Gustave Doré (characters, places, a three-act outline, chapters and the tale written in the manuscript), and opens a six-step guided tour (it stays in Settings).
+- **New project:** a working title, novel, screenplay or interactive novel, and on a computer the folder to save it in. “Try with an example” creates a full project, Perrault’s “Little Red Riding Hood” illustrated by Gustave Doré (characters, places, a three-act outline, chapters and the tale written in the manuscript), and opens a six-step guided tour (it stays in Settings). The example “The Well” does the same for an interactive novel.
 - **New card:** double-click or right-click the canvas, press `N`, or use the “New card” button. Then just write. A long press on a card (finger, pen or mouse) lifts it: it is selected, with a drop shadow, ready to be moved.
 - **Change the type:** type `/` at the start of a line, or tap the type label (“IDEA”).
 - **Connect:** drag a thread from a point on a card’s edge to another card, then name the link.
@@ -346,7 +388,9 @@ Stand-in keeper. Can’t stand **silence**.
 | Step | Content |
 |---|---|
 | Mobile | Android |
-| Sync | Beyond iCloud, then collaboration |
+| Writing together | On iPhone and iPad |
+| Import | Finishing touches to Scrivener import |
+| Major project | A shared universe across several projects |
 
 ## Platforms
 
