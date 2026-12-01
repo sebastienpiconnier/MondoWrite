@@ -43,13 +43,19 @@
 .chip.is-plain { background: var(--ground); color: var(--ink-2); }
 
 /* ---------- Manuscrit d'un roman : une scène à la fois ---------- */
-.manuscript { position: absolute; inset: 0; display: grid; grid-template-columns: minmax(190px, 260px) minmax(0, 1fr) minmax(200px, 300px); grid-template-areas: "scenes main side"; }
+.manuscript { position: absolute; inset: 0; display: grid; grid-template-columns: minmax(200px, 300px) minmax(0, 1fr) minmax(200px, 300px); grid-template-areas: "scenes main side"; }
 .manuscript > .ms-scenes { grid-area: scenes; display: block; } /* écrase « .sp-scenes { display: none } » du scénario sous 1000 px */
 .manuscript > .ms-main { grid-area: main; }
 .manuscript > .sp-side { grid-area: side; }
 .manuscript > .edge-handle { grid-area: main; }
-.manuscript.hide-scenes { grid-template-columns: minmax(0, 1fr) minmax(200px, 300px); grid-template-areas: "main side"; }
-.manuscript.hide-side { grid-template-columns: minmax(190px, 260px) minmax(0, 1fr); grid-template-areas: "scenes main"; }
+/* Volets de même largeur ; un seul ouvert, une colonne vide de l'autre côté garde la page au centre (comme le
+   Scénario). Elle part de 0 et cède la première : la page garde au moins sa largeur pleine (780 px, 23 px × 34). */
+.manuscript.hide-scenes { grid-template-columns: minmax(0, 300px) minmax(min(780px, calc(100% - 200px)), 1fr) minmax(200px, 300px); grid-template-areas: "scenes main side"; }
+.manuscript.hide-side { grid-template-columns: minmax(200px, 300px) minmax(min(780px, calc(100% - 200px)), 1fr) minmax(0, 300px); grid-template-areas: "scenes main side"; }
+@media (min-width: 901px) {
+  .manuscript.hide-scenes:not(.hide-side):not(.has-board):not(.is-focus) > .edge-handle.is-left { grid-column: scenes-start / main-end; }
+  .manuscript.hide-side:not(.hide-scenes):not(.has-board):not(.is-focus) > .edge-handle.is-right { grid-column: main-start / side-end; }
+}
 .manuscript.hide-scenes.hide-side { grid-template-columns: minmax(0, 1fr); grid-template-areas: "main"; }
 .manuscript.hide-scenes .ms-scenes, .manuscript.hide-side .sp-side, .manuscript.hide-meta .ms-meta { display: none; }
 /* Poignées : un onglet sur le bord de la page pour replier ou rouvrir un volet (la barre de la scène en haut). */
