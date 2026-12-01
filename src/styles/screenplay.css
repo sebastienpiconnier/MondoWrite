@@ -10,8 +10,15 @@
 .screenplay > .sp-side { grid-area: side; }
 .screenplay > .edge-handle { grid-area: center; }
 /* Volets escamotables : poignées sur les bords, comme dans le manuscrit. */
-.screenplay.hide-scenes { grid-template-columns: minmax(min(850px, calc(100% - 200px)), 1fr) minmax(200px, 300px); grid-template-areas: "center side"; }
-.screenplay.hide-side { grid-template-columns: minmax(190px, 260px) minmax(min(850px, calc(100% - 190px)), 1fr); grid-template-areas: "scenes center"; }
+/* Un seul volet ouvert : une colonne vide de la même largeur de l'autre côté garde la feuille au centre de la
+   fenêtre. Elle part de 0 et grandit au même pas que le volet : quand la place manque, c'est elle qui cède. */
+.screenplay.hide-scenes { grid-template-columns: minmax(0, 300px) minmax(min(850px, calc(100% - 200px)), 1fr) minmax(200px, 300px); grid-template-areas: "scenes center side"; }
+.screenplay.hide-side { grid-template-columns: minmax(190px, 260px) minmax(min(850px, calc(100% - 190px)), 1fr) minmax(0, 260px); grid-template-areas: "scenes center side"; }
+/* La poignée du volet fermé reste au bord de la fenêtre, pas au bord de la colonne vide. */
+@media (min-width: 901px) {
+  .screenplay.hide-scenes:not(.hide-side):not(.has-board):not(.is-focus) > .edge-handle.is-left { grid-column: scenes-start / center-end; }
+  .screenplay.hide-side:not(.hide-scenes):not(.has-board):not(.is-focus) > .edge-handle.is-right { grid-column: center-start / side-end; }
+}
 .screenplay.hide-scenes.hide-side { grid-template-columns: minmax(0, 1fr); grid-template-areas: "center"; }
 .screenplay.hide-scenes .sp-scenes, .screenplay.hide-side .sp-side { display: none; }
 /* Les volets se détachent de la feuille par une ombre sur leur pourtour. */
