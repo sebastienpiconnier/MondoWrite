@@ -46,3 +46,17 @@ describe("copies de conflit des services (#132)", () => {
     expect(isOnDemandError(new Error("No such file or directory (os error 2)"))).toBe(false);
   });
 });
+
+describe("service nommé d'après le dossier (#132)", () => {
+  it("lit OneDrive, Dropbox, Google Drive et iCloud dans le chemin", async () => {
+    const { syncServiceOfPath, copiesService } = await import("../serviceCopies");
+    expect(syncServiceOfPath("C:\\Users\\seb\\OneDrive - Mairie\\Romans\\Pluie")).toBe("onedrive");
+    expect(syncServiceOfPath("/Users/seb/Dropbox/Romans/Pluie")).toBe("dropbox");
+    expect(syncServiceOfPath("/Users/seb/Library/CloudStorage/GoogleDrive-seb@x.fr/Mon Drive/Pluie")).toBe("google");
+    expect(syncServiceOfPath("/Users/seb/Documents/Pluie")).toBeNull();
+    const dropboxWords = [{ copy: "cartes/a (copie en conflit de Eddy).md", original: "cartes/a.md", service: "dropbox" as const }];
+    // Les mots de Dropbox seuls ne disent pas le service : le dossier, s'il est reconnu, l'emporte.
+    expect(copiesService(dropboxWords, "onedrive")).toBe("onedrive");
+    expect(copiesService(dropboxWords, null)).toBeNull();
+  });
+});

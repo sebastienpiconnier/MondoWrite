@@ -32,6 +32,8 @@ export interface AuthorEntry {
   color: string;
   /** Commentaires écrits sur cet appareil, dans l'ordre. */
   comments: string[];
+  /** Demande à écrire d'un relecteur (#130, ms), sinon absent. */
+  request?: number;
   /** Lignes inconnues (version future), réécrites telles quelles. */
   extra: string[];
 }
@@ -56,6 +58,11 @@ export function readAuthorFile(text: string): AuthorEntry {
   const entry: AuthorEntry = { name: "", color: "", comments: [], extra: [] };
   for (const line of text.replace(/\r\n?/g, "\n").split("\n")) {
     if (!line.trim() || line.trim() === HEAD) continue;
+    const r = /^request:\s?(\d{10,16})$/.exec(line.trim());
+    if (r) {
+      entry.request = Number(r[1]);
+      continue;
+    }
     const m = /^(name|color|comments):\s?(.*)$/.exec(line);
     if (!m) {
       entry.extra.push(line);
@@ -73,6 +80,7 @@ export function authorFile(entry: AuthorEntry): string {
   const lines = [HEAD, `name: ${oneLine(entry.name)}`.trimEnd()];
   if (isAuthorColor(entry.color)) lines.push(`color: ${entry.color}`);
   if (entry.comments.length > 0) lines.push(`comments: ${entry.comments.join(" ")}`);
+  if (entry.request) lines.push(`request: ${Math.round(entry.request)}`);
   return `${[...lines, ...entry.extra].join("\n")}\n`;
 }
 
@@ -149,3 +157,9 @@ export const commentAuthor = (files: AuthorFiles, id: string): Author | undefine
 
 /** Auteurs du projet, un par appareil, dans un ordre stable. */
 export const projectAuthors = (files: AuthorFiles): Author[] => read(files).authors;
+
+/** Le fichier de cet appareil, créé s'il manque (projet partagé : on voit avec qui), nom et couleur à jour. */
+export function withAuthorPresent(files: AuthorFiles, me: Me): AuthorFiles {
+  if (files[me.device]) return withAuthorName(files, me);
+  return { ...files, [me.device]: authorFile({ name: me.name, color: isAuthorColor(me.color) ? me.color : "", comments: [], extra: [] }) };
+}

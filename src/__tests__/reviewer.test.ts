@@ -106,7 +106,7 @@ describe("mode Relecteur dans le store", () => {
     state().addComment(scene, ID, "pleuvait des cordes");
     state().setSuggestion(scene, ID, "pleuvait");
     expect(await state().acceptSuggestion(scene, ID)).toBe(true);
-    expect(state().manuscript[scene]).toBe("<p>Il pleuvait ce soir.</p>");
+    expect(state().manuscript[scene]).toBe(`<p>Il <span data-comment="${ID}">pleuvait</span> ce soir.</p>`);
     expect(state().comments[scene][0].resolved).toBe(true);
     const { storage } = await import("../storage");
     expect(Object.values(await storage.readVersions(scene)).some((v) => v.includes("pleuvait des cordes"))).toBe(true);
@@ -130,5 +130,80 @@ describe("mode Relecteur dans le store", () => {
     expect(state().manuscript[scene]).toContain(`data-comment="${ID}"`);
     expect(state().manuscript[scene]).toContain("pleuvait");
     expect(await state().importComments(zip)).toEqual({ added: 0, detached: 0 });
+  });
+});
+
+describe("rôles et suggestions acceptées (#130, retours du 1er décembre)", () => {
+  it("rôles relus prudemment, demande montrée tant qu'elle n'est pas refusée", async () => {
+    const { readRoles, withRole, withDeclined, pendingRequest, sharedPeople } = await import("../roles");
+    const { authorFile } = await import("../authors");
+    const dev = "abcdefabcdefabcd";
+    expect(readRoles({ [dev]: { role: "reviewer" }, x: { role: "reviewer" }, ["bbbbbbbbbbbbbbbb"]: { role: "boss" } })).toEqual({ [dev]: { role: "reviewer" } });
+    let roles = withRole({}, dev, "reviewer");
+    expect(pendingRequest(roles, dev, 1000)).toBe(1000);
+    roles = withDeclined(roles, dev, 2000);
+    expect(pendingRequest(roles, dev, 1000)).toBe(0);
+    expect(pendingRequest(roles, dev, 3000)).toBe(3000);
+    expect(withRole(roles, dev, null)).toEqual({});
+    const people = sharedPeople({ [dev]: authorFile({ name: "Eddy", color: "", comments: [], extra: [], request: 1764576000000 }) }, roles, "cccccccccccccccc");
+    expect(people[0]).toMatchObject({ name: "Eddy", reviewer: true, request: 1764576000000, me: false });
+  });
+
+  it("une suggestion acceptée garde le texte remplacé, et y revient", () => {
+    const file = commentsFile([{ id: ID, date: "2026-12-01T09:00:00", text: "", quote: "des cordes", suggestion: "à verse", replaced: "des cordes", resolved: true }])!;
+    expect(file).toContain(">> à verse\n>>- des cordes");
+    expect(readCommentsFile(file)[0]).toMatchObject({ suggestion: "à verse", replaced: "des cordes", resolved: true });
+  });
+});
+
+describe("relecteur imposé et retour sur une acceptation", () => {
+  let scene = "";
+  beforeEach(async () => {
+    localStorage.clear();
+    useSettings.setState({ lang: "fr" });
+    useCosmos.setState({ loaded: false, screen: "home", projects: [], nodes: [], frames: [], edges: [], screenplay: null, savedScreenplay: null, plan: EMPTY_PLAN, manuscript: {}, comments: {}, lastFiles: {}, conflicts: [], past: [], future: [], reviewer: false, roles: {}, reviewCopy: false });
+    await state().start();
+    await state().createProject({ title: "Pluie", kind: "roman" });
+    scene = state().addCard({ x: 0, y: 0 }, "scene");
+    state().setManuscriptText(scene, `<p>Il <span data-comment="${ID}">pleuvait des cordes</span> ce soir.</p>`);
+  });
+  afterEach(() => useSettings.setState({ lang: "en" }));
+
+  it("l'auteur désigne ce relecteur : il ne sort pas seul du mode, il demande à écrire", async () => {
+    const { deviceId } = await import("../projectLock");
+    const { readAuthorFile } = await import("../authors");
+    useCosmos.setState({ roles: { [deviceId()]: { role: "reviewer" } } });
+    expect(state().reviewer).toBe(true);
+    state().setReviewer(false);
+    expect(state().reviewer).toBe(true);
+    state().setRole(deviceId(), false);
+    expect(state().roles[deviceId()]).toBeDefined();
+    state().requestWrite();
+    expect(readAuthorFile(state().authors[deviceId()]).request).toBeGreaterThan(0);
+    // L'auteur l'a libéré (rôle retiré, lu sur le disque) : le mode tombe.
+    useCosmos.setState({ roles: {} });
+    expect(state().reviewer).toBe(false);
+  });
+
+  it("une copie pour relecture s'ouvre en mode Relecteur", async () => {
+    const { unzipSync, strFromU8 } = await import("fflate");
+    const zip = await state().projectZip({ review: true });
+    const meta = JSON.parse(strFromU8(unzipSync(zip!.data)["cosmos.json"]));
+    expect(meta.reviewCopy).toBe(true);
+    expect(zip!.name).toContain("(relecture)");
+  });
+
+  it("revenir sur une acceptation rend le texte d'avant et rouvre la proposition", async () => {
+    state().addComment(scene, ID, "pleuvait des cordes");
+    state().setSuggestion(scene, ID, state().commentedText(scene, ID));
+    expect(state().comments[scene][0].suggestion).toBe("pleuvait des cordes");
+    state().setSuggestion(scene, ID, "pleuvait à verse");
+    expect(await state().acceptSuggestion(scene, ID)).toBe(true);
+    expect(state().manuscript[scene]).toContain("pleuvait à verse");
+    expect(state().comments[scene][0]).toMatchObject({ resolved: true, replaced: "pleuvait des cordes" });
+    expect(state().undoSuggestion(scene, ID)).toBe(true);
+    expect(state().manuscript[scene]).toContain(`<span data-comment="${ID}">pleuvait des cordes</span>`);
+    expect(state().comments[scene][0].resolved).toBeUndefined();
+    expect(state().comments[scene][0].replaced).toBeUndefined();
   });
 });

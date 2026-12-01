@@ -1719,6 +1719,10 @@ const scenarios = [
       await until(() => page.getByRole("button", { name: "Accepter", exact: true }).isVisible(), "l'auteur ne voit pas « Accepter »");
       await page.getByRole("button", { name: "Accepter", exact: true }).click();
       await until(async () => (await page.locator(".ms-page").innerText()).includes("Il pleuvait à verse ce soir."), "le passage n'a pas été remplacé");
+      // L'acceptation se défait depuis les commentaires résolus.
+      await page.locator(".comments-resolved summary").click();
+      await page.getByRole("button", { name: "Revenir au texte d’avant" }).click();
+      await until(async () => (await page.locator(".ms-page").innerText()).includes("Il pleuvait des cordes ce soir."), "le texte d'avant n'est pas revenu");
     },
   },
   {

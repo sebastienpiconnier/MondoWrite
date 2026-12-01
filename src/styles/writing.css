@@ -1308,6 +1308,19 @@ kbd { display: inline-block; min-width: 1.6em; padding: 1px 6px; border: 1px sol
 .icon-button.assistant-badge { width: auto; min-width: 0; min-height: 32px; display: inline-flex; align-items: center; gap: 6px; padding: 0 10px; border: 1px solid var(--accent); border-radius: 999px; color: var(--accent-ink); font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; white-space: nowrap; }
 .assistant-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
 @media (pointer: coarse) { .icon-button.assistant-badge { min-height: 44px; } }
+/* Pastille « Partagé » (#130, #131) : le projet est partagé, et avec qui ; pleine quand une demande à écrire attend. */
+.icon-button.sharing-badge { width: auto; min-width: 0; min-height: 32px; display: inline-flex; align-items: center; gap: 6px; padding: 0 10px; border: 1px solid var(--line); border-radius: 999px; color: var(--ink-2); font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; white-space: nowrap; }
+.icon-button.sharing-badge.has-request { border-color: var(--accent); color: var(--accent-ink); }
+.sharing-badge-dot { width: 7px; height: 7px; border-radius: 50%; border: 1.5px solid currentColor; }
+.sharing-badge.has-request .sharing-badge-dot { background: var(--accent); border-color: var(--accent); }
+@media (pointer: coarse) { .icon-button.sharing-badge { min-height: 44px; } }
+.sharing-list ul { list-style: none; margin: 4px 0; padding: 0; display: grid; gap: 6px; }
+.sharing-person { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.sharing-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--author); flex: none; }
+.sharing-name { flex: 1 1 auto; min-width: 0; }
+.sharing-role { color: var(--ink-2); font-size: 0.875rem; }
+.sharing-request { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; width: 100%; padding-left: 20px; color: var(--accent-ink); font-size: 0.875rem; }
+.comment-suggestion-state { color: var(--ink-2); font-size: 0.8125rem; }
 .ia-field-note { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 4px 0 0; font-size: 0.75rem; color: var(--ia-mark); }
 .ia-field-note .ghost-button { min-height: 32px; font-size: 0.75rem; }
 .ia-field-note.is-on-cover { color: var(--cover-muted); }

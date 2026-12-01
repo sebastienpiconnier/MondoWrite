@@ -8,8 +8,9 @@ import { useCosmos } from "../store";
 import { useSettings } from "../settings";
 import { fmt, useT } from "../i18n";
 import { isAnchored, orderComments, type SceneComment } from "../comments";
-import { commentAuthor, showsAuthors, type Author } from "../authors";
+import { commentAuthor, readAuthorFile, showsAuthors, type Author } from "../authors";
 import { MoreMenu } from "./MoreMenu";
+import { deviceId } from "../projectLock";
 
 const NO_COMMENTS: SceneComment[] = [];
 
@@ -34,6 +35,8 @@ export function CommentsPanel({
   // Les noms ne s'affichent qu'à partir de deux auteurs : rien ne change pour qui écrit seul.
   const authors = useCosmos((s) => s.authors);
   const authorOf = (id: string) => (showsAuthors(authors) ? commentAuthor(authors, id) : undefined);
+  // Commentaires écrits sur cet appareil : un relecteur ne touche qu'aux siens (#130).
+  const mine = useMemo(() => new Set(authors[deviceId()] ? readAuthorFile(authors[deviceId()]).comments : []), [authors]);
   const ordered = useMemo(() => orderComments(list, anchors), [list, anchors]);
   const open = ordered.filter((c) => !c.resolved);
   const resolved = ordered.filter((c) => c.resolved);
@@ -50,7 +53,7 @@ export function CommentsPanel({
       {open.length > 0 && (
         <ol className="comments-list">
           {open.map((c) => (
-            <CommentItem key={c.id} sceneId={sceneId} comment={c} author={authorOf(c.id)} anchored={isAnchored(c, anchors)} focused={focus?.id === c.id} edit={focus?.id === c.id && !!focus.edit} onGo={onGo} onRemove={remove} onNotice={onNotice} />
+            <CommentItem key={c.id} sceneId={sceneId} comment={c} author={authorOf(c.id)} anchored={isAnchored(c, anchors)} focused={focus?.id === c.id} edit={focus?.id === c.id && !!focus.edit} onGo={onGo} onRemove={remove} onNotice={onNotice} mine={mine.has(c.id)} />
           ))}
         </ol>
       )}
@@ -59,7 +62,7 @@ export function CommentsPanel({
           <summary>{fmt(t.resolved, { n: resolved.length })}</summary>
           <ol className="comments-list">
             {resolved.map((c) => (
-              <CommentItem key={c.id} sceneId={sceneId} comment={c} author={authorOf(c.id)} anchored={isAnchored(c, anchors)} focused={focus?.id === c.id} edit={false} onGo={onGo} onRemove={remove} onNotice={onNotice} />
+              <CommentItem key={c.id} sceneId={sceneId} comment={c} author={authorOf(c.id)} anchored={isAnchored(c, anchors)} focused={focus?.id === c.id} edit={false} onGo={onGo} onRemove={remove} onNotice={onNotice} mine={mine.has(c.id)} />
             ))}
           </ol>
         </details>
@@ -78,6 +81,7 @@ function CommentItem({
   onGo,
   onRemove,
   onNotice,
+  mine,
 }: {
   sceneId: string;
   comment: SceneComment;
@@ -89,13 +93,18 @@ function CommentItem({
   onGo: (id: string) => void;
   onRemove: (c: SceneComment) => void;
   onNotice: (n: { text: string; undo?: () => void }) => void;
+  mine: boolean;
 }) {
   const t = useT().comments;
   const reviewer = useCosmos((s) => s.reviewer);
   const proposal = useRef<HTMLTextAreaElement>(null);
   const pressing = useRef(false);
+  // Un relecteur ne modifie, ne résout ni ne supprime que ses propres commentaires.
+  const canEdit = !reviewer || mine;
+  const accepted = c.replaced !== undefined;
   const suggest = () => {
-    useCosmos.getState().setSuggestion(sceneId, c.id, c.quote);
+    // Le texte proposé part du passage tel qu'il est écrit (la citation peut être coupée).
+    useCosmos.getState().setSuggestion(sceneId, c.id, useCosmos.getState().commentedText(sceneId, c.id) ?? c.quote);
     requestAnimationFrame(() => proposal.current?.focus());
   };
   const accept = async () => {
@@ -145,6 +154,7 @@ function CommentItem({
       <textarea
         ref={field}
         className="comment-text"
+        readOnly={!canEdit}
         rows={1}
         value={c.text}
         placeholder={t.placeholder}
@@ -171,8 +181,11 @@ function CommentItem({
       {c.suggestion !== undefined && (
         <div className="comment-suggestion">
           <span className="comment-suggestion-label">{t.suggestion}</span>
-          {c.resolved ? (
-            <p className="comment-suggestion-text">{c.suggestion || t.suggestionRemoves}</p>
+          {c.resolved || !canEdit ? (
+            <p className="comment-suggestion-text">
+              {c.suggestion || t.suggestionRemoves}
+              {c.resolved && <span className="comment-suggestion-state"> · {accepted ? t.acceptedLabel : t.refusedLabel}</span>}
+            </p>
           ) : (
             <>
               <textarea
@@ -196,9 +209,24 @@ function CommentItem({
               </button>
             </div>
           )}
+          {!reviewer && accepted && (
+            <div className="comment-suggestion-actions">
+              <button
+                type="button"
+                className="ghost-button"
+                onClick={() => {
+                  if (useCosmos.getState().undoSuggestion(sceneId, c.id)) onNotice({ text: t.undoneAccept });
+                  else useCosmos.getState().openVersions(sceneId);
+                }}
+              >
+                {useCosmos.getState().commentedText(sceneId, c.id) === null ? t.openVersions : t.undoAccept}
+              </button>
+              {useCosmos.getState().commentedText(sceneId, c.id) === null && <p className="settings-hint">{t.undoDeleteHint}</p>}
+            </div>
+          )}
         </div>
       )}
-      {reviewer && c.suggestion === undefined && !c.resolved && (
+      {reviewer && mine && c.suggestion === undefined && !c.resolved && (
         <button type="button" className="link-button comment-suggest" onClick={suggest}>
           {t.suggest}
         </button>
@@ -217,16 +245,21 @@ function CommentItem({
             {date}
           </span>
         )}
-        <button type="button" className="ghost-button comment-resolve" disabled={!c.text.trim() && c.suggestion === undefined} onClick={() => useCosmos.getState().resolveComment(sceneId, c.id, !c.resolved)}>
-          {c.resolved ? t.reopen : t.resolve}
-        </button>
-        <MoreMenu
-          label={t.more}
-          items={[
-            ...(c.resolved ? [] : c.suggestion === undefined ? [{ label: t.suggest, onSelect: suggest }] : [{ label: t.removeSuggestion, onSelect: () => useCosmos.getState().setSuggestion(sceneId, c.id, null) }]),
-            { label: t.remove, danger: true, onSelect: () => onRemove(c) },
-          ]}
-        />
+        {/* Résoudre revient à l'auteur ; une suggestion acceptée se défait par « Revenir au texte d'avant ». */}
+        {!reviewer && !accepted && (
+          <button type="button" className="ghost-button comment-resolve" disabled={!c.text.trim() && c.suggestion === undefined} onClick={() => useCosmos.getState().resolveComment(sceneId, c.id, !c.resolved)}>
+            {c.resolved ? t.reopen : t.resolve}
+          </button>
+        )}
+        {canEdit && (
+          <MoreMenu
+            label={t.more}
+            items={[
+              ...(c.resolved ? [] : c.suggestion === undefined ? [{ label: t.suggest, onSelect: suggest }] : [{ label: t.removeSuggestion, onSelect: () => useCosmos.getState().setSuggestion(sceneId, c.id, null) }]),
+              { label: t.remove, danger: true, onSelect: () => onRemove(c) },
+            ]}
+          />
+        )}
       </div>
     </li>
   );

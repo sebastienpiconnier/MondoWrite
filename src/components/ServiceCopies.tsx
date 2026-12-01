@@ -6,16 +6,16 @@ import { fmt, useT } from "../i18n";
 import { useSettings } from "../settings";
 import { diffText, markdownPlain } from "../textDiff";
 import { META_FILE, SCREENPLAY_FILE } from "../storage/paths";
-import type { ServiceCopy } from "../serviceCopies";
+import { copiesService, type ServiceCopy } from "../serviceCopies";
+import { storage } from "../storage";
 import { DiffView } from "./VersionsDialog";
 
 type T = ReturnType<typeof useT>;
 
-/** Nom du service, ou « ton service de synchronisation » quand les copies viennent de plusieurs. */
+/** Nom du service : celui du dossier du projet s'il est reconnu, sinon « ton service de synchronisation ». */
 function serviceName(copies: readonly ServiceCopy[], t: T): string {
-  const services = new Set(copies.map((c) => c.service));
-  const s = t.serviceCopies.services;
-  return services.size === 1 ? s[[...services][0]] : s.several;
+  const service = copiesService(copies, storage.syncService?.() ?? null);
+  return service ? t.serviceCopies.services[service] : t.serviceCopies.services.several;
 }
 
 /** Ce que contient le fichier, dit en clair. */
@@ -99,7 +99,7 @@ export function ServiceCopiesDialog() {
           <section key={copy.copy} className="changes-scene" aria-label={label}>
             <h3>{label}</h3>
             <p className="settings-hint">
-              {t.serviceCopies.services[copy.service]} · {fmt(s.copyName, { name })}
+              {serviceName([copy], t)} · {fmt(s.copyName, { name })}
             </p>
             {same ? (
               <p>{s.same}</p>

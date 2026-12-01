@@ -4,7 +4,7 @@
 //   projets/ : le conteneur iCloud de l'app sur iPhone et iPad (synchronisé avec le Mac), sinon Documents.
 // Dans les deux cas : cosmos.json + cartes/*.md (+ scenario.fountain), exactement le même format.
 
-import { rootCopy } from "../serviceCopies";
+import { rootCopy, syncServiceOfPath } from "../serviceCopies";
 import { open, save } from "@tauri-apps/plugin-dialog";
 import { exists, mkdir, readDir, readFile, readTextFile, remove, rename, watch, writeFile, writeTextFile } from "@tauri-apps/plugin-fs";
 import { appDataDir, dirname, documentDir, homeDir, join } from "@tauri-apps/api/path";
@@ -753,6 +753,12 @@ export const tauriStorage: Storage = {
   location: () => (mobile || !current ? null : baseName(current)),
   // iCloud Drive range ses dossiers sous « Mobile Documents » (Mac comme iPhone) ; sur mobile sans dossier choisi,
   // les projets sont dans le conteneur iCloud de l'app quand la synchronisation est active.
+  // Service qui synchronise le dossier du projet (#132), d'après son chemin : nomme les copies de conflit justement.
+  syncService() {
+    if (!current) return null;
+    if (this.inIcloud?.()) return "icloud";
+    return syncServiceOfPath(plainPath(current));
+  },
   inIcloud() {
     if (!current) return false;
     if (!mobile) return plainPath(current).includes("/Mobile Documents/");

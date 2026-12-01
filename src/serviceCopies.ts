@@ -139,3 +139,23 @@ export const isOnDemandError = (err: unknown): boolean => {
   const text = err instanceof Error ? err.message : String(err ?? "");
   return ON_DEMAND.some((re) => re.test(text));
 };
+
+/** Service d'après le chemin du dossier (OneDrive, Dropbox, Google Drive, iCloud) ; null s'il n'est pas reconnu. */
+export function syncServiceOfPath(path: string): SyncService | null {
+  const p = path.replace(/\\/g, "/");
+  if (/\/Mobile Documents\//.test(p)) return "icloud";
+  if (/\/OneDrive( - [^/]+)?\//i.test(p)) return "onedrive";
+  if (/\/Dropbox( \([^/]+\))?\//i.test(p)) return "dropbox";
+  if (/\/(Google ?Drive|GoogleDrive-[^/]+|My Drive|Mon Drive|Mi unidad|La meva unitat)\//i.test(p)) return "google";
+  return null;
+}
+
+/**
+ * Service à nommer pour des copies : celui du dossier s'il est reconnu ; sinon celui que tous les noms désignent
+ * sans doute possible (Syncthing) ; sinon aucun (« ton service de synchronisation »). Les mots « copie en conflit »
+ * de Dropbox sont aussi ceux de Nextcloud ou de Box : à eux seuls, ils ne disent pas le service.
+ */
+export function copiesService(copies: readonly ServiceCopy[], folder: SyncService | null): SyncService | null {
+  if (folder) return folder;
+  return copies.length > 0 && copies.every((c) => c.service === "syncthing") ? "syncthing" : null;
+}

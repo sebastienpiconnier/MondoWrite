@@ -11,7 +11,7 @@ import { addNicknames, CAST_FIELDS, type CastField } from "./ai/cast";
 import { interactiveMeta } from "./interactive";
 import { deliverTextImage, forgetTextImage } from "./textImageState";
 import { manuscriptImages } from "./sceneImages";
-import { cleanQuote, cleanSuggestion, isCommentId, removeCommentFromElements, removeCommentMark, replaceCommented, sameButComments, withoutCommentMarks, type Comments, type SceneComment } from "./comments";
+import { cleanQuote, cleanSuggestion, isCommentId, removeCommentFromElements, removeCommentMark, markedText, replaceCommented, sameButComments, withoutCommentMarks, type Comments, type SceneComment } from "./comments";
 import { joinSynopses, mergeComments, mergeEdges, mergeScreenplayScenes, nextInStory } from "./sceneMerge";
 import { captureSpot, currentCaret, forgetSpot, readSpot } from "./resume";
 import { backupDate, backupKey, backupDue, backupName, backupsToRemove, mediaNamesOf, sortBackups } from "./backups";
@@ -99,7 +99,8 @@ import { fmt, getT } from "./i18n";
 import { demoProject } from "./demo";
 import { fileName } from "./screenplay/export";
 import { claimLock, deviceId, otherHolder, releaseLock } from "./projectLock";
-import { collabName, withAuthorComment, withAuthorName, type AuthorFiles, type Me } from "./authors";
+import { authorFile, collabName, isAuthorColor, readAuthorFile, withAuthorComment, withAuthorName, withAuthorPresent, type AuthorFiles, type Me } from "./authors";
+import { EMPTY_ROLES, isImposedReviewer, withDeclined, withRole, type Roles } from "./roles";
 import { endLoad, startLoad } from "./loadProgress";
 import { interactiveOffered, isInteractiveMeta, showsInteractive } from "./interactive";
 import { END_TARGET, choicesAfterUndo, choicesIn, cleanLabel, editChoice, renameTargets, sceneSlugs, withChoices, withEnding, type ChoiceLine, type EndingKind } from "./interactive/choices";
@@ -319,13 +320,28 @@ export interface CosmosState {
   resolveComment: (cardId: string, id: string, resolved: boolean) => void;
   /** Mode Relecteur sur cet appareil pour le projet ouvert (#130) : le texte des scènes ne se modifie pas. */
   reviewer: boolean;
+  /** Mode Relecteur choisi sur cet appareil ; refusé quand l'auteur l'impose (rôle, copie de relecture). */
   setReviewer: (on: boolean) => void;
+  /** Relecteurs désignés par l'auteur (#130), dans cosmos.json. */
+  roles: Roles;
+  /** Copie envoyée pour relecture : mode Relecteur sans en sortir. */
+  reviewCopy: boolean;
+  /** L'auteur règle une personne sur Relecteur (true) ou Coauteur (false). Refusé à un relecteur. */
+  setRole: (device: string, reviewer: boolean) => void;
+  /** L'auteur refuse la demande à écrire d'un relecteur. */
+  declineRequest: (device: string) => void;
+  /** Le relecteur imposé demande à écrire (ligne `request` de son fichier auteurs/). */
+  requestWrite: () => void;
   /** Texte proposé à la place du passage commenté (null : plus de suggestion, "" : supprimer le passage). */
   setSuggestion: (cardId: string, id: string, text: string | null) => void;
   /** L'auteur accepte : version de la scène gardée, passage remplacé, commentaire résolu. Faux si le passage a disparu. */
   acceptSuggestion: (cardId: string, id: string) => Promise<boolean>;
   /** L'auteur refuse : le commentaire est résolu, la suggestion reste lisible. */
   refuseSuggestion: (cardId: string, id: string) => void;
+  /** Revenir sur une suggestion acceptée : le texte remplacé revient, le commentaire est rouvert. */
+  undoSuggestion: (cardId: string, id: string) => boolean;
+  /** Texte actuel du passage marqué par un commentaire (roman : le passage ; scénario : l'élément), sinon null. */
+  commentedText: (cardId: string, id: string) => string | null;
   /** « Reprendre les commentaires de ce .zip » : ceux qui manquent, rattachés à leur passage quand il se retrouve. */
   importComments: (data: Uint8Array) => Promise<{ added: number; detached: number } | null>;
   /** Supprime un commentaire et sa marque ; rend de quoi l'annuler (`undoDeleteComment`). */
@@ -841,7 +857,7 @@ export interface CosmosState {
   /** Dernier recours : tout le projet (textes et réglages) dans un .zip, là où l'auteur le choisit. */
   exportProjectCopy: () => Promise<boolean>;
   /** Tout le projet (textes, réglages, images et PDF) dans un .zip, à ouvrir sur un autre ordinateur par « Importer un projet ». */
-  projectZip: (options?: { media?: boolean }) => Promise<{ name: string; extension: string; mime: string; data: Uint8Array } | null>;
+  projectZip: (options?: { media?: boolean; review?: boolean }) => Promise<{ name: string; extension: string; mime: string; data: Uint8Array } | null>;
   /**
    * Sauvegarde hors du projet (#14, backups.ts) : tout de suite (« Sauvegarder maintenant ») ou, après un
    * enregistrement réussi, au plus toutes les 30 minutes. Rend vrai si une sauvegarde a été écrite.
@@ -1458,18 +1474,36 @@ export const useCosmos = create<CosmosState>((set, get) => {
     set({ seen, lastVisit, ...(load ? { changesNotice: pending.length > 0 || moved } : {}) });
     if (seen !== before) await saveSeen(key, seen);
   };
+  /** Mode Relecteur imposé par l'auteur : rôle de cet appareil, ou copie envoyée pour relecture (#130). */
+  const imposedReview = () => get().reviewCopy || isImposedReviewer(get().roles, deviceId());
+  /** Remplace le passage d'un commentaire (la marque reste sur le nouveau texte). Faux si le passage a disparu. */
+  const putCommented = (cardId: string, id: string, text: string): boolean => {
+    const html = get().manuscript[cardId] ?? "";
+    if (html.includes(`data-comment="${id}"`)) {
+      const next = replaceCommented(html, id, text, true);
+      if (next === null) return false;
+      get().setManuscriptText(cardId, next);
+      return true;
+    }
+    const sp = get().screenplay;
+    if (!sp?.elements.some((el) => el.comments?.includes(id))) return false;
+    get().setScreenplay({ ...sp, elements: sp.elements.map((el) => (el.comments?.includes(id) ? { ...el, text } : el)) }, true);
+    return true;
+  };
   const openFiles = (all: FileMap): boolean => {
     if (depth > 0) external = true;
     // Copies de conflit d'un service de synchronisation (#132) : à part, jamais lues comme le projet.
     const { files, copies, texts } = splitServiceCopies(all);
-    set({ serviceCopies: copies, serviceCopyTexts: texts, reviewer: isReviewerOf(storage.current?.()) });
+    set({ serviceCopies: copies, serviceCopyTexts: texts });
     const project = deserialize(files);
     if (!project) return false;
     const { state, dirty } = openProject(project);
     set({
       ...state,
       // Nom ou couleur changés dans le profil depuis la dernière fois : le fichier de cet appareil suit (#128).
-      authors: withAuthorName(state.authors, me()),
+      // Projet partagé : cet appareil s'inscrit, pour que les autres voient avec qui il est partagé.
+      authors: state.shared ? withAuthorPresent(state.authors, me()) : withAuthorName(state.authors, me()),
+      reviewer: isReviewerOf(storage.current?.()) || state.reviewCopy || isImposedReviewer(state.roles, deviceId()),
       awaitingLayout: awaitingFrom(project.meta.layout, new Set(state.nodes.map((n) => n.id))),
       lastFiles: files,
       conflicts: [],
@@ -2044,50 +2078,74 @@ export const useCosmos = create<CosmosState>((set, get) => {
     },
     reviewer: false,
     setReviewer: (on) => {
+      if (!on && imposedReview()) return;
       const id = storage.current?.();
       if (id) setReviewerOf(id, on);
-      set({ reviewer: on });
+      set({ reviewer: on || imposedReview() });
+    },
+    roles: EMPTY_ROLES,
+    reviewCopy: false,
+    setRole: (device, reviewer) => {
+      if (get().reviewer) return;
+      const roles = withRole(get().roles, device, reviewer ? "reviewer" : null);
+      if (roles === get().roles) return;
+      set({ roles });
+      touch();
+    },
+    declineRequest: (device) => {
+      if (get().reviewer) return;
+      const roles = withDeclined(get().roles, device, Date.now());
+      if (roles === get().roles) return;
+      set({ roles });
+      touch();
+    },
+    requestWrite: () => {
+      if (!isImposedReviewer(get().roles, deviceId())) return;
+      const who = me();
+      const raw = get().authors[who.device];
+      const entry = raw ? readAuthorFile(raw) : { name: who.name, color: isAuthorColor(who.color) ? who.color : "", comments: [], extra: [] };
+      set({ authors: { ...get().authors, [who.device]: authorFile({ ...entry, request: Date.now() }) } });
+      touch();
     },
     setSuggestion: (cardId, id, text) => {
       const list = get().comments[cardId];
       const next = text === null ? undefined : cleanSuggestion(text);
       if (!list?.some((c) => c.id === id && c.suggestion !== next)) return;
-      set({ comments: { ...get().comments, [cardId]: list.map((c) => (c.id !== id ? c : next === undefined ? (({ suggestion: _s, ...rest }) => rest)(c) : { ...c, suggestion: next })) } });
+      set({ comments: { ...get().comments, [cardId]: list.map((c) => (c.id !== id ? c : next === undefined ? (({ suggestion: _s, replaced: _r, ...rest }) => rest)(c) : { ...c, suggestion: next })) } });
       touch();
     },
     acceptSuggestion: async (cardId, id) => {
       if (get().reviewer) return false;
       const comment = get().comments[cardId]?.find((c) => c.id === id);
       if (!comment || comment.suggestion === undefined) return false;
-      const proposal = comment.suggestion;
-      const html = get().manuscript[cardId] ?? "";
-      const sp = get().screenplay;
-      const inBook = html.includes(`data-comment="${id}"`);
-      const inScript = !!sp?.elements.some((el) => el.comments?.includes(id));
-      if (!inBook && !inScript) return false;
+      const before = get().commentedText(cardId, id);
+      if (before === null) return false;
       // Le filet : la scène telle qu'elle était, dans ses versions.
       await get().keepVersion(cardId, getT().comments.beforeSuggestion);
-      if (inBook) {
-        const next = replaceCommented(get().manuscript[cardId] ?? "", id, proposal);
-        if (next === null) return false;
-        get().setManuscriptText(cardId, next);
-      } else if (sp) {
-        const now = get().screenplay ?? sp;
-        get().setScreenplay(
-          {
-            ...now,
-            elements: now.elements.map((el) => {
-              if (!el.comments?.includes(id)) return el;
-              const rest = el.comments.filter((x) => x !== id);
-              const { comments: _gone, ...bare } = el;
-              return { ...(rest.length > 0 ? { ...bare, comments: rest } : bare), text: proposal };
-            }),
-          },
-          true,
-        );
-      }
-      get().resolveComment(cardId, id, true);
+      if (!putCommented(cardId, id, comment.suggestion)) return false;
+      // Le commentaire garde le texte remplacé : « Revenir au texte d'avant » le remet.
+      const list = get().comments[cardId] ?? [];
+      set({ comments: { ...get().comments, [cardId]: list.map((c) => (c.id === id ? { ...c, replaced: before, resolved: true } : c)) } });
+      touch();
       return true;
+    },
+    undoSuggestion: (cardId, id) => {
+      if (get().reviewer) return false;
+      const comment = get().comments[cardId]?.find((c) => c.id === id);
+      if (!comment || comment.replaced === undefined) return false;
+      // Une suppression acceptée n'a plus de marque : le passage est dans les versions de la scène.
+      if (get().commentedText(cardId, id) === null) return false;
+      if (!putCommented(cardId, id, comment.replaced)) return false;
+      const list = get().comments[cardId] ?? [];
+      set({ comments: { ...get().comments, [cardId]: list.map((c) => (c.id === id ? (({ replaced: _r, resolved: _x, ...rest }) => rest)(c) : c)) } });
+      touch();
+      return true;
+    },
+    commentedText: (cardId, id) => {
+      const html = get().manuscript[cardId];
+      if (html?.includes(`data-comment="${id}"`)) return markedText(html, id);
+      const el = get().screenplay?.elements.find((e) => e.comments?.includes(id));
+      return el ? el.text : null;
     },
     refuseSuggestion: (cardId, id) => get().resolveComment(cardId, id, true),
     importComments: async (data) => {
@@ -3377,9 +3435,10 @@ export const useCosmos = create<CosmosState>((set, get) => {
     },
     shared: false,
     setShared: (shared) => {
-      if (get().shared === shared) return;
-      // Partagé : plusieurs personnes l'ouvrent en écriture, la lecture seule d'un projet ouvert ailleurs tombe.
-      set({ shared, ...(shared ? { lockedBy: null } : {}) });
+      if (get().shared === shared || imposedReview()) return;
+      // Partagé : plusieurs personnes l'ouvrent en écriture, la lecture seule d'un projet ouvert ailleurs tombe ;
+      // cet appareil s'inscrit dans auteurs/ pour que les autres voient avec qui le projet est partagé.
+      set({ shared, ...(shared ? { lockedBy: null, authors: withAuthorPresent(get().authors, me()) } : {}) });
       touch();
     },
     hideWires: false,
@@ -4585,7 +4644,17 @@ export const useCosmos = create<CosmosState>((set, get) => {
     },
     projectZip: async (options) => {
       const { zip } = await import("./export/zip");
-      const entries: { path: string; data: string | Uint8Array }[] = Object.entries(currentFiles()).map(([path, data]) => ({ path, data }));
+      const entries: { path: string; data: string | Uint8Array }[] = Object.entries(currentFiles()).map(([path, data]) => {
+        // Copie pour relecture (#130) : elle s'ouvrira en mode Relecteur, sans en sortir.
+        if (options?.review && path === META_FILE) {
+          try {
+            return { path, data: JSON.stringify({ ...JSON.parse(data), reviewCopy: true }, null, 2) };
+          } catch {
+            return { path, data };
+          }
+        }
+        return { path, data };
+      });
       // Images, galeries et PDF des cartes : les fichiers de medias/ voyagent avec le projet (pas dans une sauvegarde).
       const names = new Set<string>();
       if (options?.media !== false) {
@@ -4607,7 +4676,8 @@ export const useCosmos = create<CosmosState>((set, get) => {
           if (path) entries.push({ path, data: text });
         }
       }
-      return { name: `${fileName(get().title, "mondowrite")}.zip`, extension: "zip", mime: "application/zip", data: zip(entries) };
+      const base = fileName(get().title, "mondowrite");
+      return { name: `${options?.review ? fmt(getT().reviewer.copyName, { name: base }) : base}.zip`, extension: "zip", mime: "application/zip", data: zip(entries) };
     },
     backupNow: () => writeBackup(true),
     backupsFor: null,
@@ -5052,4 +5122,11 @@ useCosmos.subscribe((s, prev) => {
     junctionsQueued = false;
     useCosmos.getState().syncJunctions();
   });
+});
+
+// Rôles changés (l'auteur a désigné ou libéré ce relecteur, lu sur le disque ou réglé ici) : le mode suit (#130).
+useCosmos.subscribe((s, prev) => {
+  if (s.roles === prev.roles && s.reviewCopy === prev.reviewCopy) return;
+  const next = isReviewerOf(storage.current?.()) || s.reviewCopy || isImposedReviewer(s.roles, deviceId());
+  if (next !== s.reviewer) useCosmos.setState({ reviewer: next });
 });

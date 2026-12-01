@@ -4,7 +4,7 @@
 // le seul chemin vers ces fenêtres sur PC, iPad et iPhone, qui n'ont pas de barre des menus. Les onglets des
 // Réglages ne gardent que des réglages.
 
-import { ReviewerSettings } from "./Reviewer";
+import { ReviewerSettings, SharingList } from "./Reviewer";
 import { SPELLCHECK_MODES, isSpellcheckMode } from "../writingAids";
 import { openGuide } from "../help";
 import { isTypographySetting } from "../typography";
@@ -398,6 +398,7 @@ export function Settings({ project = true }: { project?: boolean }) {
             </>
           )}
           {/* Mode Relecteur (#130) : réglage de cet appareil pour ce projet. */}
+          {shared && <SharingList />}
           <ReviewerSettings />
           {/* Assistant externe (#62) : ce projet ouvert à l'assistant, si l'auteur l'a autorisé (onglet IA). */}
           <McpProjectSetting />

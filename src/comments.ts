@@ -20,10 +20,15 @@ export interface SceneComment {
    * réécrit à la même place.
    */
   suggestion?: string;
+  /**
+   * Suggestion acceptée : le texte qu'elle a remplacé, pour pouvoir y revenir. Ligne « >>- … » sous la suggestion ;
+   * une version d'avant la lit comme du texte du commentaire et la réécrit à la même place.
+   */
+  replaced?: string;
 }
 
 /** Une suggestion tient sur une ligne. */
-export const SUGGESTION_MAX = 2000;
+export const SUGGESTION_MAX = 10000;
 export const cleanSuggestion = (text: string) => text.replace(/\s+/g, " ").trim().slice(0, SUGGESTION_MAX);
 
 /** Commentaires de chaque scène, par identifiant de carte. */
@@ -71,7 +76,10 @@ export function commentsFile(list: readonly SceneComment[]): string | null {
   const blocks = kept.map((c) => {
     const lines = [`## ${c.id} · ${c.date}${c.resolved ? " · resolved" : ""}`];
     if (c.quote) lines.push(`> ${cleanQuote(c.quote)}`);
-    if (c.quote && c.suggestion !== undefined) lines.push(c.suggestion ? `>> ${cleanSuggestion(c.suggestion)}` : ">>");
+    if (c.quote && c.suggestion !== undefined) {
+      lines.push(c.suggestion ? `>> ${cleanSuggestion(c.suggestion)}` : ">>");
+      if (c.replaced !== undefined) lines.push(c.replaced ? `>>- ${cleanSuggestion(c.replaced)}` : ">>-");
+    }
     // Une ligne du texte qui ressemblerait à un en-tête est protégée par une barre oblique inverse.
     for (const line of c.text.replace(/\r\n?/g, "\n").replace(/\s+$/, "").split("\n")) lines.push(HEAD_RE.test(line) || /^\\+## /.test(line) ? `\\${line}` : line);
     return lines.join("\n");
@@ -115,6 +123,10 @@ export function readCommentsFile(raw: string): SceneComment[] {
     }
     if (current.lines.length === 0 && current.quote && current.suggestion === undefined && /^>>( |$)/.test(line)) {
       current.suggestion = cleanSuggestion(line.slice(2));
+      continue;
+    }
+    if (current.lines.length === 0 && current.suggestion !== undefined && current.replaced === undefined && /^>>-( |$)/.test(line)) {
+      current.replaced = cleanSuggestion(line.slice(3));
       continue;
     }
     current.lines.push(line.replace(/^\\(\\*## )/, "$1"));
@@ -185,15 +197,29 @@ export function withoutCommentMarks(html: string): string {
   return doc.body.innerHTML;
 }
 
-/** HTML où le passage d'un commentaire est remplacé par `text` (sans marque) ; null si la marque n'y est plus. */
-export function replaceCommented(html: string, id: string, text: string): string | null {
+/**
+ * HTML où le passage d'un commentaire est remplacé par `text` ; null si la marque n'y est plus. Avec `keepMark`, le
+ * nouveau texte garde la marque (une suggestion acceptée se défait ainsi) ; un texte vide n'en garde aucune.
+ */
+export function replaceCommented(html: string, id: string, text: string, keepMark = false): string | null {
   if (!isCommentId(id) || !html.includes(`data-comment="${id}"`)) return null;
   const doc = new DOMParser().parseFromString(`<body>${html}</body>`, "text/html");
   const spans = Array.from(doc.body.querySelectorAll(`span[data-comment="${id}"]`));
   if (spans.length === 0) return null;
-  spans.forEach((span, i) => span.replaceWith(...(i === 0 && text ? [doc.createTextNode(text)] : [])));
+  spans.forEach((span, i) => {
+    if (i === 0 && text && keepMark) span.replaceChildren(doc.createTextNode(text));
+    else span.replaceWith(...(i === 0 && text ? [doc.createTextNode(text)] : []));
+  });
   doc.body.normalize();
   return doc.body.innerHTML;
+}
+
+/** Texte du passage marqué par un commentaire, tel qu'il est écrit (null : la marque n'y est plus). */
+export function markedText(html: string, id: string): string | null {
+  if (!isCommentId(id) || !html.includes(`data-comment="${id}"`)) return null;
+  const doc = new DOMParser().parseFromString(`<body>${html}</body>`, "text/html");
+  const spans = Array.from(doc.body.querySelectorAll(`span[data-comment="${id}"]`));
+  return spans.length === 0 ? null : spans.map((span) => span.textContent ?? "").join(" ").replace(/\s+/g, " ").trim();
 }
 
 /** Deux scénarios qui ne diffèrent que par les notes de commentaire de leurs éléments (mode Relecteur). */

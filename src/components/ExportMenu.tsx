@@ -262,7 +262,14 @@ export function ExportMenu() {
           ]),
     // La Bible a sa fenêtre (pour qui, parties, rendu, aperçu, PDF, Word ou Markdown).
     { title: x.bible, items: [{ key: "bible", label: all.bibleExport.menu, open: () => useCosmos.getState().setDialog("bibleExport") }] },
-    { title: x.project, items: [{ key: "project-zip", extension: "zip", label: x.projectZip, build: () => useCosmos.getState().projectZip() }] },
+    {
+      title: x.project,
+      items: [
+        { key: "project-zip", extension: "zip", label: x.projectZip, build: () => useCosmos.getState().projectZip() },
+        // Copie pour un relecteur (#130) : elle s'ouvre en mode Relecteur, sans en sortir.
+        { key: "project-review", extension: "zip", label: all.reviewer.exportItem, build: () => useCosmos.getState().projectZip({ review: true }) },
+      ],
+    },
     { title: x.canvas, empty: x.emptyCanvas, items: CANVAS_FORMATS.map((f) => ({ key: `canvas-${f}`, extension: f === "pdfLarge" ? "pdf" : f, label: canvasLabels[f], build: canvasFile(f) })) },
   ] as Group[];
   const failed = message === t.failed || message === all.interactive.web.compileFailed || message === x.emptyManuscript || message === x.emptyCanvas || message === x.emptyBible;

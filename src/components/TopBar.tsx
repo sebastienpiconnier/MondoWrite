@@ -4,6 +4,7 @@ import { BrandMark, Wordmark } from "./BrandMark";
 import { useVocab } from "../vocab";
 import { Settings } from "./Settings";
 import { AssistantBadge } from "./AssistantBadge";
+import { SharingBadge } from "./SharingBadge";
 import { ExportMenu } from "./ExportMenu";
 import { AiMenu } from "./AiMenu";
 import { AtelierBadge } from "./Atelier";
@@ -150,6 +151,7 @@ export function TopBar() {
         </button>
         {/* Trois groupes (règles d'Apple pour une barre d'outils) : produire, retrouver, régler. */}
         <div className="tb-group">
+          <SharingBadge />
           <AssistantBadge />
           <AtelierBadge />
           <AiMenu />

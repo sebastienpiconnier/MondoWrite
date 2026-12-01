@@ -9,6 +9,7 @@
 // - Navigateur (npm run dev) : les mêmes fichiers simulés dans localStorage, une clé par projet.
 // Plusieurs projets : le stockage en liste les connus (écran d'accueil) et travaille sur celui qu'on sélectionne.
 
+import type { SyncService } from "../serviceCopies";
 import type { ScrivenerSource } from "../import/scrivener/mapping";
 import type { Project, ProjectMeta } from "../types";
 import { cardToFile, fileToCard, htmlToMarkdown, markdownToHtml } from "./markdown";
@@ -55,6 +56,8 @@ export interface Storage {
   gatherStray?(): Promise<number>;
   /** Le projet ouvert est-il synchronisé par iCloud (pour dire « celle d'iCloud » dans un conflit) ? Faux ailleurs. */
   inIcloud?(): boolean;
+  /** Service qui synchronise le dossier du projet ouvert, lu dans son chemin (#132) ; null s'il n'est pas reconnu. */
+  syncService?(): SyncService | null;
   /** Nom du dossier projet choisi (null dans le navigateur, sur mobile, ou si rien n'est choisi). */
   location(): string | null;
   /** Demande un dossier à l'auteur (Tauri uniquement). Renvoie false si annulé. */

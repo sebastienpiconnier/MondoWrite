@@ -56,6 +56,13 @@ Décidé le 23 novembre 2026. Les issues du lot (jalon « Lot 16 · Collaboratio
   même place). L'auteur l'accepte (version de la scène gardée, passage remplacé, commentaire résolu) ou la refuse
   (résolu, suggestion lisible). « Reprendre les commentaires d'un .zip » rattache chaque commentaire à son passage
   quand la citation se retrouve mot pour mot. Écart : une insertion se propose en remplaçant un passage voisin.
+- [x] Retours du 1er décembre 2026 : rôles par personne (`roles.ts`, bloc `roles` de cosmos.json, « Partagé avec »
+  dans Réglages › Ce projet et pastille « Partagé · N » de la barre du haut) ; un relecteur désigné ne sort pas seul
+  du mode, il « Demande à écrire » (ligne `request` de son fichier auteurs/), l'auteur accepte ou refuse ; « Projet
+  pour relecture (.zip) » (Exporter) donne une copie `reviewCopy` qui reste en relecture. Un relecteur ne résout pas
+  et ne touche qu'à ses commentaires. Une suggestion acceptée garde la marque et le texte remplacé (ligne `>>- …`) :
+  « Revenir au texte d'avant » (une suppression acceptée renvoie aux versions de la scène). Un projet partagé
+  inscrit chaque appareil dans auteurs/ dès l'ouverture. Suivi des modifications à la Word : pas dans ce lot.
 
 ## Lot C · Projet partagé (#131)
 
@@ -140,7 +147,8 @@ construire et plus facile à comprendre. Repose sur les versions des scènes (`v
   (`splitServiceCopies` à l'ouverture et à chaque relecture) : bandeau, fenêtre « Deux versions du même fichier »
   (comparaison, Garder la version du projet, Garder l'autre ; le texte d'une scène remplacée va d'abord dans ses
   versions). Ouverture refusée par un fichier seulement en ligne : message `cloud` avec « Toujours conserver sur cet
-  appareil » (`isOnDemandError`, codes 362 à 400 de Windows). Guide : à rédiger sur demande.
+  appareil » (`isOnDemandError`, codes 362 à 400 de Windows). Guide : à rédiger sur demande. Le service nommé est
+  celui du chemin du dossier (`syncServiceOfPath`, `storage.syncService`), jamais deviné des seuls mots de la copie.
 
 ## Lot E · iPhone et iPad (#129)
 

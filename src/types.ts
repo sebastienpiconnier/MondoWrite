@@ -157,6 +157,10 @@ export interface ProjectMeta {
   hideWires?: boolean;
   /** Projet partagé entre plusieurs auteurs (#131) : fusion à trois, verrou assoupli, réservations. Écrit seulement s'il est vrai. */
   shared?: boolean;
+  /** Rôles du projet partagé (#130) : relecteurs désignés par l'auteur, par appareil. Écrit seulement s'il y en a. */
+  roles?: Record<string, { role: "reviewer"; declined?: number }>;
+  /** Copie envoyée pour relecture (#130) : s'ouvre en mode Relecteur, sans en sortir. Écrit seulement s'il est vrai. */
+  reviewCopy?: boolean;
   /** Mode de l'IA pour ce projet : « atelier » (l'IA peut proposer du texte, marqué et journalisé). Absent : « gardienne ». */
   aiMode?: "atelier";
   /** Copies Markdown (manuscrit, bible, canevas) dans markdown/. Absent : oui ; false : arrêtées. */
