@@ -1023,7 +1023,7 @@
 </ul>
 <div class="note" data-label="OneDrive"><p>OneDrive doesn’t work for syncing with an iPhone or iPad: iOS doesn’t let an app pick a OneDrive folder (it appears greyed out in the picker). On a computer, a OneDrive folder works as a cloud folder, but only between computers. To connect a PC and an iPhone, use Dropbox.</p></div>
 <p>On iPhone and iPad the app reloads the open project every 20 seconds and when you come back to it. On a computer, it sees changes as soon as they arrive in the folder.</p>
-<div class="note" data-label="Avoid"><p>Don’t write on two devices at the same time: syncing sometimes takes a few seconds. If the same file changed on both sides, the app keeps both versions and lets you choose.</p></div>
+<div class="note" data-label="Avoid"><p>Don’t write on two devices at the same time: syncing sometimes takes a few seconds. If the same file changed on both sides, the app keeps both versions and lets you choose. To write with others, see <a href="#writing-together">Writing together</a>.</p></div>
 <p>To delete a project from all your devices: on iPhone and iPad, <span class="ui">Delete project…</span> in the <span class="ui">⋯</span> menu of the projects page; on a computer, move its folder to the trash (in the Finder: iCloud Drive › MondoWrite › projets).</p>
 
 <h3>Editing outside MondoWrite</h3>
@@ -1038,7 +1038,40 @@
 <div class="tip" data-label="Backups"><p>Automatic backups stay on the device: also keep your projects in a synced folder (iCloud Drive, Dropbox, OneDrive) or copy them elsewhere from time to time. Since they are text files, they take up very little space.</p></div>
 
 <!-- ===================================================================================== -->
-<h2 id="settings"><span class="num">Chapter 14</span>Settings and appearance</h2>
+<h2 id="writing-together"><span class="num">Chapter 14</span>Writing together</h2>
+
+<p class="lead">Write a project with one or more co-authors, or have it reviewed, with no account and no server: the project stays a folder, shared through the service you already use (Dropbox, OneDrive, Google Drive, iCloud Drive). Everyone writes in turn; MondoWrite warns you and never loses a text. As long as a project isn’t shared, nothing in this chapter shows up.</p>
+
+<h3>Sharing a project</h3>
+<ol>
+  <li>Put the project folder in a folder you share with your co-authors through your service: <span class="ui">Share</span> the folder from the Dropbox, OneDrive or Google Drive website or app, or <span class="ui">Share Folder</span> in the Finder for iCloud Drive.</li>
+  <li>In MondoWrite, tick <span class="ui">Settings</span> › <span class="ui">This project</span> › <span class="ui">Writing together</span> › <span class="ui">This project is shared</span>.</li>
+  <li>Each co-author, once the folder has arrived on their computer, opens it with <span class="ui">Open folder…</span> on the projects page.</li>
+</ol>
+<p>In a shared project, several people open it at the same time, for writing. What each changes in different scenes or cards is brought together when saving; if the same scene changed on both sides, MondoWrite asks which one to keep, losing nothing.</p>
+<p>In <span class="ui">You, the writer</span> › <span class="ui">Writing together</span>, choose <span class="ui">Your colour</span>: together with your pen name (or else your first name), it marks you for the others, on your comments and on the scenes you take. The <span class="ui">Shared · N</span> chip in the top bar says who you write with, each person’s role and how many scenes they hold; <span class="ui">Shared with</span>, in the same settings panel, gives the same list. Names only show from two authors on: alone on several devices, nothing changes.</p>
+<div class="note" data-label="On a computer"><p>Sharing is designed for computers (Mac, Windows, Linux). On iPhone and iPad it hasn’t been tried yet: keep them for writing alone, or for reviewing.</p></div>
+
+<h3>Taking a scene</h3>
+<p>To write or rewrite a scene without anyone else touching it, open it in the Manuscript or the Screenplay and choose <span class="ui">I’ll take this scene</span>, in the <span class="ui">Scene</span> tab of the right column. It stays yours as long as needed, several days if need be, until <span class="ui">Give it back</span>. Your co-authors see it read-only: a chip with your initial and colour marks it in the scene list, the Outline, the sequencer, the timeline and on its canvas card, and in the text a line of your colour runs down the margin with “Eddy has been writing this scene since Monday”.</p>
+<p>A click in a scene someone else has taken opens a bubble: <span class="ui">Ask them to give it back</span> (they see the request in their <span class="ui">Scene</span> tab and in the <span class="ui">Shared</span> chip), or <span class="ui">Take it back…</span>, after confirming, if that person isn’t writing it right now. If two co-authors take the same scene almost at once, the first keeps it and the other is told. The <span class="ui">Reserved scenes</span> menu, at the top of the scene list, shows only yours, the free ones, or one person’s. The <span class="ui">Scene</span> tab also says who changed it last (“Changed by Eddy, Tuesday”); in the list, a pencil marks scenes changed by a co-author.</p>
+<p>The canvas and the outline are shared differently: when a co-author moves cards or changes the outline or frames, they take the lead for a few minutes. A banner tells the others, for whom canvas and outline stay read-only; writing your own scenes is always possible. The lead comes back after five minutes without reorganizing, or when they leave the project.</p>
+
+<h3>Seeing what the others changed</h3>
+<p>When the project opens, a banner says what moved since your last visit: “Eddy changed 3 scenes since your last visit”. <span class="ui">See the changes</span> opens the <span class="ui">Your co-authors’ changes</span> window (also from the palette, <span class="ui">Co-authors’ changes…</span>): for each scene, what left is struck through and what arrived underlined. <span class="ui">Accept</span> marks it as seen; <span class="ui">Go back to my version</span> puts your text back and keeps theirs in the scene’s versions; <span class="ui">Accept all</span> accepts everything at once. Reorganizations of the canvas and outline are only listed. The first opening on a device has nothing to review: everything there becomes your last visit.</p>
+
+<h3>Having it reviewed</h3>
+<p>A reviewer comments and suggests, without changing the text. To review yourself, tick <span class="ui">Review this project (Reviewer mode)</span> in <span class="ui">Settings</span> › <span class="ui">This project</span> › <span class="ui">Writing together</span> (on this device only); a banner reminds you, with <span class="ui">Leave Reviewer mode</span>. Select a passage, <span class="ui">Comment</span>, then <span class="ui">Suggest other wording</span>: write the text to put in its place, or leave it empty to suggest removing the passage. The author sees the suggestion in the <span class="ui">Comments</span> tab: <span class="ui">Accept</span> replaces the passage (a version of the scene is kept first), <span class="ui">Turn down</span> files it away. An accepted suggestion keeps the replaced text: <span class="ui">Go back to the earlier text</span> restores it.</p>
+<p>In a shared project you can hand the review to someone: in <span class="ui">Shared with</span> (or the <span class="ui">Shared</span> chip menu), choose <span class="ui">Reviewer</span> next to their name. They can no longer leave the mode on their own: their banner offers <span class="ui">Ask to write</span>, and the request reaches you in the chip, with <span class="ui">Accept</span> and <span class="ui">Decline</span>. A reviewer doesn’t resolve comments and only touches their own.</p>
+<p>Without a shared folder, send <span class="ui">Export</span> › <span class="ui">Project for review (.zip)</span>: a copy that opens in Reviewer mode by itself. The reviewer imports it, comments, then sends it back with <span class="ui">Export</span> › <span class="ui">Full project for another computer</span>. On your side, <span class="ui">Bring in comments from a .zip…</span> (<span class="ui">Settings</span> › <span class="ui">This project</span> › <span class="ui">Writing together</span>) brings in only their comments and suggestions, each attached to its passage when the quote is found word for word.</p>
+
+<h3>When the service keeps two versions</h3>
+<p>If a file changed on two devices before syncing caught up, Dropbox, OneDrive, Google Drive, iCloud Drive or Syncthing keep a duplicate next to it. MondoWrite recognizes it, never reads it as a card and flags it with a banner. <span class="ui">Compare</span> opens <span class="ui">Two versions of the same file</span> (also from the palette, <span class="ui">Two versions of a file…</span>): differences are struck through and underlined, then <span class="ui">Keep the project’s version</span> or <span class="ui">Keep the other one</span>; the text of a replaced scene first goes into its versions. To mix the two, copy what you need first.</p>
+<p>With files on demand (OneDrive, Google Drive, Dropbox), a project with some files only online doesn’t open: the message suggests <span class="ui">Always keep on this device</span> on the project folder, in Explorer or the Finder.</p>
+<div class="tip" data-label="Safety nets"><p>Nothing gets lost along the way: every scene keeps its versions, and the automatic backups stay on each device, outside the shared folder.</p></div>
+
+<!-- ===================================================================================== -->
+<h2 id="settings"><span class="num">Chapter 15</span>Settings and appearance</h2>
 
 <p>The <span class="ui">Settings</span> button (the sliders, at the top right) first opens the app menu, the same on computer, iPad and iPhone: <span class="ui">Settings…</span>, <span class="ui">Trash (n)</span> (project open), <span class="ui">Backups…</span> (installed app), <span class="ui">Commands…</span> (the palette), then <span class="ui">Guided tour</span>, <span class="ui">User guide</span>, <span class="ui">Keyboard shortcuts</span> and <span class="ui">About MondoWrite</span>. <span class="ui">Settings…</span> (<kbd>Ctrl</kbd> <kbd>,</kbd>) opens four tabs, which hold settings only: <span class="ui">This project</span> (when a project is open), <span class="ui">General</span>, <span class="ui">Writing</span> and <span class="ui">AI</span>. In <span class="ui">This project</span> and <span class="ui">General</span>, settings are grouped into folding panels, one open at a time, and each closed panel says where it stands: <span class="ui">Screenplay page</span>, <span class="ui">Project files</span>, <span class="ui">Writing together</span>, <span class="ui">AI for this project</span>; <span class="ui">Language and appearance</span>, <span class="ui">Author profile</span>, <span class="ui">App</span>, <span class="ui">Free photos</span>. A link that leads to a setting (the <span class="ui">Workshop</span> marker, the <span class="ui">Shared</span> chip…) opens the right panel directly.</p>
 <figure><img src="images/en/reglages.jpg"><figcaption>Settings.</figcaption></figure>
@@ -1076,7 +1109,7 @@
 <p>Notes taken with the Notebook of an earlier version remain cards “to sort”: <span class="ui">To sort · N</span>, on the canvas, lists them, with a dotted outline around each; as soon as you move one or link it to another card, it leaves the list.</p>
 
 <!-- ===================================================================================== -->
-<h2 id="shortcuts"><span class="num">Chapter 15</span>Keyboard shortcuts</h2>
+<h2 id="shortcuts"><span class="num">Chapter 16</span>Keyboard shortcuts</h2>
 <p>The full list opens at any time with <kbd>Ctrl</kbd> <kbd>/</kbd>. On a Mac, <kbd>Ctrl</kbd> becomes <kbd>⌘</kbd> and <kbd>Alt</kbd> becomes <kbd>⌥</kbd>. In the list, type an action name or a key combination. You can leave out accents.</p>
 
 <h3>Everywhere</h3>
@@ -1140,7 +1173,7 @@
 </table>
 
 <!-- ===================================================================================== -->
-<h2 id="faq"><span class="num">Chapter 16</span>Frequently asked questions</h2>
+<h2 id="faq"><span class="num">Chapter 17</span>Frequently asked questions</h2>
 
 <h4>Where are my texts saved?</h4>
 <p>In the folder you chose when creating the project. The path isn’t shown in the app: find it with <span class="ui">Open folder…</span>, or search your computer for the <code>cosmos.json</code> file.</p>

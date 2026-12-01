@@ -884,7 +884,7 @@ export const en: Messages = {
     requests: "{name} asks to write",
     grant: "Accept",
     decline: "Decline",
-    notShared: "This project isn’t shared. Tick “Shared project” in Settings › This project to write it with others.",
+    notShared: "This project isn’t shared. Tick “This project is shared” in Settings › This project › Writing together to write it with others.",
     open: "Project sharing",
     badgeAria: "Project sharing: {label}",
     grantOf: "Let {name} write",

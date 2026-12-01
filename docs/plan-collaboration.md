@@ -1,6 +1,6 @@
 # Plan : collaboration (lot 16)
 
-> **Statut : lots A (#128), C (#131), F (#135), D (#132) et B (#130) codés le 30 novembre 2026, à essayer par l'auteur. Lot E (#129) laissé de côté pour l'instant.**
+> **Statut : lots A (#128), C (#131), F (#135), D (#132) et B (#130) codés le 30 novembre 2026, à essayer par l'auteur. Lot E (#129) laissé de côté pour l’instant. Guide : chapitre « Écrire à plusieurs » rédigé le 1er décembre 2026 (fr, en, es).**
 
 Écrire à plusieurs et faire relire, **sans compte ni serveur** : le projet reste un dossier de fichiers Markdown et
 Fountain, partagé par le service que les auteurs utilisent déjà (Dropbox, OneDrive, Google Drive, iCloud Drive).
