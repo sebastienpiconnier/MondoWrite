@@ -741,7 +741,7 @@ export function Manuscript() {
         : sceneWords;
 
   return (
-    <div className={`manuscript${panels.scenes ? "" : " hide-scenes"}${panels.side ? "" : " hide-side"}${panels.meta ? "" : " hide-meta"}${focusMode ? " is-focus" : ""}${board ? " has-board" : ""}${focusMode && writing.typewriter ? " is-typewriter" : ""}${chrome.quiet ? " is-quiet" : ""}${chrome.typing ? " is-typing" : ""}${chrome.pointerOff ? " is-pointer-off" : ""}`}
+    <div className={`manuscript${panels.scenes ? "" : " hide-scenes"}${panels.side ? "" : " hide-side"}${panels.meta ? "" : " hide-meta"}${focusMode ? " is-focus" : ""}${board ? " has-board" : ""}${writing.showStructure ? "" : " hide-structure"}${focusMode && writing.typewriter ? " is-typewriter" : ""}${chrome.quiet ? " is-quiet" : ""}${chrome.typing ? " is-typing" : ""}${chrome.pointerOff ? " is-pointer-off" : ""}`}
       ref={rootRef}
       style={focusMode ? { ["--focus-col" as string]: FOCUS_COLUMN_EM[writing.column] } : undefined}
     >
@@ -1090,6 +1090,8 @@ export function Manuscript() {
                 [
                   t.app.menuSections.view,
                   [
+                    // Structure (titres des chapitres, séparateurs de scènes, repères d'un roman interactif) : cachée pour lire d'une traite.
+                    { label: writing.showStructure ? t.screenplay.structureHide : t.screenplay.structureShow, onSelect: () => { const st = useSettings.getState(); st.setWriting({ ...st.writing, showStructure: !st.writing.showStructure }); } },
                     { label: t.synopsisView.menu, onSelect: () => useCosmos.getState().setDialog("synopsis") },
                     { label: useSettings.getState().plotColors ? t.plan.plotColorsOff : t.plan.plotColorsOn, onSelect: () => useSettings.getState().setPlotColors(!useSettings.getState().plotColors) },
                     !phone && !interactive && { label: boardOpen ? t.frise.shrink : t.frise.expand, onSelect: () => useBoard.getState().setOpen(!boardOpen) },

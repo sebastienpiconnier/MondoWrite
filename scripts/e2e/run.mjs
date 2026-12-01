@@ -2122,6 +2122,27 @@ const scenarios = [
     },
   },
   {
+    name: "structure cachée et mode focus du Manuscrit : titre de chapitre caché par « Cacher la structure » et en mode focus",
+    async run(h) {
+      const { page } = h;
+      await h.example();
+      await h.view(4);
+      const heading = page.locator(".ms-editor .ms-chapter-flow").first();
+      await until(() => heading.isVisible(), "pas de titre de chapitre dans le Manuscrit");
+      const more = page.locator(".ms-meta .more-button");
+      await more.click();
+      await page.getByRole("menuitem", { name: "Cacher la structure" }).click();
+      await until(async () => !(await heading.isVisible()), "« Cacher la structure » laisse le titre de chapitre");
+      await more.click();
+      await page.getByRole("menuitem", { name: "Afficher la structure" }).click();
+      await until(() => heading.isVisible(), "« Afficher la structure » ne remontre pas le titre");
+      await page.locator(".ms-editor p").nth(2).click();
+      await page.keyboard.press("Control+Shift+F");
+      await until(() => page.locator(".manuscript.is-focus").count(), "pas de mode focus");
+      await until(async () => !(await heading.isVisible()), "le titre de chapitre reste visible en mode focus");
+    },
+  },
+  {
     name: "actes et séquences = structure (#148) : reprise d'une série, l'acte contient ses séquences sur le canevas, rang « Séquence 1 sur 2 »",
     async run(h) {
       const { page } = h;
