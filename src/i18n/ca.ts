@@ -343,8 +343,6 @@ export const ca = {
     updatesManual: "Actualitzacions a petició",
     photosKeys: "Openverse, i {sources} amb la teva clau",
     photosNoKey: "Openverse, sense clau",
-    experimentalOn: "Novel·la interactiva activada",
-    experimentalOff: "Cap activada",
     sceneHeadings: "Encapçalaments d’escena",
     continuations: "Continuacions de diàleg",
     continuedSpeech: "El diàleg continua a la pàgina següent",

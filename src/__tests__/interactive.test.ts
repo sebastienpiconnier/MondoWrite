@@ -15,8 +15,8 @@ describe("option expérimentale", () => {
     expect(readExperimental({ interactive: true, autre: true })).toEqual({ interactive: true });
   });
 
-  it("proposé seulement avec la version qui le contient ET l'option de l'auteur", () => {
-    expect(interactiveOffered(NO_EXPERIMENTS, true)).toBe(false);
+  it("proposé dès que la version le contient, sans option (plus expérimental)", () => {
+    expect(interactiveOffered(NO_EXPERIMENTS, true)).toBe(true);
     expect(interactiveOffered(on, true)).toBe(true);
     expect(interactiveOffered(on, false)).toBe(false);
   });

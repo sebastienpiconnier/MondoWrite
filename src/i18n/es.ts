@@ -373,8 +373,6 @@ export const es = {
     updatesManual: "Actualizaciones a petición",
     photosKeys: "Openverse, y {sources} con tu clave",
     photosNoKey: "Openverse, sin clave",
-    experimentalOn: "Novela interactiva activada",
-    experimentalOff: "Ninguna activada",
     sceneHeadings: "Encabezados de escena",
     continuations: "Continuaciones de diálogo",
     continuedSpeech: "El diálogo continúa en la página siguiente",

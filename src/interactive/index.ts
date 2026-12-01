@@ -40,12 +40,15 @@ export function readExperimental(raw: unknown): ExperimentalSettings {
   return { interactive: (raw as Record<string, unknown>).interactive === true };
 }
 
-/** Le roman interactif est-il proposé ici ? Il faut la version qui le contient ET l'option de l'auteur. */
-export const interactiveOffered = (experimental: ExperimentalSettings, build = INTERACTIVE_BUILD): boolean => build && experimental.interactive;
+/**
+ * Le roman interactif est-il proposé ici ? Depuis décembre 2026 ce n'est plus une fonction expérimentale : il suffit
+ * que la version le contienne. Le réglage `experimental` reste relu (ancien réglage de l'appareil) sans rien décider.
+ */
+export const interactiveOffered = (_experimental?: ExperimentalSettings, build = INTERACTIVE_BUILD): boolean => build;
 
 /**
- * Le projet ouvert se montre-t-il en roman interactif ? Seulement si c'est un roman interactif ET que la fonction
- * est proposée ; sinon c'est un roman, et le fichier garde sa clé pour plus tard.
+ * Le projet ouvert se montre-t-il en roman interactif ? Seulement si c'est un roman interactif ET que la version
+ * contient le module ; sinon c'est un roman, et le fichier garde sa clé pour plus tard.
  */
 export const showsInteractive = (meta: Record<string, unknown> | null | undefined, experimental: ExperimentalSettings, build = INTERACTIVE_BUILD): boolean =>
   interactiveOffered(experimental, build) && isInteractiveMeta(meta);

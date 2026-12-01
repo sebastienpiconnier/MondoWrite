@@ -4229,20 +4229,13 @@ const scenarios = [
     },
   },
   {
-    name: "roman interactif (lots 0 à 3) : option des Réglages, création, carte des choix, choix écrit dans le Manuscrit, lecture, relu après rechargement",
+    name: "roman interactif (lots 0 à 3) : proposé à la création, carte des choix, choix écrit dans le Manuscrit, lecture, relu après rechargement",
     async run(h) {
       const { page } = h;
       await h.home();
-      assert((await page.locator('.home-kinds input[value="interactive"]').count()) === 0, "« Un roman interactif » est proposé alors que l'option est coupée");
-      await openSettings(page);
-      if (await page.getByRole("tab", { name: "Général", exact: true }).count()) await page.getByRole("tab", { name: "Général", exact: true }).click();
-      if (process.env.E2E_SHOT) await page.locator(".settings-panel").screenshot({ path: process.env.E2E_SHOT });
-      await page.locator("summary", { hasText: "Fonctions expérimentales" }).click();
-      await page.getByRole("checkbox", { name: "Roman interactif" }).check();
-      await page.keyboard.press("Escape");
-      const radio = page.locator('.home-kinds input[value="interactive"]');
-      await until(() => radio.isVisible(), "l'option cochée, « Un roman interactif » n'apparaît pas à la création");
       await openNewForm(page);
+      const radio = page.locator('.home-kinds input[value="interactive"]');
+      await until(() => radio.count().then((n) => n === 1), "« Un roman interactif » n'est pas proposé à la création");
       await page.locator(".home-form input[type=text]").fill("Le Puits");
       await radio.check();
       await page.locator(".home-create").click();

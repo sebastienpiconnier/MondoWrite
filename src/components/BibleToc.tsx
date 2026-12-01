@@ -3,7 +3,8 @@
 // Une partie qui n'a qu'une rubrique est un seul bouton ; sinon ses rubriques sont listées sous son nom.
 // En mode « Choisir et ranger », on coche les rubriques et on les déplace à l'intérieur de leur partie.
 
-import { typeColor, type CardType } from "../types";
+import type { CardType } from "../types";
+import { TypeIcon } from "./TypeIcon";
 import { fmt } from "../i18n";
 import { useVocab } from "../vocab";
 import { DEFAULT_SECTIONS, sectionOrder, toggleSection, type BibleSections } from "../bibleSections";
@@ -51,7 +52,7 @@ export function BibleToc({ sections, counts, prefs, setPrefs, arranging, setArra
     return (
       <button type="button" className={`${sub ? "toc-sub" : ""}${isCurrent ? " is-current" : ""}`} aria-current={isCurrent ? "true" : undefined} onClick={() => goTo(s.type)}>
         <span className="toc-label">
-          <span className="card-dot" style={{ background: typeColor(s.type) }} />
+          <TypeIcon type={s.type} />
           {types[s.type].section}
         </span>
         <span className="toc-count">{s.count}</span>
@@ -78,7 +79,7 @@ export function BibleToc({ sections, counts, prefs, setPrefs, arranging, setArra
                     <li key={type} data-reorder-index={index}>
                       <label className="toc-check">
                         <input type="checkbox" checked={visible} onChange={() => setPrefs(toggleSection(prefs, type))} />
-                        <span className="card-dot" style={{ background: typeColor(type) }} />
+                        <TypeIcon type={type} />
                         <span>{label}</span>
                         <span className="toc-count">{counts.get(type) ?? 0}</span>
                       </label>

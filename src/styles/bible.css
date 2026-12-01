@@ -569,3 +569,8 @@ td.cross-cell.is-self { height: 44px; min-width: 3.25em; border-radius: 8px; bac
 }
 .series-bible-pages { font-size: 0.8125rem; }
 .series-bible-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+
+/* Icônes des rubriques (TypeIcon) : à la couleur du type, alignées sur le texte. */
+.type-icon { flex: none; }
+.bible-toc .toc-label .type-icon { margin-right: 0; }
+.bible-group-title .type-icon { margin-right: 2px; }

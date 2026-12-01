@@ -26,6 +26,7 @@ import { presenceIn } from "../manuscript";
 import { bookOrder, isPageKind } from "../book";
 import { toggleSection } from "../bibleSections";
 import { PART_OF, bibleOrder, partNumber } from "../bibleParts";
+import { TypeIcon } from "./TypeIcon";
 import { BibleToc } from "./BibleToc";
 import { useVocab } from "../vocab";
 import { useSettings } from "../settings";
@@ -300,7 +301,7 @@ export function Bible() {
           aria-label={fmt(t.bible.addType, { type: types[type].label })}
           onClick={() => create(type)}
         >
-          <span className="card-dot" style={{ background: typeColor(type) }} />
+          <TypeIcon type={type} />
           {types[type].label}
         </button>
       ))}
@@ -552,7 +553,7 @@ export function Bible() {
               ) : null}
               <div className="bible-main-head">
                 <h2 className="bible-group-title">
-                  <span className="card-dot" style={{ background: typeColor(group.type) }} />
+                  <TypeIcon type={group.type} size={24} />
                   {types[group.type].section}
                   <span className="toc-count">{group.type === "episode" && seriesCount !== null ? seriesCount : group.cards.length}</span>
                 </h2>
@@ -615,7 +616,7 @@ export function Bible() {
                 <div className="bible-empty-section">
                   <p className="muted">{t.bible.sectionEmpty}</p>
                   <button type="button" className="ghost-button" onClick={() => create(group.type)}>
-                    <span className="card-dot" style={{ background: typeColor(group.type) }} />
+                    <TypeIcon type={group.type} />
                     {fmt(t.bible.addType, { type: types[group.type].label })}
                   </button>
                 </div>
