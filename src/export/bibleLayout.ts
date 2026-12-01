@@ -38,6 +38,36 @@ export interface LayoutInput {
 export const PAGE_SIZES = { a4: [595.28, 841.89], letter: [612, 792] } as const;
 const MARGIN = { side: 64, top: 74, bottom: 66 };
 
+/**
+ * Nom de l'image du fond de la couverture : la couverture agrandie, floutée, fondue dans la jaquette, avec
+ * l'ombre de l'affiche. Fabriquée dans le navigateur (bibleBackdrop.ts), jamais un fichier de medias/.
+ */
+export const COVER_BACKDROP = "#cover-backdrop";
+
+/** Place de l'affiche sur la couverture (points, origine en haut à gauche) et hauteur du fond flou. */
+export interface CoverFrame {
+  poster: { x: number; y: number; w: number; h: number };
+  backdropH: number;
+}
+
+/**
+ * L'affiche est toujours entière : calée à gauche sur la marge (alignée sur le texte), son haut à 56 pt, au plus
+ * la moitié de la page en hauteur et la colonne du texte en largeur. Le fond flou descend 60 pt sous elle.
+ */
+export function coverFrame(paper: "a4" | "letter", img: { w: number; h: number }): CoverFrame {
+  const [W, H] = PAGE_SIZES[paper];
+  const maxW = W - 2 * MARGIN.side;
+  const ratio = img.w / Math.max(1, img.h);
+  let h = H * 0.5;
+  let w = h * ratio;
+  if (w > maxW) {
+    w = maxW;
+    h = w / ratio;
+  }
+  const poster = { x: MARGIN.side, y: 56, w, h };
+  return { poster, backdropH: Math.min(H, poster.y + h + 60) };
+}
+
 /** Espaces que les polices n'ont pas toutes : l'espace fine insécable devient une insécable ordinaire. */
 export const printable = (s: string) => s.replace(/[  ]/g, " ").replace(/[​­]/g, "");
 
@@ -141,13 +171,20 @@ export function layoutBible({ pack, theme, accent, paper, metrics, imageSize }: 
     const acc = c.dark ? accent.dark : accent.paper;
     page = { ops: [{ op: "rect", x: 0, y: 0, w: W, h: H, color: c.bg }] };
     const img = pack.cover ? imageSize(pack.cover) : null;
-    if (pack.cover && img) page.ops.push({ op: "image", name: pack.cover, x: 0, y: 0, w: W, h: H * 0.52, crop: true });
-    text(left, img ? H * 0.52 + 34 : 64, pack.kind.toLocaleUpperCase(), F("uiBold"), S.kicker + 1, acc);
+    // Avec une image : fond flou (s'il a pu être fabriqué), puis l'affiche entière, alignée sur le texte.
+    const frame = img ? coverFrame(paper, img) : null;
+    if (pack.cover && frame) {
+      if (imageSize(COVER_BACKDROP)) page.ops.push({ op: "image", name: COVER_BACKDROP, x: 0, y: 0, w: W, h: frame.backdropH, crop: true });
+      const p = frame.poster;
+      page.ops.push({ op: "image", name: pack.cover, x: p.x, y: p.y, w: p.w, h: p.h, crop: false });
+    }
+    const imageBottom = frame ? frame.poster.y + frame.poster.h : 0;
+    text(left, frame ? imageBottom + 34 : 64, pack.kind.toLocaleUpperCase(), F("uiBold"), S.kicker + 1, acc);
     // Bloc du bas : filet, titre, accroche, ligne de présentation, auteur, date.
     const titleLines = wrap([{ text: pack.title, font: F("display") }], width, S.cover, metrics);
     const tagLines = pack.tagline ? wrap([{ text: pack.tagline, font: F("textItalic") }], width * 0.9, S.lead + 3, metrics) : [];
     const blockH = 18 + titleLines.length * S.cover * 1.06 + 10 + tagLines.length * (S.lead + 3) * 1.4 + 40 + (pack.author ? 18 : 0);
-    let yy = Math.max(img ? H * 0.52 + 70 : H * 0.4, H - 72 - blockH);
+    let yy = Math.max(frame ? imageBottom + 70 : H * 0.4, H - 72 - blockH);
     page.ops.push({ op: "rect", x: left, y: yy, w: 40, h: 1.6, color: acc });
     yy += 18;
     for (const l of titleLines) {

@@ -14,7 +14,7 @@ import {
   withAudience,
 } from "../bibleExport";
 import { buildBiblePack, typesForParts, type PackSource } from "../export/biblePack";
-import { layoutBible, wrap, type Metrics } from "../export/bibleLayout";
+import { COVER_BACKDROP, coverFrame, layoutBible, wrap, type Metrics } from "../export/bibleLayout";
 import { THEMES } from "../export/bibleThemes";
 import { demoProject } from "../demo";
 import { fromProject, toProject } from "../projectState";
@@ -141,5 +141,33 @@ describe("mise en pages", () => {
       const again = layoutBible({ pack, theme: THEMES[theme], accent: THEMES[theme].accents[0], paper: "a4", metrics, imageSize: () => null });
       expect(again.length).toBeGreaterThan(0);
     }
+  });
+
+  it("la couverture est entière, calée sur la marge du texte, sur son fond flou", () => {
+    // Portrait : limitée par la hauteur (la moitié de la page) ; paysage : par la colonne du texte.
+    const portrait = coverFrame("a4", { w: 1000, h: 1500 });
+    expect(portrait.poster).toMatchObject({ x: 64, y: 56 });
+    expect(portrait.poster.h).toBeCloseTo(841.89 / 2);
+    expect(portrait.poster.w / portrait.poster.h).toBeCloseTo(2 / 3);
+    const landscape = coverFrame("a4", { w: 1600, h: 900 });
+    expect(landscape.poster.w).toBeCloseTo(595.28 - 128);
+    expect(landscape.poster.w / landscape.poster.h).toBeCloseTo(16 / 9);
+    expect(landscape.backdropH).toBeCloseTo(56 + landscape.poster.h + 60);
+
+    const pack = { ...buildBiblePack(source(), defaultsFor("moi"), ctx), cover: "affiche.jpg" };
+    const sizes: Record<string, { w: number; h: number }> = { "affiche.jpg": { w: 1000, h: 1500 }, [COVER_BACKDROP]: { w: 893, h: 800 } };
+    const lay = (withBackdrop: boolean) =>
+      layoutBible({ pack, theme: THEMES.nuit, accent: THEMES.nuit.accents[0], paper: "a4", metrics, imageSize: (n) => (n === COVER_BACKDROP && !withBackdrop ? null : sizes[n] ?? null) })[0].ops;
+    const ops = lay(true);
+    const images = ops.filter((o) => o.op === "image");
+    expect(images.map((o) => o.op === "image" && o.name)).toEqual([COVER_BACKDROP, "affiche.jpg"]);
+    expect(images[1]).toMatchObject({ x: 64, y: 56, crop: false });
+    // Tout le texte de la couverture commence sur la même marge que l'affiche, et sous elle.
+    const bottom = 56 + portrait.poster.h;
+    const xs = ops.flatMap((o) => (o.op === "text" ? [o.x] : []));
+    expect(Math.min(...xs)).toBe(64);
+    for (const o of ops) if (o.op === "text") expect(o.y).toBeGreaterThan(bottom);
+    // Sans fond (pas de canvas), l'affiche reste entière et à sa place.
+    expect(lay(false).filter((o) => o.op === "image").map((o) => o.op === "image" && o.name)).toEqual(["affiche.jpg"]);
   });
 });
