@@ -113,9 +113,9 @@ async function startExample(profile = true) {
     await page.getByLabel(T("Prénom", "First name", "Nombre"), { exact: true }).fill("Charles");
     await page.getByLabel(T("Nom", "Last name", "Apellidos"), { exact: true }).fill("Perrault");
     await page.getByLabel(T("Courriel", "Email", "Correo electrónico")).fill(T("charles.perrault@exemple.fr", "charles.perrault@example.com", "charles.perrault@ejemplo.es"));
-    await page.locator(".home-create", { hasText: T("Enregistrer", "Save", "Guardar") }).click();
+    await page.locator(".home-create, dialog[open] button", { hasText: T("Enregistrer", "Save", "Guardar") }).first().click();
   }
-  await page.locator(".ghost-button", { hasText: T("Essayer avec un exemple", "Try with an example", "Probar con un ejemplo") }).click();
+  await page.locator(".ghost-button, .home-nav-item", { hasText: T("Essayer avec un exemple", "Try with an example", "Probar con un ejemplo") }).click();
   await wait(1500);
 }
 async function closeTour() {
@@ -638,7 +638,7 @@ await page.goto(URL);
 await wait(600);
 await step("import", async () => {
   const chooser = page.waitForEvent("filechooser");
-  await page.locator(".ghost-button", { hasText: T("Importer…", "Import…", "Importar…") }).click();
+  await page.locator(".ghost-button, .home-nav-item", { hasText: T("Importer…", "Import…", "Importar…") }).click();
   await (await chooser).setFiles(SAMPLE);
   await wait(2000);
   await closeTour();
