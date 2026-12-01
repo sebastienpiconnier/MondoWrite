@@ -2282,6 +2282,8 @@ export const es = {
   screenplay: {
     notesShow: "Mostrar las notas",
     notesHide: "Ocultar las notas",
+    structureShow: "Mostrar la estructura",
+    structureHide: "Ocultar la estructura",
     notesImportedTitle: "Guion importado:",
     notesImported: ["1 sinopsis de más convertida en nota, en su lugar en la escena. La primera línea «=» de cada escena sigue siendo su sinopsis.", "{n} sinopsis de más convertidas en notas, en su lugar en las escenas. La primera línea «=» de cada escena sigue siendo su sinopsis."],
     editorAria: "Texto del guion",
@@ -3437,6 +3439,7 @@ export const es = {
     enter: "Modo concentración",
     aria: "Modo concentración",
     exit: "Salir (Esc)",
+    exitPlain: "Salir",
     typewriter: "Máquina de escribir",
     fullscreen: "Pantalla completa",
     highlight: "Resaltar",

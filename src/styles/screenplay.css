@@ -123,7 +123,10 @@
 .screenplay.is-focus .sp-character { margin-left: 34%; max-width: none; }
 .screenplay.is-focus .sp-parenthetical { margin-left: 24%; margin-right: 14%; max-width: none; }
 .screenplay.is-focus .sp-dialogue { margin-left: 13%; margin-right: 9%; max-width: none; }
-.screenplay.is-focus .sp-page[data-numbers] .sp-sceneHeading::after { position: static; margin: 0 0 0 2ch; color: var(--muted); }
+/* Mode focus : le texte seul. Ni sections (étapes, actes, épisodes), ni notes, ni synopsis, ni numéros de scène ;
+   le curseur saute ces éléments cachés (hiddenSynopsis.ts, `all`). */
+.screenplay.is-focus .sp-preserved { display: none; }
+.screenplay.is-focus .sp-page[data-numbers] .sp-sceneHeading::after { content: none; }
 /* Aucune couleur en focus : cases du gabarit, saisons, épisodes et synopsis à l'encre du thème, sans fond ni trait
    d'accent ; le libellé reste pour savoir où l'on est. */
 .screenplay.is-focus .sp-preserved { background: none; border-left-color: var(--line); color: var(--ink-2); }
@@ -201,6 +204,10 @@
 .sp-preserved[data-preserved="note"]::before { content: var(--sp-label-note); }
 /* « Afficher les notes » décoché (#169) : les notes se cachent, le curseur les saute (hiddenSynopsis.ts). */
 .screenplay.hide-notes .sp-preserved[data-preserved="note"] { display: none; }
+/* Structure cachée (réglage de l'appareil `writing.showStructure`) : saisons, épisodes, étapes, actes, séquences et
+   leur synopsis ; le curseur les saute (hiddenSynopsis.ts). */
+.screenplay.hide-structure .sp-preserved[data-preserved="section"],
+.screenplay.hide-structure .sp-preserved[data-preserved="section"] + .sp-preserved[data-preserved="synopsis"] { display: none; }
 .sp-preserved[data-preserved="boneyard"]::before { content: var(--sp-label-boneyard); }
 .sp-preserved[data-preserved="section"]::before { content: var(--sp-label-section); }
 /* Série et gabarit : le libellé dit ce qu'est la section. Les épisodes se numérotent dans leur saison (vue

@@ -2094,6 +2094,34 @@ const scenarios = [
     },
   },
   {
+    name: "structure cachée et mode focus : « Cacher la structure » retire la séquence de la feuille, le mode focus ne garde que le texte",
+    async run(h) {
+      const { page } = h;
+      await h.create("Structure cachée", "scenario");
+      await h.view(4);
+      await page.getByRole("textbox", { name: "Texte du scénario" }).click();
+      await page.keyboard.type("INT. PHARE – NUIT");
+      await page.keyboard.press("Enter");
+      await page.keyboard.type("La lanterne tourne.");
+      await page.locator(".sp-editor [data-el=action]").first().click();
+      await page.locator(".sp-bar").getByRole("button", { name: "+ Séquence" }).click();
+      const section = page.locator('.sp-editor [data-series="seq"]');
+      await until(() => section.count(), "la séquence n'apparaît pas");
+      const more = page.locator(".sp-bar .more-button, .sp-bar button[aria-haspopup=menu]").last();
+      await more.click();
+      await page.getByRole("menuitem", { name: "Cacher la structure" }).click();
+      await until(async () => !(await section.isVisible()), "« Cacher la structure » laisse la séquence visible");
+      await more.click();
+      await page.getByRole("menuitem", { name: "Afficher la structure" }).click();
+      await until(() => section.isVisible(), "« Afficher la structure » ne la remontre pas");
+      await page.locator(".sp-editor [data-el=action]").first().click();
+      await page.keyboard.press("Control+Shift+F");
+      await until(() => page.locator(".screenplay.is-focus").count(), "pas de mode focus");
+      await until(async () => !(await section.isVisible()), "la séquence reste visible en mode focus");
+      assert(await page.locator(".sp-editor [data-el=action]").first().isVisible(), "le texte disparaît en mode focus");
+    },
+  },
+  {
     name: "actes et séquences = structure (#148) : reprise d'une série, l'acte contient ses séquences sur le canevas, rang « Séquence 1 sur 2 »",
     async run(h) {
       const { page } = h;

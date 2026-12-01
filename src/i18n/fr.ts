@@ -1958,6 +1958,8 @@ export const fr = {
   screenplay: {
     notesShow: "Afficher les notes",
     notesHide: "Cacher les notes",
+    structureShow: "Afficher la structure",
+    structureHide: "Cacher la structure",
     notesImportedTitle: "Scénario importé :",
     notesImported: ["1 synopsis en trop changé en note, à sa place dans la scène. La première ligne « = » de chaque scène reste son synopsis.", "{n} synopsis en trop changés en notes, à leur place dans les scènes. La première ligne « = » de chaque scène reste son synopsis."],
     editorAria: "Texte du scénario",
@@ -3349,6 +3351,7 @@ export const fr = {
     enter: "Mode focus",
     aria: "Mode focus",
     exit: "Quitter (Échap)",
+    exitPlain: "Quitter",
     typewriter: "Machine à écrire",
     fullscreen: "Plein écran",
     highlight: "Mettre en valeur",

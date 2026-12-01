@@ -13,7 +13,7 @@ import { MoveBlocks, SCREENPLAY_MOVE } from "../../components/moveBlocks";
 import { Pages, type PagesOptions } from "./pages";
 import { Continued, type ContinuedOptions } from "./continued";
 import { Revisions } from "./revisions";
-import { HiddenSynopsis } from "./hiddenSynopsis";
+import { HiddenSynopsis, NOTHING_HIDDEN, type HiddenKinds } from "./hiddenSynopsis";
 import { ReadingMark } from "../../components/readingMark";
 import { PastedHtml, Synonyms } from "../../components/editorKit";
 import {
@@ -47,7 +47,8 @@ export interface ScreenplayEditorOptions {
   /** Passe de révision ouverte (#18) : numéro, ou null. Relu à chaque transaction. */
   revision?: () => number | null;
   /** Notes cachées (#169, réglage « Afficher les notes » décoché) : le curseur les saute. Relu à chaque geste. */
-  notesHidden?: () => boolean;
+  /** Ce qui est caché dans la feuille (notes, structure, mode focus) : le curseur le saute. */
+  hidden?: () => HiddenKinds;
 }
 
 export function screenplayExtensions(options: ScreenplayEditorOptions): Extensions {
@@ -60,7 +61,7 @@ export function screenplayExtensions(options: ScreenplayEditorOptions): Extensio
     Dialogue,
     Transition,
     Preserved,
-    HiddenSynopsis.configure({ notesHidden: options.notesHidden ?? (() => false) }),
+    HiddenSynopsis.configure({ hidden: options.hidden ?? (() => NOTHING_HIDDEN) }),
     // De StarterKit on ne garde que le texte, l'historique et le curseur entre deux blocs non éditables.
     StarterKit.configure({
       document: false,

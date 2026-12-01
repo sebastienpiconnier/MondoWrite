@@ -387,8 +387,11 @@ export function ScreenplayView() {
         continued: { resumes: () => useCosmos.getState().scriptPdf.resumes, contd: () => getT().screenplay.contd },
         // Passe de révision ouverte : ce qui est tapé reçoit sa marque (#18).
         revision: () => useCosmos.getState().revisions.current,
-        // « Afficher les notes » décoché (#169) : le curseur saute les notes cachées.
-        notesHidden: () => !useSettings.getState().writing.showNotes,
+        // Notes cachées (#169), structure cachée, mode focus (le texte seul) : le curseur saute ce qui est caché.
+        hidden: () => {
+          const w = useSettings.getState().writing;
+          return { notes: !w.showNotes, structure: !w.showStructure, all: useCosmos.getState().focusMode };
+        },
         // Mode focus : Échap le quitte, comme dans le manuscrit. Sinon il rend la main à la barre d'éléments.
         onEscape: () => {
           if (useCosmos.getState().focusMode) return setFocusMode(false);
@@ -1434,6 +1437,11 @@ export function ScreenplayView() {
       const st = useSettings.getState();
       st.setWriting({ ...st.writing, showNotes: true });
     }
+    // De même pour une section quand la structure est cachée.
+    if (elements[index]?.type === "section" && !useSettings.getState().writing.showStructure) {
+      const st = useSettings.getState();
+      st.setWriting({ ...st.writing, showStructure: true });
+    }
     // Arrivée depuis la recherche (#85) : le mot sélectionné dans l'élément de la scène qui le contient.
     const selectNeedle = () => {
       if (!needle || editor.isDestroyed) return false;
@@ -1646,7 +1654,7 @@ export function ScreenplayView() {
   return (
     <div
       data-char-filter={charFilter ? "" : undefined}
-      className={`screenplay${panels.scenes ? "" : " hide-scenes"}${panels.side ? "" : " hide-side"}${focusMode ? " is-focus" : ""}${board ? " has-board" : ""}${writing.showSynopsis && !focusMode ? " show-synopsis" : ""}${writing.showNotes ? "" : " hide-notes"}${focusMode && writing.typewriter ? " is-typewriter" : ""}${chrome.quiet ? " is-quiet" : ""}${chrome.typing ? " is-typing" : ""}${chrome.pointerOff ? " is-pointer-off" : ""}`}
+      className={`screenplay${panels.scenes ? "" : " hide-scenes"}${panels.side ? "" : " hide-side"}${focusMode ? " is-focus" : ""}${board ? " has-board" : ""}${writing.showSynopsis && !focusMode ? " show-synopsis" : ""}${writing.showNotes ? "" : " hide-notes"}${writing.showStructure ? "" : " hide-structure"}${focusMode && writing.typewriter ? " is-typewriter" : ""}${chrome.quiet ? " is-quiet" : ""}${chrome.typing ? " is-typing" : ""}${chrome.pointerOff ? " is-pointer-off" : ""}`}
       ref={rootRef}
       // Largeur de la colonne du mode focus, comme dans le Manuscrit : la taille du texte ne change pas, la colonne
       // s'élargit (réglage de l'appareil, en caractères).
@@ -2070,6 +2078,8 @@ export function ScreenplayView() {
                   // Synopsis (#147) : sous chaque en-tête (hors pages), ou lu seul dans sa fenêtre.
                   { label: writing.showSynopsis ? t.synopsisView.hide : t.synopsisView.show, onSelect: () => { const st = useSettings.getState(); st.setWriting({ ...st.writing, showSynopsis: !st.writing.showSynopsis }); } },
                   { label: writing.showNotes ? t.screenplay.notesHide : t.screenplay.notesShow, onSelect: () => { const st = useSettings.getState(); st.setWriting({ ...st.writing, showNotes: !st.writing.showNotes }); } },
+                  // Structure (saisons, épisodes, étapes, actes, séquences) : cachée pour lire le texte d'une traite.
+                  { label: writing.showStructure ? t.screenplay.structureHide : t.screenplay.structureShow, onSelect: () => { const st = useSettings.getState(); st.setWriting({ ...st.writing, showStructure: !st.writing.showStructure }); } },
                   { label: t.synopsisView.menu, onSelect: () => useCosmos.getState().setDialog("synopsis") },
                   { label: useSettings.getState().plotColors ? t.plan.plotColorsOff : t.plan.plotColorsOn, onSelect: () => useSettings.getState().setPlotColors(!useSettings.getState().plotColors) },
                   !phone && { label: boardOpen ? t.frise.shrink : t.frise.expand, onSelect: () => useBoard.getState().setOpen(!boardOpen) },

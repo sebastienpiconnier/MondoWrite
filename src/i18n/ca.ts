@@ -2286,6 +2286,8 @@ export const ca = {
   screenplay: {
     notesShow: "Mostra les notes",
     notesHide: "Amaga les notes",
+    structureShow: "Mostra l’estructura",
+    structureHide: "Amaga l’estructura",
     notesImportedTitle: "Guió importat:",
     notesImported: ["1 sinopsi de més convertida en nota, al seu lloc a l’escena. La primera línia «=» de cada escena continua sent la seva sinopsi.", "{n} sinopsis de més convertides en notes, al seu lloc a les escenes. La primera línia «=» de cada escena continua sent la seva sinopsi."],
     editorAria: "Text del guió",
@@ -3464,6 +3466,7 @@ export const ca = {
     enter: "Mode concentració",
     aria: "Mode concentració",
     exit: "Surt (Esc)",
+    exitPlain: "Surt",
     typewriter: "Màquina d’escriure",
     fullscreen: "Pantalla completa",
     highlight: "Ressaltat",

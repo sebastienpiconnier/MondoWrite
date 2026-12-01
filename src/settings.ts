@@ -91,6 +91,8 @@ export interface WritingSettings {
   showSynopsis: boolean;
   /** Scénario : notes [[…]] montrées dans la feuille (#169) ; oui par défaut. */
   showNotes: boolean;
+  /** Scénario : structure (saisons, épisodes, étapes, actes, séquences) montrée dans la feuille ; oui par défaut. */
+  showStructure: boolean;
   /** Ce qui reste en pleine encre ; le reste s'estompe. */
   highlight: FocusHighlight;
   /** Typographie automatique à la frappe : selon la langue de l'interface, celle d'une langue de typoRules.ts, ou aucune. */
@@ -168,6 +170,7 @@ function readWriting(raw: unknown): WritingSettings {
     typewriter: w.typewriter === true,
     showSynopsis: w.showSynopsis === true,
     showNotes: w.showNotes !== false,
+    showStructure: w.showStructure !== false,
     highlight: isFocusHighlight(w.highlight) ? w.highlight : "off",
     typography: isTypographySetting(w.typography) ? w.typography : "auto",
     zoom: readZoom(w.zoom),

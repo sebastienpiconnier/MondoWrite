@@ -2136,6 +2136,8 @@ export const en: Messages = {
   screenplay: {
     notesShow: "Show notes",
     notesHide: "Hide notes",
+    structureShow: "Show structure",
+    structureHide: "Hide structure",
     notesImportedTitle: "Screenplay imported:",
     notesImported: ["1 extra synopsis turned into a note, in place in its scene. The first “=” line of each scene stays its synopsis.", "{n} extra synopses turned into notes, in place in their scenes. The first “=” line of each scene stays its synopsis."],
     editorAria: "Screenplay text",
@@ -3294,6 +3296,7 @@ export const en: Messages = {
     enter: "Focus mode",
     aria: "Focus mode",
     exit: "Exit (Esc)",
+    exitPlain: "Exit",
     typewriter: "Typewriter",
     fullscreen: "Full screen",
     highlight: "Highlight",

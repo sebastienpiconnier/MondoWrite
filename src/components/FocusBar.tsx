@@ -171,6 +171,7 @@ function useFullscreen(focusMode: boolean) {
  * Seul endroit où se règle le mode focus sur ordinateur et tablette : réglages de l'appareil, gardés d'un projet à l'autre. */
 export function FocusBar() {
   const t = useT();
+  const exitLabel = isAppleKeyboard() ? t.focus.exitPlain : t.focus.exit;
   const writing = useSettings((s) => s.writing);
   const setWriting = useSettings((s) => s.setWriting);
   const setFocusMode = useCosmos((s) => s.setFocusMode);
@@ -201,8 +202,9 @@ export function FocusBar() {
           </label>
         )}
       </div>
-      <button type="button" className="focus-exit" aria-label={t.focus.exit} onClick={() => setFocusMode(false)}>
-        <span className="focus-exit-text">{t.focus.exit}</span>
+      {/* Sur Mac, Échap appartient au système (sortie du plein écran) : le bouton ne le promet pas. */}
+      <button type="button" className="focus-exit" aria-label={exitLabel} onClick={() => setFocusMode(false)}>
+        <span className="focus-exit-text">{exitLabel}</span>
         <svg className="focus-exit-x" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
           <path d="M6 6l12 12M18 6L6 18" />
         </svg>

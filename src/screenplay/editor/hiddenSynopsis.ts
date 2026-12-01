@@ -82,11 +82,43 @@ const isNote = (doc: PmNode, index: number) => {
   return !!node && node.type.name === "preserved" && node.attrs.kind === "note";
 };
 
-/** Ce nœud de premier niveau est-il caché : synopsis d'une scène, ou note quand les notes sont cachées ? */
-const hiddenAt = (doc: PmNode, index: number, notes: boolean) => isSceneSynopsis(doc, index) || (notes && isNote(doc, index));
+/** Ce qui est caché dans la feuille en plus du synopsis des scènes (relu à chaque geste). */
+export interface HiddenKinds {
+  /** Notes « [[…]] » (réglage « Afficher les notes » décoché, #169). */
+  notes: boolean;
+  /** Structure : sections (saisons, épisodes, étapes, actes, séquences) et leur synopsis (« Afficher la structure »). */
+  structure: boolean;
+  /** Mode focus : le texte seul, aucun élément conservé (sections, notes, synopsis, texte mis de côté, sauts de page). */
+  all: boolean;
+}
+
+export const NOTHING_HIDDEN: HiddenKinds = { notes: false, structure: false, all: false };
+
+/** Synopsis d'une section (« = … » sous une saison, un épisode ou une étape), caché avec la structure. */
+const isSectionSynopsis = (doc: PmNode, index: number) => {
+  const node = doc.maybeChild(index);
+  if (!node || node.type.name !== "preserved" || node.attrs.kind !== "synopsis") return false;
+  for (let i = index - 1; i >= 0; i--) {
+    const before = doc.child(i);
+    if (before.type.name !== "preserved") return false;
+    if (before.attrs.kind === "section") return true;
+    if (before.attrs.kind !== "synopsis") return false;
+  }
+  return false;
+};
+
+/** Ce nœud de premier niveau est-il caché : synopsis d'une scène, ou ce que les réglages et le mode focus cachent ? */
+const hiddenAt = (doc: PmNode, index: number, h: HiddenKinds) => {
+  if (isSceneSynopsis(doc, index)) return true;
+  const node = doc.maybeChild(index);
+  if (!node || node.type.name !== "preserved") return false;
+  if (h.all) return true;
+  if (h.notes && isNote(doc, index)) return true;
+  return h.structure && (node.attrs.kind === "section" || isSectionSynopsis(doc, index));
+};
 
 /** Position juste après les nœuds cachés qui suivent l'élément de premier niveau finissant à `pos`. */
-function afterHidden(doc: PmNode, pos: number, notes: boolean): number {
+function afterHidden(doc: PmNode, pos: number, notes: HiddenKinds): number {
   let index = doc.resolve(pos).index(0);
   let at = pos;
   while (index < doc.childCount && hiddenAt(doc, index, notes)) {
@@ -97,7 +129,7 @@ function afterHidden(doc: PmNode, pos: number, notes: boolean): number {
 }
 
 /** Sélection sur un synopsis ou une note cachés : on la pose sur le texte voisin, dans le sens où l'on allait. */
-function moveOff(state: EditorState, oldHead: number, notes: boolean): TextSelection | null {
+function moveOff(state: EditorState, oldHead: number, notes: HiddenKinds): TextSelection | null {
   const sel = state.selection;
   if (!(sel instanceof NodeSelection)) return null;
   const doc = state.doc;
@@ -117,7 +149,7 @@ function moveOff(state: EditorState, oldHead: number, notes: boolean): TextSelec
  * Retour arrière au début de l'élément qui suit un synopsis caché, ou Suppr au bout de l'en-tête qui le précède :
  * ProseMirror effacerait le nœud voisin (un atome) sans qu'on le voie. On saute par-dessus à la place.
  */
-function jumpOver(state: EditorState, dir: -1 | 1, notes: boolean): TextSelection | null {
+function jumpOver(state: EditorState, dir: -1 | 1, notes: HiddenKinds): TextSelection | null {
   const sel = state.selection;
   if (!sel.empty || sel.$from.depth !== 1) return null;
   const $from = sel.$from;
@@ -136,20 +168,20 @@ function jumpOver(state: EditorState, dir: -1 | 1, notes: boolean): TextSelectio
 }
 
 export interface HiddenSynopsisOptions {
-  /** Notes cachées (réglage « Afficher les notes » décoché, #169) : relu à chaque geste. */
-  notesHidden: () => boolean;
+  /** Ce qui est caché en plus du synopsis des scènes (notes, structure, mode focus) : relu à chaque geste. */
+  hidden: () => HiddenKinds;
 }
 
 export const HiddenSynopsis = Extension.create<HiddenSynopsisOptions>({
   name: "hiddenSynopsis",
   addOptions() {
-    return { notesHidden: () => false };
+    return { hidden: () => NOTHING_HIDDEN };
   },
   // Avant le clavier de base (Retour arrière, Suppr) et celui du scénario.
   priority: 1000,
   addKeyboardShortcuts() {
     const run = (dir: -1 | 1) => () => {
-      const next = jumpOver(this.editor.state, dir, this.options.notesHidden());
+      const next = jumpOver(this.editor.state, dir, this.options.hidden());
       if (!next) return false;
       this.editor.view.dispatch(this.editor.state.tr.setSelection(next));
       return true;
@@ -157,13 +189,13 @@ export const HiddenSynopsis = Extension.create<HiddenSynopsisOptions>({
     return { Backspace: run(-1), Delete: run(1), "Mod-Backspace": run(-1), "Mod-Delete": run(1) };
   },
   addProseMirrorPlugins() {
-    const notesHidden = this.options.notesHidden;
+    const hidden = this.options.hidden;
     return [
       new Plugin({
         key,
         appendTransaction(trs, oldState, newState) {
           if (!trs.some((tr) => tr.selectionSet || tr.docChanged)) return null;
-          const next = moveOff(newState, oldState.selection.head, notesHidden());
+          const next = moveOff(newState, oldState.selection.head, hidden());
           return next ? newState.tr.setSelection(next) : null;
         },
       }),
