@@ -311,7 +311,12 @@ export function layoutBible({ pack, theme, accent, paper, metrics, imageSize }: 
         const textW = width - boxW - 20;
         const nameLines = wrap([{ text: b.name, font: F("display") }], textW, S.h1, metrics);
         const hookLines = b.hook ? wrap([{ text: b.hook, font: F("textItalic") }], textW, S.lead, metrics) : [];
-        const h = Math.max(boxH, nameLines.length * S.h1 * 1.2 + 20 + hookLines.length * S.lead * 1.4);
+        // Rôle et métier peuvent être longs : la ligne passe à la ligne dans la colonne du texte, jamais hors de la page.
+        const metaSize = S.kicker + 0.5;
+        const metaLead = metaSize * 1.45;
+        const metaLines = b.meta ? wrap([{ text: b.meta.toLocaleUpperCase(), font: F("ui") }], textW, metaSize, metrics) : [];
+        const metaH = metaLines.length ? 16 + (metaLines.length - 1) * metaLead : 0;
+        const h = Math.max(boxH, nameLines.length * S.h1 * 1.2 + metaH + 4 + hookLines.length * S.lead * 1.4);
         // Les fiches s'enchaînent : l'en-tête d'un personnage ne reste pas seul en bas de page (trois lignes avec lui).
         ensure(h + 16 + (next ? S.body * theme.leading * 3 : 0));
         const top = y + 6;
@@ -326,10 +331,10 @@ export function layoutBible({ pack, theme, accent, paper, metrics, imageSize }: 
           y += S.h1 * 1.2;
           for (const s of l.segs) text(textX + s.x, y, s.text, s.font, S.h1, theme.ink);
         }
-        if (b.meta) {
-          y += 16;
-          text(textX, y, b.meta.toLocaleUpperCase(), F("ui"), S.kicker + 0.5, theme.muted);
-        }
+        metaLines.forEach((l, i) => {
+          y += i === 0 ? 16 : metaLead;
+          for (const s of l.segs) text(textX + s.x, y, s.text, s.font, metaSize, theme.muted);
+        });
         y += 4;
         for (const l of hookLines) {
           y += S.lead * 1.4;
