@@ -367,7 +367,7 @@ html[data-app="desktop"] :is(button, select, summary, [role="button"], [role="me
 /* Nouveau projet et confirmation de suppression : fenêtres. */
 .app-dialog.home-dialog { width: min(640px, calc(100vw - 32px)); }
 .app-dialog.home-dialog.is-confirm { width: min(480px, calc(100vw - 32px)); }
-.home-dialog p { line-height: 1.5; }
+.home-dialog p { line-height: 1.5; overflow-wrap: anywhere; }
 .home-dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .home-kinds { margin: 8px 0 0; padding: 0; border: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
 .home-kinds legend { padding: 0; margin-bottom: 6px; }
