@@ -170,4 +170,18 @@ describe("mise en pages", () => {
     // Sans fond (pas de canvas), l'affiche reste entière et à sa place.
     expect(lay(false).filter((o) => o.op === "image").map((o) => o.op === "image" && o.name)).toEqual(["affiche.jpg"]);
   });
+
+  it("un rôle et un métier longs passent à la ligne sous le nom, sans sortir de la page", () => {
+    const pack = buildBiblePack(source(), defaultsFor("moi"), ctx);
+    const meta = "Intérêt amoureux, deutéragoniste · Infirmière en pédiatrie à l'hôpital de Chamonix (auparavant à l'hôpital de Lyon)";
+    const section = pack.sections.find((x) => x.blocks.some((b) => b.kind === "person"))!;
+    const person = section.blocks.find((b) => b.kind === "person")!;
+    const long = { ...pack, sections: [{ ...section, blocks: [{ ...person, meta } as typeof person] }] };
+    const pages = layoutBible({ pack: long, theme: THEMES.sobre, accent: THEMES.sobre.accents[0], paper: "a4", metrics, imageSize: () => null });
+    const texts = pages.flatMap((p) => p.ops).filter((o) => o.op === "text");
+    for (const o of texts) if (o.op === "text") expect(o.x + metrics.width(o.text, o.font, o.size)).toBeLessThanOrEqual(595.28 - 64 + 0.01);
+    const metaLines = texts.filter((o) => o.op === "text" && /CHAMONIX|LYON|INFIRMI/.test(o.text));
+    expect(new Set(metaLines.map((o) => o.op === "text" && o.y)).size).toBeGreaterThan(1);
+  });
 });
+
