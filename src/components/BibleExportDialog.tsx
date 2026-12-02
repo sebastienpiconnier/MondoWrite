@@ -27,13 +27,14 @@ import {
   type BibleExportOptions,
 } from "../bibleExport";
 import { buildBiblePack, typesForParts, type PackSource } from "../export/biblePack";
-import { swatch } from "../export/bibleThemes";
+import { swatch, THEMES } from "../export/bibleThemes";
 import { isMediaName } from "../media";
 import { fileName } from "../screenplay/export";
 import { DEFAULT_SCRIPT_PRINT } from "../screenplay/export/scriptPrint";
 import { exportDocument } from "../export";
 import { bibleOf } from "../export/projectDocs";
 import type { DocImage } from "../export/doc";
+import { COVER_BACKDROP } from "../export/bibleLayout";
 
 import { CheckIcon } from "./CheckIcon";
 import { ReorderHandle } from "./ReorderHandle";
@@ -73,6 +74,8 @@ export function BibleExportDialog() {
   const [preview, setPreview] = useState<{ status: "working" | "ready" | "failed" | "empty"; pages: number }>({ status: "working", pages: 0 });
   const pdfRef = useRef<Uint8Array | null>(null);
   const images = useRef(new Map<string, DocImage | null>());
+  // Fond flou de la couverture, refait seulement quand l'image, le papier ou le rendu changent.
+  const backdrop = useRef<{ key: string; image: DocImage | null } | null>(null);
   // PDF de l'annexe (scénario pour le pilote, manuscrit pour l'extrait d'un roman), refait seulement quand
   // ce qu'il imprime ou le format de page change.
   const annexRef = useRef<{ key: unknown[]; paper: string; bytes: Uint8Array } | null>(null);
@@ -115,6 +118,16 @@ export function BibleExportDialog() {
           for (const n of missing) images.current.set(n, loaded[n] ?? null);
         }
         const available = Object.fromEntries([...images.current].filter((e): e is [string, DocImage] => !!e[1]));
+        const coverImage = pack.cover ? available[pack.cover] : undefined;
+        if (pack.cover && coverImage) {
+          const key = `${pack.cover}|${paper}|${options.theme}`;
+          if (backdrop.current?.key !== key) {
+            const { bibleBackdrop } = await import("../export/bibleBackdrop");
+            const jacket = THEMES[options.theme].cover;
+            backdrop.current = { key, image: await bibleBackdrop(coverImage, paper, jacket.bg, jacket.dark) };
+          }
+          if (backdrop.current.image) available[COVER_BACKDROP] = backdrop.current.image;
+        }
         let annex: Uint8Array | null = null;
         const { profile } = useSettings.getState();
         const annexKey = kind === "scenario" ? [screenplay] : [manuscript, nodes, plan, author, profile];
