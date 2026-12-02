@@ -8,7 +8,9 @@ import { useCosmos } from "../store";
 import { useSettings } from "../settings";
 import { fmt, useT } from "../i18n";
 import { storage } from "../storage";
-import { backupDate, sortBackups, type BackupInfo } from "../backups";
+import { backupDate, orphanBackups, sortBackups, type BackupInfo } from "../backups";
+import { quote } from "../typoRules";
+import { MoreMenu } from "./MoreMenu";
 
 interface Listed {
   key: string;
@@ -27,12 +29,17 @@ export function BackupsDialog() {
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  // Projets connus de l'appareil (pour reconnaître les sauvegardes de projets disparus), null si illisible.
+  const [known, setKnown] = useState<string[] | null>(null);
+  // Suppression demandée : toujours deux gestes, le focus d'abord sur « Annuler ».
+  const [asking, setAsking] = useState<{ keys: string[]; text: string } | null>(null);
 
   const load = async () => {
     try {
       const all = (await storage.backups?.list()) ?? [];
       setList(all.map((p) => ({ ...p, names: sortBackups(p.names) })));
       setFailed(false);
+      setKnown(await storage.list().then((l) => l.map((e) => e.id)).catch(() => null));
     } catch (err) {
       console.error(err);
       setList([]);
@@ -68,6 +75,37 @@ export function BackupsDialog() {
     setBusy(null);
   };
 
+  const titleOf = (p: Listed) => p.info?.title || b.untitled;
+  const askProject = (p: Listed) =>
+    setAsking({ keys: [p.key], text: p.names.length === 1 ? fmt(b.askProjectOne, { title: titleOf(p) }) : fmt(b.askProject, { n: p.names.length, title: titleOf(p) }) });
+  const orphans = list && known ? list.filter((p) => orphanBackups([p.key], known).length > 0) : [];
+  const askOrphans = () =>
+    setAsking({
+      keys: orphans.map((p) => p.key),
+      text:
+        orphans.length === 1
+          ? fmt(b.askOrphansOne, { titles: titleOf(orphans[0]) })
+          : fmt(b.askOrphans, { n: orphans.length, titles: orphans.map((p) => quote(titleOf(p), lang)).join(", ") }),
+    });
+  const removeAsked = async () => {
+    if (!asking || !storage.backups) return;
+    const keys = asking.keys;
+    setAsking(null);
+    setBusy("remove");
+    try {
+      for (const k of keys) await storage.backups.removeAll(k);
+      setNotice(b.removed);
+    } catch (err) {
+      console.error(err);
+      setNotice(b.removeFailed);
+    }
+    await load();
+    setBusy(null);
+  };
+  const projectMenu = (p: Listed) => (
+    <MoreMenu label={fmt(b.projectMenu, { title: titleOf(p) })} items={[{ label: b.removeProject, danger: true, disabled: busy !== null, onSelect: () => askProject(p) }]} />
+  );
+
   const rows = (p: Listed) => (
     <ul className="backups-list">
       {p.names.map((name) => (
@@ -101,6 +139,19 @@ export function BackupsDialog() {
           {notice}
         </p>
       )}
+      {asking && (
+        <div className="backups-confirm" role="alertdialog" aria-labelledby="backups-confirm-text">
+          <p id="backups-confirm-text">{asking.text}</p>
+          <div className="app-dialog-actions">
+            <button type="button" className="ghost-button" autoFocus onClick={() => setAsking(null)}>
+              {b.removeNo}
+            </button>
+            <button type="button" className="ghost-button is-danger" onClick={() => void removeAsked()}>
+              {b.removeYes}
+            </button>
+          </div>
+        </div>
+      )}
       {list === null ? (
         <p className="settings-hint">{b.loading}</p>
       ) : failed ? (
@@ -109,7 +160,10 @@ export function BackupsDialog() {
         </p>
       ) : key ? (
         <section aria-labelledby="backups-this">
-          <h3 id="backups-this">{own && title ? title : (shown?.[0]?.info?.title ?? b.thisProject)}</h3>
+          <div className="backups-head">
+            <h3 id="backups-this">{own && title ? title : (shown?.[0]?.info?.title ?? b.thisProject)}</h3>
+            {shown?.[0] && shown[0].names.length > 0 && projectMenu(shown[0])}
+          </div>
           {shown && shown[0] && shown[0].names.length > 0 ? rows(shown[0]) : <p className="settings-hint">{b.none}</p>}
           <p>
             <button type="button" className="link-button" onClick={() => useCosmos.setState({ backupsFor: null })}>
@@ -121,15 +175,26 @@ export function BackupsDialog() {
         <p className="settings-hint">{b.noneAtAll}</p>
       ) : (
         <section aria-label={b.allProjects}>
+          {orphans.length > 0 && (
+            <p className="backups-orphans">
+              <span className="settings-hint">{orphans.length === 1 ? b.orphansHintOne : fmt(b.orphansHint, { n: orphans.length })}</span>
+              <button type="button" className="ghost-button is-danger" disabled={busy !== null} onClick={askOrphans}>
+                {b.removeOrphans}
+              </button>
+            </p>
+          )}
           {[...list]
             .sort((x, y) => (y.names[0] ?? "").localeCompare(x.names[0] ?? ""))
             .map((p) => (
-              <details key={p.key} className="backups-project">
-                <summary>
-                  {p.info?.title || b.untitled} <span className="backups-count">{countOf(p.names.length)}</span>
-                </summary>
-                {rows(p)}
-              </details>
+              <div key={p.key} className="backups-item">
+                <details className="backups-project">
+                  <summary>
+                    {titleOf(p)} <span className="backups-count">{countOf(p.names.length)}</span>
+                  </summary>
+                  {rows(p)}
+                </details>
+                {projectMenu(p)}
+              </div>
             ))}
         </section>
       )}
