@@ -1,6 +1,8 @@
 import { openGuide } from "./help";
 import { CoauthorNotice } from "./components/CoauthorChanges";
 import { ServiceCopiesNotice } from "./components/ServiceCopies";
+import { ForeignCloudNotice } from "./components/ForeignCloudNotice";
+import { SHARED_SYNC_MS, pollsSharedFolder } from "./collabMobile";
 import { ReviewerNotice } from "./components/Reviewer";
 import { HeldBubble } from "./components/HeldBubble";
 import { useEffect } from "react";
@@ -137,7 +139,14 @@ export function App() {
     // iPhone/iPad : au retour dans l'app (focus n'est pas toujours émis), relecture des changements venus d'iCloud.
     const visible = () => document.visibilityState === "visible" && sync();
     document.addEventListener("visibilitychange", visible);
+    // iPhone/iPad, projet partagé (#129) : pas de surveillance du dossier, donc une relecture régulière tant que l'app est
+    // au premier plan, pour voir arriver les changements des coauteurs sans quitter l'app.
+    const poll = window.setInterval(() => {
+      const shared = useCosmos.getState().shared;
+      if (pollsSharedFolder({ mobile: isMobileOS(), shared, visible: document.visibilityState === "visible" })) sync();
+    }, SHARED_SYNC_MS);
     return () => {
+      window.clearInterval(poll);
       document.removeEventListener("visibilitychange", visible);
       cancelled = true;
       stop?.();
@@ -326,6 +335,7 @@ export function App() {
         <StructureNotice />
         <CoauthorNotice />
         <ServiceCopiesNotice />
+        <ForeignCloudNotice />
         <ReviewerNotice />
         <HeldBubble />
         <ScrivenerReportNotice />

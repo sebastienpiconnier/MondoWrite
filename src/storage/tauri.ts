@@ -767,6 +767,11 @@ export const tauriStorage: Storage = {
     if (this.inIcloud?.()) return "icloud";
     return syncServiceOfPath(plainPath(current));
   },
+  foreignCloud() {
+    // Sur iPhone et iPad, les projets d'un dossier choisi sont tous dans ce dossier ; iCloud se reconnaît à son chemin,
+    // les autres services non (leurs fournisseurs de fichiers n'y mettent pas leur nom) : tout le reste est « autre ».
+    return mobile && !!current && !!cloudCache && !plainPath(cloudCache.path).includes("/Mobile Documents/");
+  },
   inIcloud() {
     if (!current) return false;
     if (!mobile) return plainPath(current).includes("/Mobile Documents/");
