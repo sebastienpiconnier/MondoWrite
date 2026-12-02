@@ -9,10 +9,12 @@ import type { Editor } from "@tiptap/react";
 import { useCosmos } from "../store";
 import { colorOf } from "../authors";
 import { heldRanges } from "./heldScenes";
-import { railSegments, type RailSegment } from "./SceneRail";
+import { numberGutter, railSegments, type RailSegment } from "./SceneRail";
 
 /** Distance du filet au bord gauche du texte, en px (le trait de la scène en cours est à 18). */
 const OFFSET = 28;
+/** Écart enjambé par le filet (la mention sous l'en-tête) ; l'espace entre deux pages reste plus grand. */
+const HELD_GAP = 96;
 
 interface Rail {
   id: string;
@@ -46,12 +48,14 @@ export function HeldRails({ editor, container, enabled }: { editor: Editor | nul
           }
           return false;
         });
-        const segments = railSegments(boxes);
+        // La mention « Eddy écrit cette scène » (un widget, pas un bloc) laisse un vide sous l'en-tête : le filet
+        // l'enjambe, il ne se coupe qu'entre deux pages.
+        const segments = railSegments(boxes, HELD_GAP);
         if (segments.length > 0) list.push({ id: r.id, color: colorOf(useCosmos.getState().authors, r.holder.device), segments });
       }
       const root = view.dom.getBoundingClientRect();
       const pad = parseFloat(getComputedStyle(view.dom).paddingLeft) || 0;
-      setRails(list.length > 0 ? { left: Math.max(2, root.left + pad - base.left - OFFSET), list } : null);
+      setRails(list.length > 0 ? { left: Math.max(2, root.left + pad - base.left - OFFSET - numberGutter(view.dom)), list } : null);
     };
     const later = () => {
       if (!frame) frame = requestAnimationFrame(measure);

@@ -83,6 +83,11 @@
 .edge-handle.is-top svg { transform: rotate(-90deg); }
 .edge-handle.is-top.is-open svg { transform: rotate(90deg); }
 .edge-handle:focus-visible { color: var(--ink); }
+/* Barres de défilement qui prennent de la place (PC, `data-scrollbars` posé par markScrollbars) : les poignées
+   s'écartent de l'ascenseur de la colonne et du bord du volet voisin, au lieu d'y coller (décembre 2026). La marge
+   décale l'élément positionné quelles que soient les règles `left` / `right` qui le placent. */
+html[data-scrollbars] .edge-handle.is-right { margin-right: calc(var(--scrollbar-w, 0px) + 6px); }
+html[data-scrollbars] .edge-handle.is-left { margin-left: 6px; }
 .edge-handle:focus-visible::before { opacity: 0; }
 .edge-handle:focus-visible svg { opacity: 1; }
 @media (any-hover: hover) {

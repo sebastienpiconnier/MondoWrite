@@ -50,14 +50,50 @@ import type { CharacterRow } from "../review/report";
 import { useProjectStats } from "./useProjectStats";
 import { EdgeHandle } from "./EdgeHandle";
 
-/** Image d'une fiche, en tête (la même que sur sa carte). Proportions gardées, bandes comblées par un fond flou. */
-function EntryImage({ name, alt }: { name: string | undefined; alt: string }) {
-  const url = useMediaUrl(name);
+/**
+ * Image d'une fiche, en tête (la même que sur sa carte). Proportions gardées, bandes comblées par un fond flou.
+ * Plusieurs images (l'image principale puis la galerie) : des flèches de part et d'autre les font défiler
+ * (décembre 2026), aussi au clavier (← →, focus sur l'image ou une flèche).
+ */
+function EntryImage({ photos, alt }: { photos: readonly string[]; alt: string }) {
+  const t = useT().gallery;
+  const [index, setIndex] = useState(0);
+  const count = photos.length;
+  const at = count > 0 ? Math.min(index, count - 1) : 0;
+  const url = useMediaUrl(photos[at]);
   if (!url) return null;
+  const go = (step: number) => setIndex((at + step + count) % count);
+  const many = count > 1;
   return (
-    <div className="bible-image">
+    <div
+      className={`bible-image${many ? " is-many" : ""}`}
+      role={many ? "group" : undefined}
+      aria-label={many ? alt : undefined}
+      onKeyDown={
+        many
+          ? (e) => {
+              if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+              e.preventDefault();
+              go(e.key === "ArrowLeft" ? -1 : 1);
+            }
+          : undefined
+      }
+    >
       <img className="bible-image-backdrop" src={url} alt="" aria-hidden="true" />
-      <img className="bible-image-main" src={url} alt={alt} />
+      <img className="bible-image-main" src={url} alt={many ? `${alt} (${fmt(t.position, { n: at + 1, total: count })})` : alt} />
+      {many && (
+        <>
+          <button type="button" className="bible-image-nav is-prev" aria-label={t.previous} title={t.previous} onClick={() => go(-1)}>
+            <span aria-hidden="true">‹</span>
+          </button>
+          <button type="button" className="bible-image-nav is-next" aria-label={t.next} title={t.next} onClick={() => go(1)}>
+            <span aria-hidden="true">›</span>
+          </button>
+          <span className="bible-image-count" aria-hidden="true">
+            {at + 1} / {count}
+          </span>
+        </>
+      )}
     </div>
   );
 }
@@ -327,7 +363,7 @@ export function Bible() {
           return (
             <article key={card.id} data-entry={card.id} className={`bible-entry${type === "personnage" ? " is-character" : ""}${isFolded ? " is-folded" : ""}${isSettledQuestion(card) ? " is-settled" : ""}`} style={{ ["--type" as string]: typeColor(type) }}>
               {type !== "personnage" && (
-                <EntryImage name={card.image} alt={card.title ? fmt(t.card.imageAlt, { title: card.title }) : t.card.imageAltUntitled} />
+                <EntryImage photos={card.image ? [card.image, ...(card.images ?? [])] : []} alt={card.title ? fmt(t.card.imageAlt, { title: card.title }) : t.card.imageAltUntitled} />
               )}
               <header>
                 {type === "personnage" &&

@@ -38,6 +38,14 @@
 /* Image d'une fiche : proportions gardées, bandes comblées par un fond flou tiré d'elle-même. */
 .bible-image { position: relative; overflow: hidden; width: calc(100% + 52px); margin: -22px -26px 18px; border-radius: 16px 16px 0 0; }
 .bible-image-main { position: relative; display: block; width: 100%; max-height: 260px; object-fit: contain; }
+/* Plusieurs images : flèches de part et d'autre (44 px, visibles aussi au doigt) et rang en bas à droite. */
+.bible-image-nav { position: absolute; top: 50%; transform: translateY(-50%); z-index: 1; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: color-mix(in srgb, var(--surface) 88%, transparent); color: var(--ink); font-size: 1.6rem; line-height: 1; cursor: pointer; box-shadow: var(--shadow-pop); }
+.bible-image-nav.is-prev { left: 12px; }
+.bible-image-nav.is-next { right: 12px; }
+.bible-image-nav > span { margin-top: -3px; }
+@media (any-hover: hover) { .bible-image-nav:hover { background: var(--surface); border-color: var(--line-2); } }
+.bible-image-nav:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.bible-image-count { position: absolute; right: 12px; bottom: 10px; z-index: 1; padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, var(--surface) 88%, transparent); color: var(--ink); font: 600 0.75rem var(--font-ui); font-variant-numeric: tabular-nums; }
 .bible-image-backdrop { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: blur(22px) saturate(1.1); transform: scale(1.25); opacity: 0.85; }
 .bible-entry header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 /* Personnage : portrait dans un cercle, à gauche du nom. */
@@ -84,6 +92,8 @@ textarea.bible-title, textarea.bible-hook { display: block; resize: none; overfl
 .gallery-hint { margin: 8px 0 0; font-size: 0.8125rem; color: var(--ink-2); }
 .gallery-dialog { max-width: min(92vw, 1100px); max-height: 92vh; padding: 16px; border: 0; border-radius: 16px; background: var(--surface); color: var(--ink); box-shadow: var(--shadow-pop); }
 .gallery-dialog::backdrop { background: var(--backdrop); }
+.gallery-dialog-view { position: relative; }
+.gallery-dialog-view .bible-image-count { bottom: 22px; }
 .gallery-dialog img { display: block; max-width: 100%; max-height: calc(92vh - 110px); margin: 0 auto 12px; object-fit: contain; border-radius: 8px; }
 .bible-add { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
 .bible-add .eyebrow { flex-basis: 100%; }

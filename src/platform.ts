@@ -38,3 +38,25 @@ export async function openExternal(url: string): Promise<void> {
     window.open(url, "_blank", "noopener,noreferrer");
   }
 }
+
+/**
+ * Barres de défilement qui prennent de la place (Windows, Linux, Mac réglé sur « Toujours ») : largeur posée en
+ * `--scrollbar-w` et `data-scrollbars` sur `<html>`, pour que les poignées des volets ne collent pas à l'ascenseur
+ * (décembre 2026). Rien n'est posé quand elles se superposent au contenu (Mac par défaut, iPhone, iPad).
+ */
+export function markScrollbars(): void {
+  if (typeof document === "undefined" || !document.body) return;
+  const probe = document.createElement("div");
+  probe.style.cssText = "position:absolute;top:-200px;width:100px;height:100px;overflow:scroll;visibility:hidden";
+  document.body.append(probe);
+  const width = probe.offsetWidth - probe.clientWidth;
+  probe.remove();
+  const root = document.documentElement;
+  if (width > 0) {
+    root.dataset.scrollbars = "";
+    root.style.setProperty("--scrollbar-w", `${width}px`);
+  } else {
+    delete root.dataset.scrollbars;
+    root.style.removeProperty("--scrollbar-w");
+  }
+}

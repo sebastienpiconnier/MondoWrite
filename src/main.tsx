@@ -37,7 +37,7 @@ import { mcpAllows, mcpAvailable, startMcpBridge, syncMcpAccess } from "./mcp";
 import { publishOpenProject, useCosmos } from "./store";
 import { storage } from "./storage";
 import { initKeychain } from "./secrets";
-import { isAppleKeyboard, isMobileOS, isTauri } from "./platform";
+import { isAppleKeyboard, isMobileOS, isTauri, markScrollbars } from "./platform";
 import { initAppMenu } from "./appMenu";
 import { watchKeyboard } from "./keyboard";
 import { watchTextScale } from "./textScale";
@@ -47,6 +47,9 @@ import { watchErrors } from "./bugReport";
 
 // Dernières erreurs gardées pour « Signaler un bug » (À propos).
 watchErrors();
+
+// Barres de défilement qui prennent de la place : les poignées des volets s'en écartent (writing.css).
+markScrollbars();
 
 // App de bureau : comportements d'app du système (curseur flèche sur les commandes, voir styles.css).
 if (isTauri() && !isMobileOS()) {

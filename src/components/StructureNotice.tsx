@@ -23,13 +23,23 @@ export function useStructureHolder(): { device: string; name: string } | null {
   return shared ? structureHolder(structure, deviceId(), now) : null;
 }
 
+/**
+ * Bandeau « Camille réorganise le canevas et le plan » (décembre 2026 : il restait affiché tant que la main n'était
+ * pas rendue). Le coauteur d'en face peut le masquer ; il revient si quelqu'un d'autre prend la main ensuite.
+ */
 export function StructureNotice() {
   const t = useT().shared;
   const holder = useStructureHolder();
-  if (!holder) return null;
+  const [hidden, setHidden] = useState("");
+  if (!holder || hidden === holder.device) return null;
   return (
     <div className="app-alert is-info" role="status">
       <span>{fmt(t.heldBy, { name: holder.name || t.someone })}</span>
+      <span className="app-alert-actions">
+        <button type="button" className="icon-button app-alert-close" aria-label={t.dismiss} title={t.dismiss} onClick={() => setHidden(holder.device)}>
+          <span aria-hidden="true">×</span>
+        </button>
+      </span>
     </div>
   );
 }

@@ -969,6 +969,10 @@ export const en: Messages = {
     askedByOne: "{names} would like to take this scene back.",
     askedByMany: "{names} would like to take this scene back.",
     askNotice: "{name} is asking for “{title}”",
+    askPopup: "{name} is asking you to give back “{title}”.",
+    askGive: "Give it back",
+    askOpen: "Show the scene",
+    askLater: "Later",
     bubbleAria: "Scene reserved by {name}",
     close: "Close",
     filter: "Reserved scenes",
@@ -984,6 +988,7 @@ export const en: Messages = {
     setting: "This project is shared",
     heldBy: "{name} is reorganising the canvas and the plan. Meanwhile they are read-only here; you can keep writing your scenes.",
     someone: "A co-author",
+    dismiss: "Hide this message",
     hint: "Several authors open it at the same time from a shared folder (Dropbox, OneDrive, Google Drive, iCloud). What each one changes in different scenes or cards is combined when saving; the same scene changed on both sides asks you which one to keep.",
   },
   copies: {
@@ -3380,6 +3385,9 @@ export const en: Messages = {
     notesHeading: "From the photo",
     notesProposal: "What the AI sees in the photo, as notes. Nothing is added without your consent.",
     notesKeep: "Add to the entry",
+    previous: "Previous image",
+    next: "Next image",
+    position: "Image {n} of {total}",
   },
 
   research: {

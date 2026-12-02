@@ -36,6 +36,31 @@ export function railSegments(boxes: readonly { top: number; bottom: number }[], 
   return out;
 }
 
+/**
+ * Place prise dans la marge par les numéros de scène du scénario (`.sp-page[data-numbers]`, posés par `::after` à
+ * gauche de l'en-tête), en px : les traits passent à gauche des numéros, jamais dessus (décembre 2026 : le filet
+ * d'une scène réservée barrait son numéro). 0 sans numéros, ou quand ils suivent l'en-tête (écran étroit).
+ */
+let measurer: CanvasRenderingContext2D | null | undefined;
+
+export function numberGutter(dom: HTMLElement): number {
+  if (!dom.closest(".sp-page[data-numbers]")) return 0;
+  const headings = dom.querySelectorAll<HTMLElement>(".sp-sceneHeading");
+  if (headings.length === 0) return 0;
+  const after = getComputedStyle(headings[0], "::after");
+  if (after.position !== "absolute" || after.content === "none") return 0;
+  let widest = "";
+  headings.forEach((h, i) => {
+    const label = h.getAttribute("data-number") ?? String(i + 1);
+    if (label.length > widest.length) widest = label;
+  });
+  measurer ??= document.createElement("canvas").getContext("2d");
+  const ctx = measurer;
+  if (!ctx) return 0;
+  ctx.font = after.font || getComputedStyle(headings[0]).font;
+  return Math.ceil(ctx.measureText(widest).width + (parseFloat(after.marginRight) || 0));
+}
+
 /** Rangs [début, fin) des blocs de premier niveau de la scène en cours, lus dans le document ; null s'il n'y en a pas. */
 export type SceneRange = (doc: PMNode, head: number) => [number, number] | null;
 
@@ -104,7 +129,7 @@ export function SceneRail({ editor, range, container, enabled }: { editor: Edito
       const root = view.dom.getBoundingClientRect();
       const pad = parseFloat(getComputedStyle(view.dom).paddingLeft) || 0;
       const segments = railSegments(boxes);
-      const left = Math.max(2, root.left + pad - base.left - OFFSET);
+      const left = Math.max(2, root.left + pad - base.left - OFFSET - numberGutter(view.dom));
       setRail(segments.length > 0 ? { left, segments } : null);
     };
     const later = () => {

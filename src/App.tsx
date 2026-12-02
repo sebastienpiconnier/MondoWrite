@@ -28,6 +28,7 @@ import { Dialogs } from "./components/Dialogs";
 import { ConfirmChapter } from "./components/ConfirmChapter";
 import { TrashNotice } from "./components/TrashList";
 import { AssistantNotice } from "./components/AssistantNotice";
+import { AskNotice } from "./components/AskNotice";
 import { AssistantImages } from "./components/AssistantImages";
 import { UpdateNotice, useLaunchUpdateCheck } from "./components/Updates";
 import { fmt, useT } from "./i18n";
@@ -353,6 +354,7 @@ export function App() {
       <Tour />
       <TrashNotice />
       <AssistantNotice />
+      <AskNotice />
       <AssistantImages />
       {/* Le mode focus n'est pas dérangé : le bandeau attend qu'on en sorte. */}
       {!focusMode && <UpdateNotice />}

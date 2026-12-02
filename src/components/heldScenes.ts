@@ -13,6 +13,7 @@ import { heldByOthers, type Holder } from "../reservations";
 import { fmt, getT } from "../i18n";
 import { useSettings } from "../settings";
 import { colorOf, initialOf } from "../authors";
+import { afterHiddenSynopses } from "../screenplay/editor/hiddenSynopsis";
 
 const key = new PluginKey<{ ranges: Range[]; set: DecorationSet }>("cosmosHeldScenes");
 
@@ -47,7 +48,9 @@ function rangesOf(doc: PMNode, startOf: (node: PMNode) => string | null | undefi
     if (start !== undefined) {
       if (open) out.push(open);
       const holder = start ? held.get(start) : undefined;
-      open = start && holder ? { id: start, from: pos, to: pos + node.nodeSize, head: pos + node.nodeSize, holder } : null;
+      // Scénario : la mention se pose après les synopsis cachés de l'en-tête. Posée entre eux, elle cassait la règle
+      // qui les cache (`.sp-sceneHeading + .sp-preserved`) : le synopsis paraissait deux fois (décembre 2026).
+      open = start && holder ? { id: start, from: pos, to: pos + node.nodeSize, head: afterHiddenSynopses(doc, pos + node.nodeSize), holder } : null;
       return;
     }
     if (open) open.to = pos + node.nodeSize;
@@ -85,7 +88,8 @@ function decorate(doc: PMNode, ranges: Range[]): DecorationSet {
           el.append(chip, label);
           return el;
         },
-        { side: -1, key: `held:${r.id}:${text}:${style}` },
+        // Après le synopsis montré sous l'en-tête (#147), qui se pose au même endroit avec side -1.
+        { side: 1, key: `held:${r.id}:${text}:${style}` },
       ),
     );
     doc.nodesBetween(r.from, r.to, (node, pos) => {

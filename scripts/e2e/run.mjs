@@ -2473,6 +2473,61 @@ const scenarios = [
     },
   },
   {
+    name: "projet partagé (décembre 2026) : scène réservée sans synopsis en double ; demande de rendre une scène en fenêtre",
+    async run(h) {
+      const { page } = h;
+      await h.create("Réservations", "scenario");
+      await h.view(4);
+      await page.getByRole("textbox", { name: "Texte du scénario" }).click();
+      await page.keyboard.type("INT. PHARE – NUIT");
+      await page.keyboard.press("Enter");
+      await page.keyboard.type("La lanterne tourne.");
+      await page.keyboard.press("Enter");
+      await page.keyboard.press("Enter");
+      await page.keyboard.type("EXT. QUAI – JOUR");
+      await page.keyboard.press("Enter");
+      await page.keyboard.type("Le bateau accoste.");
+      await h.wait(800);
+      await page.getByRole("button", { name: /^Ajouter un synopsis/ }).first().click();
+      await page.keyboard.type("Inès veille seule.");
+      await page.locator(".sp-editor [data-el=action]").first().click();
+      await h.saved((f) => (f["scenario.fountain"] ?? "").includes("Inès veille seule."), "le synopsis n'est pas enregistré");
+      // Eddy tient la première scène ; je tiens la seconde, qu'Eddy me demande.
+      await page.evaluate(() => {
+        const key = Object.keys(localStorage).find((k) => k.startsWith("cosmos:projet:"));
+        const files = JSON.parse(localStorage.getItem(key));
+        const meta = JSON.parse(files["cosmos.json"]);
+        meta.shared = true;
+        meta.sceneNumbers = true;
+        files["cosmos.json"] = JSON.stringify(meta, null, 2);
+        // Eddy tient la scène qui a un synopsis (ligne « = » sous son en-tête), moi l'autre.
+        const heads = [...files["scenario.fountain"].matchAll(/\[\[cosmos:([\w-]+)\]\]\n\n(=?)/g)];
+        const first = heads.find((m) => m[2] === "=")[1];
+        const second = heads.find((m) => m[2] !== "=")[1];
+        const me = localStorage.getItem("mondowrite.device");
+        const now = Date.now();
+        files["reservations/ij90kl12.md"] = `name: Eddy\nscene: ${first} ${now - 60000}\nask: ${second} ${now - 1000}\n`;
+        files[`reservations/${me}.md`] = `name: Moi\nscene: ${second} ${now - 30000}\n`;
+        files["auteurs/ij90kl12.md"] = "name: Eddy\ncolor: 3\n";
+        localStorage.setItem(key, JSON.stringify(files));
+      });
+      await h.reloadAndOpen();
+      await h.view(4);
+      await until(() => page.locator(".held-scene-note", { hasText: "Eddy écrit cette scène" }).isVisible(), "pas de mention « Eddy écrit cette scène » en tête de la scène");
+      // Le synopsis caché reste caché : la mention ne se glisse pas entre l'en-tête et lui.
+      const shownSynopses = await page.locator('.sp-editor .sp-preserved[data-preserved="synopsis"]').evaluateAll((els) => els.filter((e) => e.getClientRects().length > 0).length);
+      assert(shownSynopses === 0, "le synopsis de la scène réservée paraît dans la feuille");
+      // La demande d'Eddy arrive en fenêtre ; « Je la rends » libère la scène.
+      const notice = page.locator(".ask-notice");
+      await until(() => notice.isVisible(), "pas de fenêtre pour la demande d'Eddy");
+      if (process.env.E2E_SHOT) await page.screenshot({ path: process.env.E2E_SHOT });
+      assert(/Eddy te demande de rendre «\sINT\. PHARE – NUIT\s»/.test(await notice.innerText()), "la fenêtre ne dit pas qui demande quelle scène : " + (await notice.innerText()));
+      await notice.getByRole("button", { name: "Je la rends" }).click();
+      await until(async () => (await notice.count()) === 0, "la fenêtre reste après « Je la rends »");
+      await h.saved((f) => Object.entries(f).some(([k, v]) => k.startsWith("reservations/") && !k.includes("ij90kl12") && !v.includes("scene: ")), "la scène n'est pas rendue");
+    },
+  },
+  {
     name: "fiche de scène (lot 17 bis) : qui parle dans Personnages, « Prépare… » tire le fil, numéros et couleurs sur le canevas",
     async run(h) {
       const { page } = h;

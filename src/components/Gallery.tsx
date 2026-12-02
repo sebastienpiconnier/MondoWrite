@@ -117,6 +117,13 @@ export function Gallery({ card }: { card: CardData }) {
     setFields(Object.keys(rest).length > 0 ? rest : null);
   };
 
+  // Photo agrandie : la précédente ou la suivante, en boucle.
+  const step = (by: number) => {
+    if (!open || photos.length < 2) return;
+    const at = photos.indexOf(open);
+    setOpen(photos[(at + by + photos.length) % photos.length]);
+  };
+
   const keepNotes = () => {
     if (!notes) return;
     const current = useCosmos.getState().nodes.find((n) => n.id === card.id)?.data.html ?? "";
@@ -213,8 +220,37 @@ export function Gallery({ card }: { card: CardData }) {
         </p>
       )}
 
-      <dialog ref={dialogRef} className="gallery-dialog" aria-label={name} onClose={() => setOpen(null)}>
-        {open && openUrl && <img src={openUrl} alt={fmt(g.photoAlt, { n: photos.indexOf(open) + 1, name })} />}
+      <dialog
+        ref={dialogRef}
+        className="gallery-dialog"
+        aria-label={name}
+        onClose={() => setOpen(null)}
+        onKeyDown={(e) => {
+          // Plusieurs photos : ← et → passent de l'une à l'autre (décembre 2026), sauf dans un champ.
+          if (!open || photos.length < 2 || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
+          if ((e.target as HTMLElement).closest("input, textarea, [contenteditable='true']")) return;
+          e.preventDefault();
+          step(e.key === "ArrowLeft" ? -1 : 1);
+        }}
+      >
+        {open && openUrl && (
+          <div className="gallery-dialog-view">
+            <img src={openUrl} alt={fmt(g.photoAlt, { n: photos.indexOf(open) + 1, name })} />
+            {photos.length > 1 && (
+              <>
+                <button type="button" className="bible-image-nav is-prev" aria-label={g.previous} title={g.previous} onClick={() => step(-1)}>
+                  <span aria-hidden="true">‹</span>
+                </button>
+                <button type="button" className="bible-image-nav is-next" aria-label={g.next} title={g.next} onClick={() => step(1)}>
+                  <span aria-hidden="true">›</span>
+                </button>
+                <span className="bible-image-count" aria-hidden="true">
+                  {photos.indexOf(open) + 1} / {photos.length}
+                </span>
+              </>
+            )}
+          </div>
+        )}
         {open && <IaImageCredit card={card} name={open} />}
         <div className="assistant-actions">
           {open && open !== card.image && (

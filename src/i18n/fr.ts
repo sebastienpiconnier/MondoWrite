@@ -3317,6 +3317,10 @@ export const fr = {
     askedByOne: "{names} aimerait reprendre cette scène.",
     askedByMany: "{names} aimeraient reprendre cette scène.",
     askNotice: "{name} demande « {title} »",
+    askPopup: "{name} te demande de rendre « {title} ».",
+    askGive: "Je la rends",
+    askOpen: "Voir la scène",
+    askLater: "Plus tard",
     bubbleAria: "Scène réservée par {name}",
     close: "Fermer",
     filter: "Scènes réservées",
@@ -3333,6 +3337,7 @@ export const fr = {
     setting: "Ce projet est partagé",
     heldBy: "{name} réorganise le canevas et le plan. En attendant, ils sont en lecture seule ici\u202f; tu peux continuer d’écrire tes scènes.",
     someone: "Un coauteur",
+    dismiss: "Masquer ce message",
     hint: "Plusieurs auteurs l’ouvrent en même temps depuis un dossier partagé (Dropbox, OneDrive, Google Drive, iCloud). Ce que chacun change dans des scènes ou des cartes différentes est réuni à l’enregistrement ; la même scène changée des deux côtés te demande laquelle garder.",
   },
   copies: {
@@ -3438,6 +3443,9 @@ export const fr = {
     notesHeading: "D’après la photo",
     notesProposal: "Ce que l’IA voit sur la photo, en notes. Rien n’est ajouté sans ton accord.",
     notesKeep: "Ajouter à la fiche",
+    previous: "Image précédente",
+    next: "Image suivante",
+    position: "Image {n} sur {total}",
   },
 
   // Zone « Recherche » du canevas et cartes Source.
