@@ -58,6 +58,8 @@ export interface Storage {
   inIcloud?(): boolean;
   /** Service qui synchronise le dossier du projet ouvert, lu dans son chemin (#132) ; null s'il n'est pas reconnu. */
   syncService?(): SyncService | null;
+  /** iPhone et iPad : le projet est dans un dossier choisi hors d'iCloud (Dropbox, OneDrive, Google Drive…). */
+  foreignCloud?(): boolean;
   /** Nom du dossier projet choisi (null dans le navigateur, sur mobile, ou si rien n'est choisi). */
   location(): string | null;
   /** Demande un dossier à l'auteur (Tauri uniquement). Renvoie false si annulé. */

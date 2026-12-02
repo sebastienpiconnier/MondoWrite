@@ -3196,6 +3196,11 @@ export const fr = {
     imagesRunning: "Génération de l’image {i} sur {n}…",
   },
   // Changements des coauteurs depuis la dernière visite (#135).
+  foreignCloud: {
+    notice: "Ce projet partagé est dans un dossier d’un autre service qu’iCloud (Dropbox, OneDrive, Google Drive…). Sur iPhone et iPad, ces services enregistrent mal les dossiers de nombreux fichiers : le mode Relecteur est plus sûr, tu y commentes sans toucher au texte.",
+    review: "Passer en relecture",
+    keepWriting: "Continuer à écrire",
+  },
   serviceCopies: {
     notice: "{service} a gardé deux versions de {count} : le fichier a changé sur deux appareils en même temps. Rien n’est perdu.",
     fileOne: "un fichier",

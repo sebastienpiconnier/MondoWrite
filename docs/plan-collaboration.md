@@ -1,6 +1,6 @@
 # Plan : collaboration (lot 16)
 
-> **Statut : lots A (#128), C (#131), F (#135), D (#132) et B (#130) codés le 30 novembre 2026, à essayer par l'auteur. Lot E (#129) laissé de côté pour l’instant. Guide : chapitre « Écrire à plusieurs » rédigé le 1er décembre 2026 (fr, en, es).**
+> **Statut : lots A (#128), C (#131), F (#135), D (#132) et B (#130) codés le 30 novembre 2026, à essayer par l'auteur. Lot E (#129) codé le 2 décembre 2026 (relecture régulière, bandeau hors d'iCloud), à essayer sur appareil (protocole ci-dessous). Guide : chapitre « Écrire à plusieurs » rédigé le 1er décembre 2026 (fr, en, es).**
 
 Écrire à plusieurs et faire relire, **sans compte ni serveur** : le projet reste un dossier de fichiers Markdown et
 Fountain, partagé par le service que les auteurs utilisent déjà (Dropbox, OneDrive, Google Drive, iCloud Drive).
@@ -168,6 +168,31 @@ construire et plus facile à comprendre. Repose sur les versions des scènes (`v
 - Dropbox, OneDrive et Google Drive sur iOS : leur fournisseur de fichiers gère mal l'écriture dans un dossier de
   nombreux fichiers (OneDrive perso grisé dans le sélecteur, octobre 2026). D'abord **mode Relecteur** seulement, voire
   lecture seule, jusqu'à preuve du contraire sur appareil.
+- [x] **Codé le 2 décembre 2026** (`collabMobile.ts`, `ForeignCloudNotice.tsx`), choix (a) de l'auteur : rien n'est
+  imposé. Le choix d'un dossier hors de l'app existait déjà sur iOS (sélecteur et signet, `cloud_pick_folder`), et
+  toutes les fonctions des lots A à F y marchent. Ajouté : (1) l'app ne surveille pas le dossier sur iPhone et iPad,
+  donc dans un projet partagé elle le relit toutes les `SHARED_SYNC_MS` (30 s) au premier plan (`pollsSharedFolder`,
+  App.tsx) ; (2) un projet partagé dans un dossier choisi hors d'iCloud (`storage.foreignCloud` : sur iOS, Dropbox,
+  OneDrive et Google Drive ne se reconnaissent pas à leur chemin, donc tout ce qui n'est pas « Mobile Documents »)
+  affiche un bandeau qui conseille le mode Relecteur (« Passer en relecture », « Continuer à écrire », écarté par
+  projet sur l'appareil, `mondowrite.foreignCloud.ok`).
+
+### Protocole d'essai sur appareil
+
+Avec un Mac, un iPad et un iPhone ; un même projet marqué « partagé » (Réglages › Ce projet › Écrire à plusieurs).
+
+- [ ] **iCloud, Mac et iPad** : sur le Mac, ranger le projet dans un dossier d'iCloud Drive ; sur l'iPad, choisir ce
+  dossier (accueil, dossier cloud). L'iPad prend une scène, l'écrit ; le Mac la voit réservée, puis voit le texte
+  arriver. Le Mac écrit une autre scène pendant que l'iPad reste ouvert : le texte arrive sur l'iPad en moins d'une
+  minute, sans quitter l'app. Aucune copie de conflit, aucun texte perdu.
+- [ ] **iCloud, dossier partagé avec un autre compte Apple** : même essai avec un dossier partagé depuis iCloud Drive
+  (« Partager le dossier »), et avec iCloud pour Windows si possible.
+- [ ] **Dropbox sur iPhone** : choisir le dossier Dropbox du projet dans l'app Fichiers ; le bandeau paraît ;
+  « Passer en relecture » ; commenter deux passages ; sur l'ordinateur, les commentaires arrivent avec le bon auteur.
+- [ ] **Dropbox, écriture** : « Continuer à écrire », écrire une scène ; vérifier sur l'ordinateur que tous les fichiers
+  sont arrivés (sinon : garder la relecture seule pour ces services, et le dire dans le guide).
+- [ ] **OneDrive et Google Drive** : le dossier est-il seulement proposé par le sélecteur ? (OneDrive perso grisé en
+  octobre 2026.)
 
 ## Ordre
 

@@ -849,6 +849,11 @@ export const en: Messages = {
     imagesRefuse: "Decline",
     imagesRunning: "Generating image {i} of {n}…",
   },
+  foreignCloud: {
+    notice: "This shared project is in a folder from a service other than iCloud (Dropbox, OneDrive, Google Drive…). On iPhone and iPad, these services handle folders of many files poorly: Reviewer mode is safer, you comment without touching the text.",
+    review: "Switch to review",
+    keepWriting: "Keep writing",
+  },
   serviceCopies: {
     notice: "{service} kept two versions of {count}: the file changed on two devices at the same time. Nothing is lost.",
     fileOne: "a file",

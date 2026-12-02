@@ -4670,4 +4670,9 @@ export const es = {
     remove: "Quitar la imagen",
     missing: "Imagen no encontrada en la carpeta medias del proyecto",
   },
+  foreignCloud: {
+    notice: "Este proyecto compartido está en una carpeta de un servicio distinto de iCloud (Dropbox, OneDrive, Google Drive…). En iPhone y iPad, estos servicios guardan mal las carpetas con muchos archivos: el modo Reviewer es más seguro, comentas sin tocar el texto.",
+    review: "Pasar a revisión",
+    keepWriting: "Seguir escribiendo",
+  },
 } satisfies Translation;
