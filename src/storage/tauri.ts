@@ -906,7 +906,13 @@ export const tauriStorage: Storage = {
       // que ce que MondoWrite y a écrit, puis le dossier s'il est resté vide. Jamais le dossier cloud lui-même.
       const cloud = desktopCloud();
       if (cloud && plainPath(cloud.path) === plainPath(id)) return;
-      if (!(await isProjectDir(id))) return;
+      // Dossier déjà effacé (à la main, ou sur un autre appareil) ou qui n'a plus de projet : rien à effacer, mais le
+      // projet quitte la liste. Avant, on s'arrêtait là sans le retirer, et il revenait à chaque fois.
+      if (!(await isProjectDir(id))) {
+        dropRecent(id);
+        if (current === id) current = null;
+        return;
+      }
       const removeOurs = async () => {
         for (const entry of await readDir(id)) {
           // Un repère iCloud (« .cosmos.json.icloud ») ne se retire pas seul : le plugin fs refuse un nom qui commence

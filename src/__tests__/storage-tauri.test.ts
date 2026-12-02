@@ -260,6 +260,15 @@ describe("écriture sûre (temporaire puis renommage)", () => {
     expect(fsPlugin.remove).toHaveBeenCalledWith("D:\\Puits", { recursive: true });
   });
 
+  it("supprimer un projet dont le dossier a été effacé à la main : rien n'est effacé, il quitte la liste", async () => {
+    localStorage.setItem("cosmos:projets", JSON.stringify([{ id: "D:\\Effacé", name: "Effacé", openedAt: 1 }]));
+    fsPlugin.exists.mockResolvedValueOnce(false);
+    fsPlugin.readDir.mockRejectedValueOnce(new Error("introuvable"));
+    await tauriStorage.deleteProject!("D:\\Effacé");
+    expect(fsPlugin.remove).not.toHaveBeenCalled();
+    expect(JSON.parse(localStorage.getItem("cosmos:projets") ?? "[]")).toEqual([]);
+  });
+
   it("la surveillance ignore les temporaires", async () => {
     dialog.open.mockResolvedValue("D:\\Écriture\\Phare");
     await tauriStorage.pickFolder();
