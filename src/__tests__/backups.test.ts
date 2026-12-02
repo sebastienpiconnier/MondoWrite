@@ -10,6 +10,7 @@ import {
   backupDate,
   backupDue,
   backupKey,
+  orphanBackups,
   backupName,
   backupsToRemove,
   isBackupKey,
@@ -94,6 +95,7 @@ function fakeBackups(key: string) {
     read: async (_k, name) => zips.get(name)!,
     readMedia: async (_k, name) => medias.get(name) ?? null,
     remove: async (_k, names) => names.forEach((n) => zips.delete(n)),
+    removeAll: async () => zips.clear(),
   };
   return { store, zips, medias };
 }
@@ -187,5 +189,15 @@ describe("fenêtre Sauvegardes", () => {
     expect(open).toHaveBeenCalledWith(backupKey("phare"), "2026-11-06-093000.zip");
     await act(async () => root.unmount());
     host.remove();
+  });
+});
+
+describe("sauvegardes de projets disparus", () => {
+  it("seules les clés d'aucun projet connu de l'appareil", () => {
+    const kept = backupKey("D:\\Projets\\Phare");
+    const gone = backupKey("D:\\Projets\\Ancien");
+    expect(orphanBackups([kept, gone], ["D:\\Projets\\Phare", "autre"])).toEqual([gone]);
+    expect(orphanBackups([kept], [])).toEqual([kept]);
+    expect(orphanBackups([], ["D:\\Projets\\Phare"])).toEqual([]);
   });
 });

@@ -450,6 +450,13 @@ html[data-app="desktop"] :is(button, select, summary, [role="button"], [role="me
 .backups-date { flex: 1 1 14rem; }
 .backups-project summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; gap: 8px; }
 .backups-count { color: var(--muted); font-size: 0.875rem; }
+.backups-item { display: flex; align-items: flex-start; gap: 8px; border-bottom: 1px solid var(--line); }
+.backups-item > .backups-project { flex: 1 1 auto; min-width: 0; }
+.backups-item > .more-button { flex: none; margin-top: 4px; }
+.backups-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.backups-orphans { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 12px; }
+.backups-confirm { border: 1px solid var(--danger); border-radius: 12px; padding: 12px 16px; margin: 0 0 12px; }
+.backups-confirm p { margin: 0 0 8px; line-height: 1.5; overflow-wrap: anywhere; }
 .home-hidden summary { cursor: pointer; padding: 12px 0; min-height: 44px; box-sizing: border-box; display: flex; align-items: center; color: var(--muted); font-size: 0.875rem; }
 .home-hidden .home-list { margin-top: 6px; }
 .icon-button.is-danger { color: var(--danger); }

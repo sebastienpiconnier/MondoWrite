@@ -186,6 +186,8 @@ export interface BackupStore {
   /** Une image gardée pour ce projet, ou null. */
   readMedia(key: string, name: string): Promise<Uint8Array | null>;
   remove(key: string, names: string[]): Promise<void>;
+  /** Efface toutes les sauvegardes d'un projet (copies, fiche, images gardées) : son dossier entier. */
+  removeAll(key: string): Promise<void>;
 }
 
 /** Fichier produit par un export. */

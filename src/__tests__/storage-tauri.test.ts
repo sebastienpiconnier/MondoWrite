@@ -269,6 +269,15 @@ describe("écriture sûre (temporaire puis renommage)", () => {
     expect(JSON.parse(localStorage.getItem("cosmos:projets") ?? "[]")).toEqual([]);
   });
 
+  it("supprimer toutes les sauvegardes d'un projet : son dossier seul, jamais une clé venue d'ailleurs", async () => {
+    await tauriStorage.backups!.removeAll("p0123456789abcd");
+    expect(fsPlugin.remove).toHaveBeenCalledWith("C:\\Users\\moi\\AppData\\Roaming\\cosmos\\sauvegardes\\p0123456789abcd", { recursive: true });
+    fsPlugin.remove.mockClear();
+    await expect(tauriStorage.backups!.removeAll("..\\..")).rejects.toThrow();
+    await expect(tauriStorage.backups!.removeAll("")).rejects.toThrow();
+    expect(fsPlugin.remove).not.toHaveBeenCalled();
+  });
+
   it("la surveillance ignore les temporaires", async () => {
     dialog.open.mockResolvedValue("D:\\Écriture\\Phare");
     await tauriStorage.pickFolder();

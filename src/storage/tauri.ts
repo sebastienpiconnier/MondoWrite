@@ -608,6 +608,11 @@ export const tauriStorage: Storage = {
         if (await exists(path)) await remove(path);
       }
     },
+    async removeAll(key) {
+      // Clé vérifiée par backupFolder : jamais un autre dossier que celui des sauvegardes de ce projet.
+      const folder = await backupFolder(key);
+      if (await exists(folder)) await remove(folder, { recursive: true });
+    },
   },
 
   kind: "tauri",

@@ -106,3 +106,12 @@ export function mediaNamesOf(cards: { image?: string; fichier?: string; images?:
   for (const c of cards) for (const name of [c.image, c.fichier, ...(c.images ?? [])]) if (name) names.add(name);
   return [...names];
 }
+
+/**
+ * Sauvegardes de projets que l'appareil ne connaît plus (supprimés, ou oubliés de la liste) : clés de `listed` qui
+ * ne sont celle d'aucun projet de `projectIds`. Un projet encore listé, même sur un disque débranché, n'en fait pas partie.
+ */
+export function orphanBackups(listed: readonly string[], projectIds: readonly string[]): string[] {
+  const known = new Set(projectIds.map(backupKey));
+  return listed.filter((key) => !known.has(key));
+}
