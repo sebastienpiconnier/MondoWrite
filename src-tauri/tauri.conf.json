@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "MondoWrite",
-  "version": "1.53.0",
+  "version": "1.54.0",
   "identifier": "app.cosmos.ecriture",
   "build": {
     "frontendDist": "../dist",
