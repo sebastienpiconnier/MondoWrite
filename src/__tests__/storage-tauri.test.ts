@@ -242,6 +242,33 @@ describe("écriture sûre (temporaire puis renommage)", () => {
     expect(fsPlugin.remove).not.toHaveBeenCalledWith("D:\\Projet\\notes perso.txt", undefined);
   });
 
+  it("supprimer un projet iCloud pas encore téléchargé : les repères partent avec le dossier, jamais un à un", async () => {
+    const placeholders = [
+      { name: ".cosmos.json.icloud", isFile: true, isDirectory: false },
+      { name: ".ia-journal.md.icloud", isFile: true, isDirectory: false },
+      { name: ".DS_Store", isFile: true, isDirectory: false },
+    ];
+    fsPlugin.readDir
+      .mockResolvedValueOnce(placeholders as never) // isProjectDir (hasPlaceholder)
+      .mockResolvedValueOnce([...placeholders, { name: "cartes", isFile: false, isDirectory: true }] as never)
+      .mockResolvedValueOnce(placeholders as never);
+    fsPlugin.exists.mockResolvedValueOnce(false);
+    await tauriStorage.deleteProject!("D:\\Puits");
+    // Comme le plugin fs : jamais un chemin dont un élément commence par un point.
+    for (const [path] of fsPlugin.remove.mock.calls as unknown as [string][]) expect(path.split(/[\\/]/).some((part) => part.startsWith("."))).toBe(false);
+    expect(fsPlugin.remove).toHaveBeenCalledWith("D:\\Puits\\cartes", { recursive: true });
+    expect(fsPlugin.remove).toHaveBeenCalledWith("D:\\Puits", { recursive: true });
+  });
+
+  it("supprimer un projet dont le dossier a été effacé à la main : rien n'est effacé, il quitte la liste", async () => {
+    localStorage.setItem("cosmos:projets", JSON.stringify([{ id: "D:\\Effacé", name: "Effacé", openedAt: 1 }]));
+    fsPlugin.exists.mockResolvedValueOnce(false);
+    fsPlugin.readDir.mockRejectedValueOnce(new Error("introuvable"));
+    await tauriStorage.deleteProject!("D:\\Effacé");
+    expect(fsPlugin.remove).not.toHaveBeenCalled();
+    expect(JSON.parse(localStorage.getItem("cosmos:projets") ?? "[]")).toEqual([]);
+  });
+
   it("la surveillance ignore les temporaires", async () => {
     dialog.open.mockResolvedValue("D:\\Écriture\\Phare");
     await tauriStorage.pickFolder();

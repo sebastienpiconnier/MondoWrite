@@ -422,6 +422,9 @@ const PROJECT_DIRS = new Set([...TEXT_DIRS, MEDIA_DIR, COPIES_DIR, LOCK_DIR, SCE
 /** Fichiers que le système pose seul dans un dossier (Mac, Windows) : ils n'empêchent pas de retirer un dossier vide. */
 const SYSTEM_JUNK = new Set([".DS_Store", "Thumbs.db", "desktop.ini", ".localized"]);
 
+/** Repère d'un fichier iCloud pas encore téléchargé sur cet appareil (« .nom.icloud »). */
+const isPlaceholder = (name: string) => name.startsWith(".") && name.endsWith(".icloud");
+
 function isProjectEntry(name: string) {
   const shown = name.startsWith(".") && name.endsWith(".icloud") ? name.slice(1, -".icloud".length) : name;
   // Temporaire d'écriture laissé par une coupure (« cosmos.json.mondowrite-tmp ») : il part avec le projet.
@@ -903,16 +906,37 @@ export const tauriStorage: Storage = {
       // que ce que MondoWrite y a écrit, puis le dossier s'il est resté vide. Jamais le dossier cloud lui-même.
       const cloud = desktopCloud();
       if (cloud && plainPath(cloud.path) === plainPath(id)) return;
-      if (!(await isProjectDir(id))) return;
-      for (const entry of await readDir(id)) {
-        if (!isProjectEntry(entry.name)) continue;
-        await remove(await join(id, entry.name), entry.isDirectory ? { recursive: true } : undefined);
+      // Dossier déjà effacé (à la main, ou sur un autre appareil) ou qui n'a plus de projet : rien à effacer, mais le
+      // projet quitte la liste. Avant, on s'arrêtait là sans le retirer, et il revenait à chaque fois.
+      if (!(await isProjectDir(id))) {
+        dropRecent(id);
+        if (current === id) current = null;
+        return;
       }
-      // Les fichiers que le système pose seul (Finder, Explorateur) ne gardent pas le dossier : avec un .DS_Store, il
-      // restait, et l'autre machine le listait encore. Retiré d'un bloc (le plugin fs refuse un nom qui commence par
-      // un point), seulement quand il ne reste que ces fichiers-là.
-      const left = await readDir(id);
-      if (left.every((e) => !e.isDirectory && SYSTEM_JUNK.has(e.name))) await remove(id, left.length ? { recursive: true } : undefined);
+      const removeOurs = async () => {
+        for (const entry of await readDir(id)) {
+          // Un repère iCloud (« .cosmos.json.icloud ») ne se retire pas seul : le plugin fs refuse un nom qui commence
+          // par un point, et la suppression s'arrêtait là (projets venus d'un autre appareil, pas encore téléchargés).
+          if (!isProjectEntry(entry.name) || isPlaceholder(entry.name)) continue;
+          await remove(await join(id, entry.name), entry.isDirectory ? { recursive: true } : undefined);
+        }
+      };
+      await removeOurs();
+      // Les fichiers que le système pose seul (Finder, Explorateur) et nos repères iCloud ne gardent pas le dossier :
+      // avec un .DS_Store, il restait, et l'autre machine le listait encore. Retiré d'un bloc (le plugin fs refuse un
+      // nom qui commence par un point), seulement quand il ne reste que ces fichiers-là.
+      const leftover = (e: { name: string; isDirectory: boolean }) => !e.isDirectory && (SYSTEM_JUNK.has(e.name) || (isPlaceholder(e.name) && isProjectEntry(e.name)));
+      let left = await readDir(id);
+      if (left.every(leftover)) await remove(id, left.length ? { recursive: true } : undefined);
+      else if (left.some((e) => isPlaceholder(e.name) && isProjectEntry(e.name))) {
+        // Le dossier garde d'autres fichiers de l'auteur : nos repères ne peuvent pas partir avec lui. On demande à
+        // iCloud de télécharger les fichiers, puis on les retire comme les autres.
+        await ensureDownloaded(id);
+        await removeOurs();
+        left = await readDir(id);
+        // Hors ligne, un repère de cosmos.json resterait et le projet reviendrait dans la liste : on le dit.
+        if (left.some((e) => e.name === `.${META_FILE}.icloud`)) throw new Error("icloud: placeholder left");
+      }
     }
     dropRecent(id);
     if (current === id) current = null;
