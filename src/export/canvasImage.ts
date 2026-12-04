@@ -9,6 +9,7 @@
 import { toCanvas } from "html-to-image";
 import { imageSize, MOBILE_LIMITS, type Box, type ImageQuality } from "./canvas";
 import { isMobileOS } from "../platform";
+import { usedFontCss } from "./canvasFonts";
 
 const PADDING = 40;
 /** Côté le plus long d'une image de carte copiée pour la capture : plus serait perdu à l'échelle de l'export. */
@@ -80,9 +81,8 @@ function background(viewport: HTMLElement): string {
 
 /**
  * Le canevas entier dessiné dans un canvas : `bounds` en unités du canevas (cartes et cadres).
- * iPhone et iPad : taille plafonnée (`MOBILE_LIMITS`), images réduites, polices non embarquées (toutes les
- * polices de l'app dans l'image faisaient une page de plusieurs dizaines de Mo, que WebKit refusait de dessiner ;
- * l'interface y est déjà dans la police du système), et un second essai deux fois plus petit si le premier échoue.
+ * Partout, seules les polices employées par le canevas sont embarquées (`usedFontCss`). iPhone et iPad : taille
+ * plafonnée (`MOBILE_LIMITS`), images plus réduites, et un second essai deux fois plus petit si le premier échoue.
  */
 export async function renderCanvas(viewport: HTMLElement, bounds: Box, quality: ImageQuality): Promise<HTMLCanvasElement> {
   if (!isMobileOS()) return drawCanvas(viewport, bounds, quality, null, false);
@@ -106,8 +106,13 @@ async function drawCanvas(
   const restore = await inlineBlobImages(viewport, mobile ? INLINE_MAX_SIDE_MOBILE : INLINE_MAX_SIDE);
   const reveal = hidePlaceholders(viewport);
   try {
+    // Seules les polices que le canevas emploie (canvasFonts.ts) : toutes, l'image était trop lourde pour WebKit.
+    const fontEmbedCSS = await usedFontCss(viewport).catch((err) => {
+      console.warn(err);
+      return "";
+    });
     const canvas = await toCanvas(viewport, {
-      skipFonts: mobile,
+      fontEmbedCSS,
       width,
       height,
       pixelRatio: 1,
