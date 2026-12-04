@@ -1037,6 +1037,7 @@ export const en: Messages = {
     canvasPng: "Whole board",
     canvasPdf: "Standard page · A4",
     canvasPdfLarge: "Large-format print · A1",
+    canvasProgress: "Drawing the canvas… {n}%",
     canvasDocx: "Card text in Word",
     canvasMd: "Card text in Markdown",
     canvasName: "{title}, canvas",
@@ -1441,6 +1442,7 @@ export const en: Messages = {
       organize: "organize arrange tidy",
       wires: "links threads",
       guide: "help manual",
+      videos: "video youtube tutorial",
       bug: "problem",
     },
   },
@@ -3205,6 +3207,8 @@ export const en: Messages = {
   help: {
     guide: "User guide",
     guideHint: "Opens the illustrated guide (PDF) in your browser",
+    videos: "Video tutorials",
+    videosHint: "Opens the tutorials playlist on YouTube",
   },
   appMenu: {
     about: "About MondoWrite",
@@ -3251,6 +3255,7 @@ export const en: Messages = {
     bringAll: "Bring All to Front",
     help: "Help",
     guide: "User Guide",
+    videos: "Video Tutorials",
     shortcuts: "Keyboard Shortcuts",
     tour: "Guided Tour",
     reportBug: "Report a Bug…",

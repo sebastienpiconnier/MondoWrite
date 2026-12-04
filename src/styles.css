@@ -229,6 +229,11 @@ button, [role="button"], [role="menuitem"], [role="option"], [role="tab"], .eyeb
 /* Au doigt : pas de voile gris du navigateur, mais un état « pressé » visible sur chaque bouton. */
 html { -webkit-tap-highlight-color: transparent; }
 @media (pointer: coarse) { button:not(:disabled):active { filter: brightness(0.92); } }
+/* Entrées de menu (⋯, statut, types, listes) : le voile de brightness ne se voit pas sur un fond transparent ;
+   au doigt, l'entrée touchée prend le fond du survol (décembre 2026, retour sur iPad). */
+@media (pointer: coarse) {
+  :is(.more-menu button, [role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"], [role="option"]):not(:disabled):not([aria-disabled="true"]):active { background: var(--hover); filter: none; }
+}
 /* App de bureau (data-app, posé par main.tsx) : flèche sur les commandes, comme les apps du système ;
    la main reste réservée aux liens. */
 html[data-app="desktop"] :is(button, select, summary, [role="button"], [role="menuitem"], [role="option"], [role="tab"]):not(.link-button) { cursor: default; }
@@ -572,6 +577,9 @@ html[data-platform="mac"] .topbar :is(input, textarea) { -webkit-user-select: te
   max-height: calc(100vh - 96px); max-height: calc(100dvh - 96px); overflow: hidden auto;
 }
 .export-panel .ghost-button { text-align: left; padding-block: 8px; line-height: 1.3; }
+.export-progress { display: grid; gap: 6px; padding: 4px 2px 12px; font-size: 0.8125rem; font-weight: 600; color: var(--ink-2); }
+.export-progress-bar { display: block; height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; }
+.export-progress-bar > span { display: block; height: 100%; background: var(--accent); transition: width 0.2s ease; }
 .export-error { position: absolute; right: 0; top: calc(100% + 8px); white-space: nowrap; font-size: 0.8125rem; font-weight: 600; color: var(--danger); }
 .settings-panel label.settings-check { display: flex; align-items: center; gap: 8px; min-height: 40px; cursor: pointer; }
 .settings-check input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }

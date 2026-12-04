@@ -10,7 +10,7 @@ import type { Messages } from "./i18n";
 import { isMobileOS, isTauri, openExternal } from "./platform";
 import { useSettings } from "./settings";
 import { useCosmos } from "./store";
-import { openGuide } from "./help";
+import { openGuide, openVideos } from "./help";
 import { openBugReport } from "./reportBug";
 import { REPO } from "./updates";
 import { replayShortcut, sendCommand } from "./commands";
@@ -183,6 +183,7 @@ export const COMMANDS: AppCommandItem[] = [
 
   // Aide
   { id: "guide", group: "help", label: (t) => t.appMenu.guide, run: () => void openGuide() },
+  { id: "videos", group: "help", label: (t) => t.appMenu.videos, run: () => void openVideos() },
   { id: "shortcuts", group: "help", label: (t) => t.appMenu.shortcuts, accelerator: "CmdOrCtrl+/", run: () => s().setDialog("shortcuts") },
   {
     id: "tour",

@@ -2,7 +2,7 @@
 // Export du canevas : texte par cadres dans l'ordre de lecture, taille de l'image selon la qualité.
 
 import { describe, expect, it } from "vitest";
-import { canvasBounds, canvasDoc, imageSize, readingOrder } from "../export/canvas";
+import { canvasBounds, canvasDoc, imageSize, MOBILE_LIMITS, readingOrder } from "../export/canvas";
 import { toMarkdown } from "../export/text";
 import type { CardData } from "../types";
 
@@ -54,5 +54,17 @@ describe("export du canevas", () => {
     expect(large.width * large.height).toBeLessThanOrEqual(40_000_000 + 20000);
     expect(large.width).toBeGreaterThan(imageSize({ x: 0, y: 0, width: 20000, height: 8000 }, "standard").width);
     expect(canvasBounds([])).toBeNull();
+  });
+
+  it("iPhone et iPad : le plafond d'iOS passe avant la qualité, même en grand format", () => {
+    const huge = { x: 0, y: 0, width: 20000, height: 8000 };
+    for (const quality of ["standard", "large"] as const) {
+      const size = imageSize(huge, quality, 40, MOBILE_LIMITS);
+      expect(Math.max(size.width, size.height)).toBeLessThanOrEqual(MOBILE_LIMITS.maxSide);
+      expect(size.width * size.height).toBeLessThanOrEqual(MOBILE_LIMITS.maxArea + 20000);
+    }
+    // Petit canevas : rien ne change.
+    const small = { x: 0, y: 0, width: 400, height: 300 };
+    expect(imageSize(small, "standard", 40, MOBILE_LIMITS)).toEqual(imageSize(small, "standard"));
   });
 });

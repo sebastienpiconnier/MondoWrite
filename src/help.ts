@@ -54,6 +54,21 @@ export function currentSection(phone = isPhone()): GuideSection {
   }
 }
 
+/**
+ * Tutoriels vidéo (#185) : deux playlists YouTube, française et anglaise ; toute autre langue reçoit l'anglaise.
+ * Lien externe seulement, jamais de lecteur intégré : ni cookie ni pistage dans l'app, rien ne se charge sans un clic.
+ */
+export const VIDEO_PLAYLISTS = {
+  fr: "https://www.youtube.com/playlist?list=PLDvcnwar0eU0",
+  en: "https://www.youtube.com/playlist?list=PLPmm8fFLhj3w",
+} as const;
+
+/** Adresse de la playlist des tutoriels pour la langue `lang`. */
+export const videosUrl = (lang: string): string => (lang === "fr" ? VIDEO_PLAYLISTS.fr : VIDEO_PLAYLISTS.en);
+
+/** Ouvre la playlist des tutoriels dans le navigateur ou l'app YouTube. */
+export const openVideos = () => openExternal(videosUrl(useSettings.getState().lang));
+
 /** Ouvre le guide ; sans chapitre précisé, à celui de la vue en cours. */
 export const openGuide = (section: GuideSection | null = currentSection()) =>
   openExternal(guideUrl(useSettings.getState().lang, section ?? undefined));

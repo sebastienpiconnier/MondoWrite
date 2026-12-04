@@ -839,6 +839,7 @@ export const fr = {
     canvasPng: "Canevas entier",
     canvasPdf: "Page standard · A4",
     canvasPdfLarge: "Impression grand format · A1",
+    canvasProgress: "Dessin du canevas… {n} %",
     canvasDocx: "Texte des cartes dans Word",
     canvasMd: "Texte des cartes en Markdown",
     canvasName: "{title}, canevas",
@@ -1241,6 +1242,7 @@ export const fr = {
       organize: "ranger disposer",
       wires: "liens",
       guide: "aide manuel",
+      videos: "vidéo youtube tutoriel",
       bug: "probleme",
     },
   },
@@ -3035,6 +3037,8 @@ export const fr = {
   help: {
     guide: "Guide de l’utilisateur",
     guideHint: "Ouvre le guide illustré (PDF) dans ton navigateur",
+    videos: "Tutoriels vidéo",
+    videosHint: "Ouvre la playlist des tutoriels sur YouTube",
   },
   appMenu: {
     about: "À propos de MondoWrite",
@@ -3081,6 +3085,7 @@ export const fr = {
     bringAll: "Tout ramener au premier plan",
     help: "Aide",
     guide: "Guide de l’utilisateur",
+    videos: "Tutoriels vidéo",
     shortcuts: "Raccourcis clavier",
     tour: "Visite guidée",
     reportBug: "Signaler un bug…",

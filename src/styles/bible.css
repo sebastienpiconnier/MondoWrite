@@ -181,6 +181,11 @@ textarea.bible-title, textarea.bible-hook { display: block; resize: none; overfl
 /* Menu Exporter : un groupe par document (manuscrit ou scénario, bible). */
 .export-group { display: flex; flex-direction: column; }
 .export-group .ghost-button { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 30px; padding: 5px 8px; border: 0; background: transparent; text-align: start; }
+.export-group .ghost-button { border-radius: 8px; }
+/* Même retour que les menus ⋯ : la ligne sous la souris, au clavier ou sous le doigt se voit (décembre 2026). */
+@media (any-hover: hover) { .export-group .ghost-button:not(:disabled):hover { background: var(--ground); } }
+.export-group .ghost-button:focus-visible { background: var(--ground); outline: none; box-shadow: inset 0 0 0 2px var(--accent); }
+@media (pointer: coarse) { .export-group .ghost-button:not(:disabled):active { background: var(--hover); filter: none; } }
 .export-group .ghost-button small { flex: none; font-size: .72rem; color: var(--muted); }
 @media (pointer: coarse) { .export-group .ghost-button { min-height: 44px; } }
 .export-group + .export-group { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }

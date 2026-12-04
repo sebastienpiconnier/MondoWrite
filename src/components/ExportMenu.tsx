@@ -59,6 +59,8 @@ export function ExportMenu() {
   useCommand("export", () => setOpen(true));
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  // Avancement de l'export du canevas (0 à 100), montré dans le menu le temps du dessin.
+  const [progress, setProgress] = useState<number | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const panelId = useId();
@@ -105,6 +107,7 @@ export function ExportMenu() {
       setMessage(t.failed);
     } finally {
       setBusy(false);
+      setProgress(null);
     }
   };
 
@@ -166,12 +169,29 @@ export function ExportMenu() {
     useCosmos.getState().clearSelection();
     const viewport = await canvasViewport();
     const measured = useCosmos.getState();
-    const bounds = canvasBounds([...boxes(measured.nodes), ...measured.frames.map(frameBox)]);
+    const cardBoxes = boxes(measured.nodes);
+    const frameBoxes = measured.frames.map(frameBox);
+    const bounds = canvasBounds([...cardBoxes, ...frameBoxes]);
     if (!viewport || !bounds) return null;
+    // Place de chaque carte et cadre : le dessin par morceaux n'y met que ceux qui touchent chaque morceau.
+    const byId = new Map([...measured.nodes.map((n, i) => [n.id, cardBoxes[i]] as const), ...measured.frames.map((f, i) => [f.id, frameBoxes[i]] as const)]);
     const image = await import("../export/canvasImage");
-    const canvas = await image.renderCanvas(viewport, bounds, format === "pdfLarge" ? "large" : "standard");
-    if (format === "png") return file("png", "image/png", await image.canvasPng(canvas));
-    return file("pdf", "application/pdf", await image.canvasPdf(canvas, format === "pdfLarge" ? "large" : "standard", title.trim() || base.title));
+    // Un gros canevas prend quelques secondes : l'avancement, de dix en dix.
+    let shown = -1;
+    const canvas = await image.renderCanvas(viewport, bounds, format === "pdfLarge" ? "large" : "standard", byId, (part) => {
+      const n = Math.floor(part * 10) * 10;
+      if (n === shown || n >= 100) return;
+      shown = n;
+      setProgress(n);
+      setMessage(fmt(x.canvasProgress, { n }));
+    });
+    try {
+      if (format === "png") return file("png", "image/png", await image.canvasPng(canvas));
+      return file("pdf", "application/pdf", await image.canvasPdf(canvas, format === "pdfLarge" ? "large" : "standard", title.trim() || base.title));
+    } finally {
+      // Mémoire du canvas rendue avant l'enregistrement (iOS la compte pour tous les canvas de la page).
+      image.releaseCanvas(canvas);
+    }
   };
   const canvasLabels: Record<CanvasFormat, string> = { png: x.canvasPng, pdf: x.canvasPdf, pdfLarge: x.canvasPdfLarge, docx: x.canvasDocx, md: x.canvasMd };
 
@@ -296,6 +316,15 @@ export function ExportMenu() {
       </button>
       {open && (
         <div className="settings-panel export-panel" id={panelId} role="group" aria-label={t.menuAria}>
+          {busy && progress !== null && (
+            // Visible seulement : le message est déjà annoncé par la zone d'état ci-dessous.
+            <div className="export-progress" aria-hidden="true">
+              <span>{fmt(x.canvasProgress, { n: progress })}</span>
+              <span className="export-progress-bar">
+                <span style={{ width: `${progress}%` }} />
+              </span>
+            </div>
+          )}
           {groups.map((group) => (
             <div key={group.title} className="export-group" role="group" aria-label={group.title}>
               <span className="eyebrow">{group.title}</span>
