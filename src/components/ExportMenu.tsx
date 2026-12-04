@@ -170,8 +170,13 @@ export function ExportMenu() {
     if (!viewport || !bounds) return null;
     const image = await import("../export/canvasImage");
     const canvas = await image.renderCanvas(viewport, bounds, format === "pdfLarge" ? "large" : "standard");
-    if (format === "png") return file("png", "image/png", await image.canvasPng(canvas));
-    return file("pdf", "application/pdf", await image.canvasPdf(canvas, format === "pdfLarge" ? "large" : "standard", title.trim() || base.title));
+    try {
+      if (format === "png") return file("png", "image/png", await image.canvasPng(canvas));
+      return file("pdf", "application/pdf", await image.canvasPdf(canvas, format === "pdfLarge" ? "large" : "standard", title.trim() || base.title));
+    } finally {
+      // Mémoire du canvas rendue avant l'enregistrement (iOS la compte pour tous les canvas de la page).
+      image.releaseCanvas(canvas);
+    }
   };
   const canvasLabels: Record<CanvasFormat, string> = { png: x.canvasPng, pdf: x.canvasPdf, pdfLarge: x.canvasPdfLarge, docx: x.canvasDocx, md: x.canvasMd };
 

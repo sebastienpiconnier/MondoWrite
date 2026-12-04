@@ -229,6 +229,11 @@ button, [role="button"], [role="menuitem"], [role="option"], [role="tab"], .eyeb
 /* Au doigt : pas de voile gris du navigateur, mais un état « pressé » visible sur chaque bouton. */
 html { -webkit-tap-highlight-color: transparent; }
 @media (pointer: coarse) { button:not(:disabled):active { filter: brightness(0.92); } }
+/* Entrées de menu (⋯, statut, types, listes) : le voile de brightness ne se voit pas sur un fond transparent ;
+   au doigt, l'entrée touchée prend le fond du survol (décembre 2026, retour sur iPad). */
+@media (pointer: coarse) {
+  :is(.more-menu button, [role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"], [role="option"]):not(:disabled):not([aria-disabled="true"]):active { background: var(--hover); filter: none; }
+}
 /* App de bureau (data-app, posé par main.tsx) : flèche sur les commandes, comme les apps du système ;
    la main reste réservée aux liens. */
 html[data-app="desktop"] :is(button, select, summary, [role="button"], [role="menuitem"], [role="option"], [role="tab"]):not(.link-button) { cursor: default; }

@@ -7,12 +7,25 @@
 // `data:` le temps de la capture, puis reprennent leur adresse.
 
 import { toCanvas } from "html-to-image";
-import { imageSize, type Box, type ImageQuality } from "./canvas";
+import { imageSize, MOBILE_LIMITS, type Box, type ImageQuality } from "./canvas";
+import { isMobileOS } from "../platform";
 
 const PADDING = 40;
+/** Côté le plus long d'une image de carte copiée pour la capture : plus serait perdu à l'échelle de l'export. */
+const INLINE_MAX_SIDE = 1600;
+const INLINE_MAX_SIDE_MOBILE = 1024;
 
-/** Remplace les images `blob:` du calque par des `data:` ; rend de quoi tout remettre. */
-async function inlineBlobImages(root: HTMLElement): Promise<() => void> {
+/** Rend la mémoire d'un canvas tout de suite (WebKit d'iOS la compte jusqu'au ramasse-miettes). */
+export function releaseCanvas(canvas: HTMLCanvasElement): void {
+  canvas.width = 0;
+  canvas.height = 0;
+}
+
+/**
+ * Remplace les images `blob:` du calque par des `data:` ; rend de quoi tout remettre. Chaque image est réduite
+ * (`maxSide`) : copiée en pleine taille, une galerie d'images générées dépassait la mémoire des canvas d'iOS.
+ */
+async function inlineBlobImages(root: HTMLElement, maxSide: number): Promise<() => void> {
   const cache = new Map<string, string>();
   const swapped: [HTMLImageElement, string][] = [];
   for (const img of root.querySelectorAll("img")) {
@@ -20,14 +33,22 @@ async function inlineBlobImages(root: HTMLElement): Promise<() => void> {
     if (!src.startsWith("blob:")) continue;
     if (!cache.has(src)) {
       await img.decode().catch(() => undefined);
+      const w = img.naturalWidth || 1;
+      const h = img.naturalHeight || 1;
+      const fit = Math.min(1, maxSide / Math.max(w, h));
       const canvas = document.createElement("canvas");
-      canvas.width = img.naturalWidth || 1;
-      canvas.height = img.naturalHeight || 1;
-      canvas.getContext("2d")?.drawImage(img, 0, 0);
+      canvas.width = Math.max(1, Math.round(w * fit));
+      canvas.height = Math.max(1, Math.round(h * fit));
+      const ctx = canvas.getContext("2d");
+      if (!ctx) continue;
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
       cache.set(src, canvas.toDataURL("image/jpeg", 0.9));
+      releaseCanvas(canvas);
     }
+    const data = cache.get(src);
+    if (!data) continue;
     swapped.push([img, src]);
-    img.setAttribute("src", cache.get(src)!);
+    img.setAttribute("src", data);
   }
   await Promise.all(swapped.map(([img]) => img.decode().catch(() => undefined)));
   return () => swapped.forEach(([img, src]) => img.setAttribute("src", src));
@@ -57,13 +78,36 @@ function background(viewport: HTMLElement): string {
   return getComputedStyle(document.body).backgroundColor || "#ffffff";
 }
 
-/** Le canevas entier dessiné dans un canvas : `bounds` en unités du canevas (cartes et cadres). */
+/**
+ * Le canevas entier dessiné dans un canvas : `bounds` en unités du canevas (cartes et cadres).
+ * iPhone et iPad : taille plafonnée (`MOBILE_LIMITS`), images réduites, polices non embarquées (toutes les
+ * polices de l'app dans l'image faisaient une page de plusieurs dizaines de Mo, que WebKit refusait de dessiner ;
+ * l'interface y est déjà dans la police du système), et un second essai deux fois plus petit si le premier échoue.
+ */
 export async function renderCanvas(viewport: HTMLElement, bounds: Box, quality: ImageQuality): Promise<HTMLCanvasElement> {
-  const { width, height, scale } = imageSize(bounds, quality, PADDING);
-  const restore = await inlineBlobImages(viewport);
+  if (!isMobileOS()) return drawCanvas(viewport, bounds, quality, null, false);
+  try {
+    return await drawCanvas(viewport, bounds, quality, MOBILE_LIMITS, true);
+  } catch (err) {
+    console.error(err);
+    const smaller = { maxSide: MOBILE_LIMITS.maxSide, maxArea: MOBILE_LIMITS.maxArea / 2 };
+    return drawCanvas(viewport, bounds, quality, smaller, true);
+  }
+}
+
+async function drawCanvas(
+  viewport: HTMLElement,
+  bounds: Box,
+  quality: ImageQuality,
+  cap: { maxSide: number; maxArea: number } | null,
+  mobile: boolean,
+): Promise<HTMLCanvasElement> {
+  const { width, height, scale } = imageSize(bounds, quality, PADDING, cap ?? undefined);
+  const restore = await inlineBlobImages(viewport, mobile ? INLINE_MAX_SIDE_MOBILE : INLINE_MAX_SIDE);
   const reveal = hidePlaceholders(viewport);
   try {
-    return await toCanvas(viewport, {
+    const canvas = await toCanvas(viewport, {
+      skipFonts: mobile,
       width,
       height,
       pixelRatio: 1,
@@ -77,6 +121,9 @@ export async function renderCanvas(viewport: HTMLElement, bounds: Box, quality: 
       // Ni points d'accroche, ni poignées : seulement ce qu'on lit.
       filter: (node) => !(node instanceof HTMLElement && (node.classList.contains("react-flow__handle") || node.classList.contains("react-flow__resize-control"))),
     });
+    // Un canvas que WebKit n'a pas pu allouer sort vide (0 × 0) au lieu de lever une erreur.
+    if (canvas.width === 0 || canvas.height === 0) throw new Error("canvas vide");
+    return canvas;
   } finally {
     reveal();
     restore();

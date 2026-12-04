@@ -94,6 +94,14 @@ export const PlayIcon = () => (
   </Icon>
 );
 
+/** Écran avec le triangle de lecture : les tutoriels vidéo. */
+export const VideoIcon = () => (
+  <Icon>
+    <rect x="3" y="5" width="18" height="14" rx="3" />
+    <path d="M10.5 9.5v5l4-2.5z" />
+  </Icon>
+);
+
 export const GridIcon = () => (
   <Icon>
     <rect x="4" y="4" width="6.5" height="7" rx="1.2" />

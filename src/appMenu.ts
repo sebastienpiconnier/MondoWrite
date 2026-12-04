@@ -134,7 +134,7 @@ async function buildMenu() {
   });
   const help = await Submenu.new({
     text: m.help,
-    items: [await item("guide"), await item("shortcuts"), await item("tour"), await sep(), await item("bug"), await item("source")],
+    items: [await item("guide"), await item("videos"), await item("shortcuts"), await item("tour"), await sep(), await item("bug"), await item("source")],
   });
   const menu = await Menu.new({ items: [app, file, edit, format, view, canvas, win, help] });
   await menu.setAsAppMenu();

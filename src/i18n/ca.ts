@@ -1316,6 +1316,7 @@ export const ca = {
       organize: "organitzar endreçar ordenar",
       wires: "lligams fils enllaços",
       guide: "ajuda manual guia",
+      videos: "vídeo youtube tutorial",
       bug: "problema error",
     },
   },
@@ -3349,6 +3350,8 @@ export const ca = {
   help: {
     guide: "Guia d’usuari",
     guideHint: "Obre la guia il·lustrada (PDF) al navegador",
+    videos: "Tutorials en vídeo",
+    videosHint: "Obre la llista de tutorials a YouTube",
   },
   appMenu: {
     about: "Quant a MondoWrite",
@@ -3393,6 +3396,7 @@ export const ca = {
     bringAll: "Porta-ho tot al davant",
     help: "Ajuda",
     guide: "Guia d’usuari",
+    videos: "Tutorials en vídeo",
     shortcuts: "Dreceres de teclat",
     tour: "Visita guiada",
     reportBug: "Informa d’un error…",

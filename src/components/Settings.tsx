@@ -6,7 +6,7 @@
 
 import { ReviewerSettings, SharingList } from "./Reviewer";
 import { SPELLCHECK_MODES, isSpellcheckMode } from "../writingAids";
-import { openGuide } from "../help";
+import { openGuide, openVideos } from "../help";
 import { isTypographySetting } from "../typography";
 import { typoOptions } from "../typoRules";
 import { offersChatGPT, useChatGPTSettings } from "./ChatGPTSettings";
@@ -279,6 +279,7 @@ export function Settings({ project = true }: { project?: boolean }) {
             },
           },
           { label: `${t.help.guide} ↗`, title: t.help.guideHint, hint: "F1", rule: phone, onSelect: () => void openGuide(null) },
+          { label: `${t.help.videos} ↗`, title: t.help.videosHint, onSelect: () => void openVideos() },
           { label: t.shortcuts.open, onSelect: () => useCosmos.getState().setDialog("shortcuts") },
           { label: t.about.open, onSelect: () => useCosmos.getState().setDialog("about") },
         ]}

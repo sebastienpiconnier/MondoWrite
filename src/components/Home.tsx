@@ -1,7 +1,7 @@
 // Écran d'accueil : on choisit le projet sur lequel travailler, ou on en crée un.
 // Affiché à chaque lancement et depuis le bouton « Projets » de la barre du haut.
 
-import { openGuide } from "../help";
+import { openGuide, openVideos } from "../help";
 import { LoadingProject } from "./LoadingProject";
 import type React from "react";
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
@@ -22,7 +22,7 @@ import { LIST_TOOLS_MIN, PROJECT_SORTS, hasBothKinds, listProjects, readListPref
 import { readSpot } from "../resume";
 import { vocab } from "../vocab";
 import { useProjectCover } from "../projectCovers";
-import { BookIcon, ClapIcon, CloseIcon, CloudIcon, CloudOffIcon, FolderIcon, GridIcon, HelpIcon, HiddenIcon, HistoryIcon, ImportIcon, ListIcon, PersonIcon, PlayIcon, PlusIcon, SearchIcon, ShelfIcon, SparkIcon } from "./HomeIcons";
+import { BookIcon, ClapIcon, CloseIcon, CloudIcon, CloudOffIcon, FolderIcon, GridIcon, HelpIcon, HiddenIcon, HistoryIcon, ImportIcon, ListIcon, PersonIcon, PlayIcon, PlusIcon, SearchIcon, ShelfIcon, SparkIcon, VideoIcon } from "./HomeIcons";
 
 export function Home() {
   const t = useT();
@@ -321,6 +321,8 @@ export function Home() {
             {projects.length > 0 && offerInteractive && navAction(<SparkIcon />, t.interactive.example, () => run(tryStoryExample))}
             {/* Les parcours du guide (architecte, jardinier, dossier…) : pour savoir par quoi commencer. */}
             {navAction(<HelpIcon />, h.paths, () => void openGuide("paths"), h.pathsHint)}
+            {/* Tutoriels vidéo (#185) : la playlist YouTube de la langue de l'interface, hors de l'app. */}
+            {navAction(<VideoIcon />, t.help.videos, () => void openVideos(), t.help.videosHint)}
             {/* Profil encore vide : de quoi le remplir (fenêtre « Toi, l'auteur », aussi dans les Réglages). */}
             {!hasProfile(profile) && navAction(<PersonIcon />, h.profile.nudgeLink, () => useCosmos.getState().setDialog("profile"), h.profile.nudge)}
           </ul>

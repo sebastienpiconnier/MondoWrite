@@ -1284,6 +1284,7 @@ export const es = {
       organize: "ordenar colocar",
       wires: "enlaces hilos",
       guide: "ayuda manual",
+      videos: "video youtube tutorial",
       bug: "problema",
     },
   },
@@ -3332,6 +3333,8 @@ export const es = {
   help: {
     guide: "Guía del usuario",
     guideHint: "Abre la guía ilustrada (PDF) en tu navegador",
+    videos: "Tutoriales en vídeo",
+    videosHint: "Abre la lista de tutoriales en YouTube",
   },
   appMenu: {
     about: "Acerca de MondoWrite",
@@ -3379,6 +3382,7 @@ export const es = {
     bringAll: "Traer todo al frente",
     help: "Ayuda",
     guide: "Guía del usuario",
+    videos: "Tutoriales en vídeo",
     shortcuts: "Atajos de teclado",
     tour: "Visita guiada",
     reportBug: "Informar de un error…",

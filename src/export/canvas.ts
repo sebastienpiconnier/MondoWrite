@@ -125,11 +125,24 @@ export const IMAGE_QUALITY = {
 export type ImageQuality = keyof typeof IMAGE_QUALITY;
 
 /**
+ * iPhone et iPad (WebKit d'iOS) : un canvas ne dépasse pas 16,7 millions de pixels (4096 × 4096) et tous les
+ * canvas de la page se partagent une mémoire limitée ; au-delà, `getContext` rend null et l'export échouait
+ * (décembre 2026). Plafonds plus bas, appliqués par-dessus ceux de la qualité.
+ */
+export const MOBILE_LIMITS = { maxSide: 4096, maxArea: 8_000_000 } as const;
+
+/**
  * Taille de l'image et échelle (pixels par unité du canevas) pour une zone donnée, marge comprise.
  * Jamais plus grande que 3 pixels par unité : au-delà, rien ne gagne en netteté.
  */
-export function imageSize(bounds: Box, quality: ImageQuality, padding = 40): { width: number; height: number; scale: number } {
-  const { maxSide, maxArea } = IMAGE_QUALITY[quality];
+export function imageSize(
+  bounds: Box,
+  quality: ImageQuality,
+  padding = 40,
+  cap?: { maxSide: number; maxArea: number },
+): { width: number; height: number; scale: number } {
+  const maxSide = Math.min(IMAGE_QUALITY[quality].maxSide, cap?.maxSide ?? Infinity);
+  const maxArea = Math.min(IMAGE_QUALITY[quality].maxArea, cap?.maxArea ?? Infinity);
   const w = bounds.width + padding * 2;
   const h = bounds.height + padding * 2;
   const scale = Math.min(3, maxSide / Math.max(w, h), Math.sqrt(maxArea / (w * h)));

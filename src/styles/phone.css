@@ -129,7 +129,9 @@
   /* Bible : le sommaire est un tiroir qui reste en place ; un choix de rubrique le referme (voir Bible.tsx). */
   .bible-frame { transform: translateZ(0); }
   .bible-toc { position: fixed; top: 0; bottom: 0; left: 0; z-index: 9; width: min(320px, 85vw); max-width: none; margin: 0; overflow: auto; border-radius: 0 16px 16px 0; box-shadow: var(--shadow-pop); padding-bottom: 24px; }
-  .bible-frame > .edge-handle { background: var(--surface); }
+  /* Pas de fond : un rectangle opaque se posait sur la couverture et débordait du tiroir (décembre 2026).
+     Le trait seul, à l'encre et cerné de la surface, se lit sur la page comme sur la jaquette sombre. */
+  .bible-frame > .edge-handle::before { background: var(--ink-2); box-shadow: 0 0 0 1.5px var(--surface); }
   .bible-frame:not(.hide-toc) > .edge-handle { left: calc(min(320px, 85vw) - 1px); z-index: 10; }
 }
 

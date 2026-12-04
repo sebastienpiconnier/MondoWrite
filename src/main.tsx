@@ -97,3 +97,5 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
 
 // iOS : le pincement ne zoome pas l'application (le canevas gère le sien).
 document.addEventListener("gesturestart", (e) => e.preventDefault());
+// WebKit (iPhone, iPad) n'applique :active au toucher que si la page écoute touchstart : sans cela, aucun état « pressé ».
+document.addEventListener("touchstart", () => {}, { passive: true });
