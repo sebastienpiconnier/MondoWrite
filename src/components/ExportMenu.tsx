@@ -166,10 +166,14 @@ export function ExportMenu() {
     useCosmos.getState().clearSelection();
     const viewport = await canvasViewport();
     const measured = useCosmos.getState();
-    const bounds = canvasBounds([...boxes(measured.nodes), ...measured.frames.map(frameBox)]);
+    const cardBoxes = boxes(measured.nodes);
+    const frameBoxes = measured.frames.map(frameBox);
+    const bounds = canvasBounds([...cardBoxes, ...frameBoxes]);
     if (!viewport || !bounds) return null;
+    // Place de chaque carte et cadre : le dessin par morceaux n'y met que ceux qui touchent chaque morceau.
+    const byId = new Map([...measured.nodes.map((n, i) => [n.id, cardBoxes[i]] as const), ...measured.frames.map((f, i) => [f.id, frameBoxes[i]] as const)]);
     const image = await import("../export/canvasImage");
-    const canvas = await image.renderCanvas(viewport, bounds, format === "pdfLarge" ? "large" : "standard");
+    const canvas = await image.renderCanvas(viewport, bounds, format === "pdfLarge" ? "large" : "standard", byId);
     try {
       if (format === "png") return file("png", "image/png", await image.canvasPng(canvas));
       return file("pdf", "application/pdf", await image.canvasPdf(canvas, format === "pdfLarge" ? "large" : "standard", title.trim() || base.title));
