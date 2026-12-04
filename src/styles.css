@@ -577,6 +577,9 @@ html[data-platform="mac"] .topbar :is(input, textarea) { -webkit-user-select: te
   max-height: calc(100vh - 96px); max-height: calc(100dvh - 96px); overflow: hidden auto;
 }
 .export-panel .ghost-button { text-align: left; padding-block: 8px; line-height: 1.3; }
+.export-progress { display: grid; gap: 6px; padding: 4px 2px 12px; font-size: 0.8125rem; font-weight: 600; color: var(--ink-2); }
+.export-progress-bar { display: block; height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; }
+.export-progress-bar > span { display: block; height: 100%; background: var(--accent); transition: width 0.2s ease; }
 .export-error { position: absolute; right: 0; top: calc(100% + 8px); white-space: nowrap; font-size: 0.8125rem; font-weight: 600; color: var(--danger); }
 .settings-panel label.settings-check { display: flex; align-items: center; gap: 8px; min-height: 40px; cursor: pointer; }
 .settings-check input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }

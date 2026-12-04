@@ -59,6 +59,8 @@ export function ExportMenu() {
   useCommand("export", () => setOpen(true));
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  // Avancement de l'export du canevas (0 à 100), montré dans le menu le temps du dessin.
+  const [progress, setProgress] = useState<number | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const panelId = useId();
@@ -105,6 +107,7 @@ export function ExportMenu() {
       setMessage(t.failed);
     } finally {
       setBusy(false);
+      setProgress(null);
     }
   };
 
@@ -179,6 +182,7 @@ export function ExportMenu() {
       const n = Math.floor(part * 10) * 10;
       if (n === shown || n >= 100) return;
       shown = n;
+      setProgress(n);
       setMessage(fmt(x.canvasProgress, { n }));
     });
     try {
@@ -312,6 +316,15 @@ export function ExportMenu() {
       </button>
       {open && (
         <div className="settings-panel export-panel" id={panelId} role="group" aria-label={t.menuAria}>
+          {busy && progress !== null && (
+            // Visible seulement : le message est déjà annoncé par la zone d'état ci-dessous.
+            <div className="export-progress" aria-hidden="true">
+              <span>{fmt(x.canvasProgress, { n: progress })}</span>
+              <span className="export-progress-bar">
+                <span style={{ width: `${progress}%` }} />
+              </span>
+            </div>
+          )}
           {groups.map((group) => (
             <div key={group.title} className="export-group" role="group" aria-label={group.title}>
               <span className="eyebrow">{group.title}</span>
