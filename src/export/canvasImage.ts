@@ -85,30 +85,41 @@ function background(viewport: HTMLElement): string {
  * (`usedFontCss`). iPhone et iPad : taille plafonnée (`MOBILE_LIMITS`), images plus réduites, et un second essai
  * deux fois plus petit si le premier échoue.
  */
-export async function renderCanvas(viewport: HTMLElement, bounds: Box, quality: ImageQuality, boxes: Map<string, Box>): Promise<HTMLCanvasElement> {
+export async function renderCanvas(
+  viewport: HTMLElement,
+  bounds: Box,
+  quality: ImageQuality,
+  boxes: Map<string, Box>,
+  onProgress: (part: number) => void = () => {},
+): Promise<HTMLCanvasElement> {
   const mobile = isMobileOS();
-  const cap = mobile ? MOBILE_LIMITS : null;
-  // D'un seul tenant d'abord (rapide) ; si le navigateur refuse l'image (WebKit), par morceaux.
+  if (!mobile) return drawCanvas(viewport, bounds, quality, boxes, null, false, onProgress);
   try {
-    return await drawCanvas(viewport, bounds, quality, boxes, cap, mobile, Infinity);
+    return await drawCanvas(viewport, bounds, quality, boxes, MOBILE_LIMITS, true, onProgress);
   } catch (err) {
-    console.warn(err);
-  }
-  try {
-    return await drawCanvas(viewport, bounds, quality, boxes, cap, mobile, TILE);
-  } catch (err) {
-    if (!mobile) throw err;
     console.error(err);
     const smaller = { maxSide: MOBILE_LIMITS.maxSide, maxArea: MOBILE_LIMITS.maxArea / 2 };
-    return drawCanvas(viewport, bounds, quality, boxes, smaller, true, TILE);
+    return drawCanvas(viewport, bounds, quality, boxes, smaller, true, onProgress);
   }
 }
 
-/** Attente au plus pour charger un morceau. */
+/** Attente au plus pour charger une image SVG. */
 const LOAD_TIMEOUT_MS = 20_000;
 
-/** Côté d'un morceau de l'image, en pixels (voir `drawCanvas`). */
-const TILE = 768;
+/** Côté d'un morceau de l'image au premier essai, en pixels (voir `drawTiles`). */
+const TILE = 1536;
+
+/** Part de l'avancement donnée à la copie du calque, pour l'indicateur de l'export. */
+const COPY_SHARE = 0.3;
+
+/** Plus petit morceau : en deçà, on renonce. */
+const MIN_TILE = 192;
+
+/**
+ * Plus courte adresse `data:` refusée pendant cette séance (WebKit) : une plus longue est découpée sans essai,
+ * ce qui évite de perdre chaque fois le temps d'un refus.
+ */
+let refusedLength = Infinity;
 
 /** Morceaux d'une image de `width` × `height` pixels, de `tile` pixels au plus de côté. */
 export function tiles(width: number, height: number, tile = TILE): { x: number; y: number; w: number; h: number }[] {
@@ -120,11 +131,11 @@ export function tiles(width: number, height: number, tile = TILE): { x: number; 
 const overlaps = (a: Box, b: Box) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 
 /**
- * Dessin par morceaux. html-to-image fait du calque une image SVG où chaque élément porte tous ses styles
- * calculés : plus de 10 Mo pour un canevas moyen, chargés en adresse `data:` que WebKit (app Mac, iPad)
- * refusait : « Not allowed to load local resource: data:image/svg+xml… » (décembre 2026). Chaque morceau ne
- * garde que les cartes et cadres qui le touchent (`filter`), puis est posé à sa place dans le canvas final.
- * `tileSize` infini : un seul morceau, comme avant (Chromium l'accepte, et c'est plusieurs fois plus rapide).
+ * html-to-image fait du calque une image SVG où chaque élément porte tous ses styles calculés : plus de 10 Mo
+ * pour un canevas moyen, que WebKit (app Mac, iPad) refuse de charger en adresse `data:` (« Not allowed to load
+ * local resource: data:image/svg+xml… », décembre 2026). Le calque est copié une seule fois ; si le navigateur
+ * refuse l'image entière, cette même copie est découpée en morceaux (`drawTiles`), chacun ne gardant que les
+ * cartes et cadres qui le touchent. Recopier le calque pour chaque morceau prenait plus de dix secondes.
  */
 async function drawCanvas(
   viewport: HTMLElement,
@@ -133,8 +144,9 @@ async function drawCanvas(
   boxes: Map<string, Box>,
   cap: { maxSide: number; maxArea: number } | null,
   mobile: boolean,
-  tileSize: number,
+  onProgress: (part: number) => void,
 ): Promise<HTMLCanvasElement> {
+  onProgress(0);
   const { width, height, scale } = imageSize(bounds, quality, PADDING, cap ?? undefined);
   const canvas = document.createElement("canvas");
   canvas.width = width;
@@ -144,47 +156,28 @@ async function drawCanvas(
   if (!ctx || canvas.width === 0 || canvas.height === 0) throw new Error("canvas vide");
   const restore = await inlineBlobImages(viewport, mobile ? INLINE_MAX_SIDE_MOBILE : INLINE_MAX_SIDE);
   const reveal = hidePlaceholders(viewport);
+  let svgUrl: string;
+  const bg = background(viewport);
   try {
     // Seules les polices que le canevas emploie (canvasFonts.ts) : toutes, l'image était trop lourde pour WebKit.
     const fontEmbedCSS = await usedFontCss(viewport).catch((err) => {
       console.warn(err);
       return "";
     });
-    const bg = background(viewport);
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, width, height);
-    // Pixels de l'image → unités du canevas.
-    const toCanvasUnits = (px: number) => px / scale;
-    const originX = bounds.x - PADDING;
-    const originY = bounds.y - PADDING;
-    for (const t of tiles(width, height, tileSize)) {
-      const area: Box = { x: originX + toCanvasUnits(t.x), y: originY + toCanvasUnits(t.y), width: toCanvasUnits(t.w), height: toCanvasUnits(t.h) };
-      const svg = await toSvg(viewport, {
-        fontEmbedCSS,
-        width: t.w,
-        height: t.h,
-        pixelRatio: 1,
-        style: {
-          width: `${t.w}px`,
-          height: `${t.h}px`,
-          transform: `translate(${-area.x * scale}px, ${-area.y * scale}px) scale(${scale})`,
-          transformOrigin: "0 0",
-        },
-        filter: (node) => {
-          if (!(node instanceof HTMLElement)) return true;
-          // Ni points d'accroche, ni poignées : seulement ce qu'on lit.
-          if (node.classList.contains("react-flow__handle") || node.classList.contains("react-flow__resize-control")) return false;
-          // Une carte ou un cadre qui ne touche pas ce morceau n'y entre pas.
-          if (node.classList.contains("react-flow__node")) {
-            const box = boxes.get(node.dataset.id ?? "");
-            return !box || overlaps(box, area);
-          }
-          return true;
-        },
-      });
-      await drawSvg(ctx, svg, t.x, t.y, t.w, t.h);
-    }
-    return canvas;
+    svgUrl = await toSvg(viewport, {
+      fontEmbedCSS,
+      width,
+      height,
+      pixelRatio: 1,
+      style: {
+        width: `${width}px`,
+        height: `${height}px`,
+        transform: `translate(${(PADDING - bounds.x) * scale}px, ${(PADDING - bounds.y) * scale}px) scale(${scale})`,
+        transformOrigin: "0 0",
+      },
+      // Ni points d'accroche, ni poignées : seulement ce qu'on lit.
+      filter: (node) => !(node instanceof HTMLElement && (node.classList.contains("react-flow__handle") || node.classList.contains("react-flow__resize-control"))),
+    });
   } catch (err) {
     releaseCanvas(canvas);
     throw err;
@@ -192,47 +185,133 @@ async function drawCanvas(
     reveal();
     restore();
   }
+  try {
+    // La copie du calque est faite : environ un tiers du travail.
+    onProgress(COPY_SHARE);
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, width, height);
+    const text = svgText(svgUrl);
+    const whole = await svgDataUrl(text);
+    if (whole.length < refusedLength) {
+      try {
+        await drawSvg(ctx, whole, 0, 0, width, height);
+        onProgress(1);
+        return canvas;
+      } catch (err) {
+        console.warn(err);
+        refusedLength = whole.length;
+        ctx.fillRect(0, 0, width, height);
+      }
+    }
+    let drawn = 0;
+    await drawTiles(ctx, text, { width, height, scale, originX: bounds.x - PADDING, originY: bounds.y - PADDING }, boxes, (pixels) => {
+      drawn += pixels;
+      onProgress(COPY_SHARE + (1 - COPY_SHARE) * Math.min(1, drawn / (width * height)));
+    });
+    return canvas;
+  } catch (err) {
+    releaseCanvas(canvas);
+    throw err;
+  }
 }
 
-/** Texte en base64, par morceaux (btoa refuse les caractères hors Latin-1 et les très longues chaînes). */
-function base64(text: string): string {
-  const bytes = new TextEncoder().encode(text);
-  let out = "";
-  for (let i = 0; i < bytes.length; i += 0x8000) out += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-  return btoa(out);
+type Frame = { width: number; height: number; scale: number; originX: number; originY: number };
+
+/**
+ * Découpe la copie SVG du calque en morceaux de `TILE` pixels au plus et les pose un à un ; un morceau refusé est coupé en quatre. Pour chaque morceau : taille et
+ * cadrage de l'image changés, cartes et cadres qui ne le touchent pas retirés le temps de l'écrire.
+ */
+async function drawTiles(ctx: CanvasRenderingContext2D, text: string, frame: Frame, boxes: Map<string, Box>, onDrawn: (pixels: number) => void): Promise<void> {
+  const doc = new DOMParser().parseFromString(text, "image/svg+xml");
+  if (doc.getElementsByTagName("parsererror").length) throw new Error("image du canevas illisible");
+  const svg = doc.documentElement;
+  const layer = svg.querySelector<HTMLElement>("foreignObject > *");
+  if (!layer?.style) throw new Error("image du canevas illisible");
+  const nodes = Array.from(svg.querySelectorAll<HTMLElement>(".react-flow__node")).map((el) => ({
+    el,
+    parent: el.parentNode as Node,
+    box: boxes.get(el.getAttribute("data-id") ?? ""),
+  }));
+  const serializer = new XMLSerializer();
+  const all = () => {
+    for (const n of nodes) n.el.remove();
+    for (const n of nodes) n.parent.appendChild(n.el);
+  };
+  // Un morceau : posé s'il passe, sinon coupé en quatre (WebKit n'annonce pas sa limite).
+  const draw = async (t: { x: number; y: number; w: number; h: number }): Promise<void> => {
+    const area: Box = { x: frame.originX + t.x / frame.scale, y: frame.originY + t.y / frame.scale, width: t.w / frame.scale, height: t.h / frame.scale };
+    svg.setAttribute("width", String(t.w));
+    svg.setAttribute("height", String(t.h));
+    svg.setAttribute("viewBox", `0 0 ${t.w} ${t.h}`);
+    layer.style.width = `${t.w}px`;
+    layer.style.height = `${t.h}px`;
+    layer.style.transform = `translate(${-area.x * frame.scale}px, ${-area.y * frame.scale}px) scale(${frame.scale})`;
+    for (const n of nodes) if (n.box && !overlaps(n.box, area)) n.el.remove();
+    const xml = serializer.serializeToString(svg);
+    all();
+    const url = await svgDataUrl(xml);
+    if (url.length < refusedLength) {
+      try {
+        await drawSvg(ctx, url, t.x, t.y, t.w, t.h);
+        onDrawn(t.w * t.h);
+        return;
+      } catch (err) {
+        if (Math.max(t.w, t.h) <= MIN_TILE) throw err;
+        refusedLength = Math.min(refusedLength, url.length);
+      }
+    } else if (Math.max(t.w, t.h) <= MIN_TILE) throw new Error("image du canevas trop lourde");
+    const hw = Math.ceil(t.w / 2);
+    const hh = Math.ceil(t.h / 2);
+    for (const part of [
+      { x: t.x, y: t.y, w: hw, h: hh },
+      { x: t.x + hw, y: t.y, w: t.w - hw, h: hh },
+      { x: t.x, y: t.y + hh, w: hw, h: t.h - hh },
+      { x: t.x + hw, y: t.y + hh, w: t.w - hw, h: t.h - hh },
+    ])
+      if (part.w > 0 && part.h > 0) await draw(part);
+  };
+  for (const t of tiles(frame.width, frame.height)) await draw(t);
+}
+
+/** Texte du SVG d'une adresse `data:` de html-to-image (encodée pour l'URL, ou en base64). */
+function svgText(url: string): string {
+  const comma = url.indexOf(",");
+  return url.slice(0, comma).includes(";base64") ? new TextDecoder().decode(Uint8Array.from(atob(url.slice(comma + 1)), (c) => c.charCodeAt(0))) : decodeURIComponent(url.slice(comma + 1));
 }
 
 /**
- * Adresse `data:` du SVG en base64, plus courte que l'encodage d'URL de html-to-image. Les propriétés
- * personnalisées ne sont pas retirées : essayé, certaines couleurs (intrigues) changeaient dans l'image.
+ * Adresse `data:` d'un SVG, en base64 : plus courte que l'encodage d'URL de html-to-image. Encodée par le
+ * navigateur (`FileReader`) : en JavaScript, plusieurs mégaoctets prenaient près de deux secondes.
  */
-export function lighterSvgUrl(svgDataUrl: string): string {
-  const comma = svgDataUrl.indexOf(",");
-  const text = svgDataUrl.slice(0, comma).includes(";base64") ? atob(svgDataUrl.slice(comma + 1)) : decodeURIComponent(svgDataUrl.slice(comma + 1));
-  return `data:image/svg+xml;base64,${base64(text)}`;
-}
+const svgDataUrl = (text: string) =>
+  new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result).replace(/^data:[^;,]*;base64,/, "data:image/svg+xml;base64,"));
+    reader.onerror = () => reject(reader.error ?? new Error("image du canevas illisible"));
+    reader.readAsDataURL(new Blob([text], { type: "image/svg+xml" }));
+  });
 
-/** Pose un morceau SVG de html-to-image (adresse `data:`) dans le canvas, à sa place. */
-async function drawSvg(ctx: CanvasRenderingContext2D, svgDataUrl: string, x: number, y: number, w: number, h: number): Promise<void> {
+/** Pose une image SVG (adresse `data:`) dans le canvas, à sa place. */
+async function drawSvg(ctx: CanvasRenderingContext2D, url: string, x: number, y: number, w: number, h: number): Promise<void> {
   const img = new Image();
   img.width = w;
   img.height = h;
   await new Promise<void>((resolve, reject) => {
     // Une image que le navigateur ne charge ni ne refuse ne doit pas bloquer l'export.
-    const timer = setTimeout(() => reject(new Error("morceau du canevas trop long à charger")), LOAD_TIMEOUT_MS);
+    const timer = setTimeout(() => reject(new Error("image du canevas trop longue à charger")), LOAD_TIMEOUT_MS);
     img.onload = () => {
       clearTimeout(timer);
       resolve();
     };
     img.onerror = () => {
       clearTimeout(timer);
-      reject(new Error("morceau du canevas illisible"));
+      reject(new Error("image du canevas illisible"));
     };
-    img.src = lighterSvgUrl(svgDataUrl);
+    img.src = url;
   });
   await img.decode().catch(() => undefined);
   // WebKit décode les images contenues dans le SVG après coup : un premier dessin les laisserait vides.
-  await new Promise((r) => setTimeout(r, 60));
+  await new Promise((r) => setTimeout(r, 30));
   ctx.drawImage(img, x, y, w, h);
 }
 

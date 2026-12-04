@@ -929,6 +929,7 @@ export const es = {
     canvasPng: "Lienzo completo",
     canvasPdf: "Página estándar · A4",
     canvasPdfLarge: "Impresión de gran formato · A1",
+    canvasProgress: "Dibujando el lienzo… {n} %",
     canvasDocx: "Texto de las tarjetas en Word",
     canvasMd: "Texto de las tarjetas en Markdown",
     canvasName: "{title}, lienzo",

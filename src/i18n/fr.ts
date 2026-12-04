@@ -839,6 +839,7 @@ export const fr = {
     canvasPng: "Canevas entier",
     canvasPdf: "Page standard · A4",
     canvasPdfLarge: "Impression grand format · A1",
+    canvasProgress: "Dessin du canevas… {n} %",
     canvasDocx: "Texte des cartes dans Word",
     canvasMd: "Texte des cartes en Markdown",
     canvasName: "{title}, canevas",

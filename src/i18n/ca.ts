@@ -961,6 +961,7 @@ export const ca = {
     canvasPng: "Llenç complet",
     canvasPdf: "Pàgina estàndard · A4",
     canvasPdfLarge: "Impressió de gran format · A1",
+    canvasProgress: "S’està dibuixant el llenç… {n} %",
     canvasDocx: "Text de les targetes en Word",
     canvasMd: "Text de les targetes en Markdown",
     canvasName: "{title}, llenç",

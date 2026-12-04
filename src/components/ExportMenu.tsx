@@ -173,7 +173,14 @@ export function ExportMenu() {
     // Place de chaque carte et cadre : le dessin par morceaux n'y met que ceux qui touchent chaque morceau.
     const byId = new Map([...measured.nodes.map((n, i) => [n.id, cardBoxes[i]] as const), ...measured.frames.map((f, i) => [f.id, frameBoxes[i]] as const)]);
     const image = await import("../export/canvasImage");
-    const canvas = await image.renderCanvas(viewport, bounds, format === "pdfLarge" ? "large" : "standard", byId);
+    // Un gros canevas prend quelques secondes : l'avancement, de dix en dix.
+    let shown = -1;
+    const canvas = await image.renderCanvas(viewport, bounds, format === "pdfLarge" ? "large" : "standard", byId, (part) => {
+      const n = Math.floor(part * 10) * 10;
+      if (n === shown || n >= 100) return;
+      shown = n;
+      setMessage(fmt(x.canvasProgress, { n }));
+    });
     try {
       if (format === "png") return file("png", "image/png", await image.canvasPng(canvas));
       return file("pdf", "application/pdf", await image.canvasPdf(canvas, format === "pdfLarge" ? "large" : "standard", title.trim() || base.title));

@@ -1037,6 +1037,7 @@ export const en: Messages = {
     canvasPng: "Whole board",
     canvasPdf: "Standard page · A4",
     canvasPdfLarge: "Large-format print · A1",
+    canvasProgress: "Drawing the canvas… {n}%",
     canvasDocx: "Card text in Word",
     canvasMd: "Card text in Markdown",
     canvasName: "{title}, canvas",
