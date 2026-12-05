@@ -35,6 +35,45 @@ import { cleanAlt, imageMarkdown, isImagePlace, mediaFromSrc } from "../sceneIma
 import { CHOICES_LANG } from "../interactive/choices";
 
 const turndown = new TurndownService({ headingStyle: "atx", bulletListMarker: "-", emDelimiter: "*" });
+// Échappement : turndown laisse passer des textes que le Markdown relirait comme de la syntaxe. Un paragraphe
+// réduit à « 12. » ou « 3) » devenait une liste vide (et disparaissait), « <TODO> » une balise (retirée),
+// « ~mot~ » un passage barré, « &amp; » une entité, et les « _ » d'une adresse écrite en clair recevaient
+// des « \\ » à chaque enregistrement.
+const URL_RE = /https?:\/\/[^\s<>]+/g;
+const URL_TAIL_RE = /[.,;:!?)\]»”’'"]+$/;
+const baseEscape = turndown.escape.bind(turndown);
+const escapeText = (text: string) =>
+  baseEscape(text)
+    .replace(/^(\d+)\.$/gm, "$1\\.")
+    .replace(/^(\d+)\)(?=\s|$)/gm, "$1\\)")
+    .replace(/<(?=[a-zA-Z/!?])/g, "\\<")
+    .replace(/&(?=#?\w+;)/g, "\\&")
+    .replace(/~/g, "\\~");
+turndown.escape = (text) => {
+  let out = "";
+  let last = 0;
+  for (const m of text.matchAll(URL_RE)) {
+    const url = m[0].replace(URL_TAIL_RE, "");
+    // Une adresse que l'échappement changerait s'écrit en lien automatique (`<adresse>`), lue telle quelle.
+    if (escapeText(url) === url) continue;
+    out += `${escapeText(text.slice(last, m.index))}<${url}>`;
+    last = m.index + url.length;
+  }
+  return out + escapeText(text.slice(last));
+};
+// Lien dont le texte est l'adresse : le lien automatique, sans échappement dans l'adresse.
+turndown.addRule("autolink", {
+  filter: (node) => {
+    const href = node.nodeName === "A" ? node.getAttribute("href") : null;
+    return !!href && /^https?:\/\/[^\s<>]+$/.test(href) && node.textContent === href;
+  },
+  replacement: (_content, node) => `<${(node as HTMLElement).getAttribute("href")}>`,
+});
+// Texte barré (Cmd/Ctrl+Maj+D, <s> dans l'éditeur) : turndown n'a pas de règle pour lui et ne gardait que le texte.
+turndown.addRule("strike", {
+  filter: ["s", "del"],
+  replacement: (content) => (content ? `~~${content}~~` : ""),
+});
 // Une mention s'écrit comme un lien Markdown vers la carte citée.
 turndown.addRule("mention", {
   filter: (node) => node.nodeName === "SPAN" && !!node.getAttribute("data-mention"),
