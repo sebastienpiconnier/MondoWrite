@@ -272,6 +272,13 @@ html[data-app="desktop"] :is(button, select, summary, [role="button"], [role="me
 }
 .app-alert > span:first-child { flex: 1 1 320px; }
 .app-alert-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+/* Barrière d'erreurs (#190) : à la place d'une vue en panne, ou de toute l'app (is-whole). */
+.crash-panel { max-width: 34rem; margin: 12vh auto 0; padding: 24px max(20px, env(safe-area-inset-right)) 24px max(20px, env(safe-area-inset-left)); color: var(--ink); }
+.crash-panel.is-whole { margin-top: 20vh; }
+.crash-panel h2 { margin: 0 0 8px; font-size: 1.25rem; }
+.crash-panel p { margin: 0 0 20px; color: var(--ink-2); line-height: 1.5; }
+.crash-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.crash-actions .ghost-button { min-height: 44px; }
 .app-alert-actions .ghost-button { min-height: 44px; }
 .app-alert-actions .app-alert-close { width: 44px; height: 44px; border-color: transparent; background: transparent; font-size: 1.25rem; }
 /* Conflit avec un autre logiciel, invitation après un import (1.11.2) : rien n'est perdu, accent et pas danger. */

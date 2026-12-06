@@ -32,6 +32,7 @@ import "./styles/frise.css";
 import "./styles/settings.css";
 import "./styles/phone.css";
 import { App } from "./App";
+import { ErrorBoundary } from "./components/ErrorBoundary";
 import { initSettings, langDetected, useSettings } from "./settings";
 import { confirmDetected, loadLang, type Lang } from "./i18n/langs";
 import { mcpAllows, mcpAvailable, startMcpBridge, syncMcpAccess } from "./mcp";
@@ -95,7 +96,9 @@ function start(): void {
 
   ReactDOM.createRoot(document.getElementById("root")!).render(
     <React.StrictMode>
-      <App />
+      <ErrorBoundary whole>
+        <App />
+      </ErrorBoundary>
     </React.StrictMode>,
   );
 }
