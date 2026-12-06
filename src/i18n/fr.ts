@@ -19,6 +19,15 @@ export const fr = {
     takeOver: "Reprendre la main ici",
     takeOverHint: "Relit le projet depuis le disque. Ce qui a été modifié en lecture seule est perdu.",
     moreOptions: "Plus d’options",
+    /** Barrière d'erreurs (#190) : panneau montré à la place d'une vue qui a planté, ou de toute l'app. */
+    crash: {
+      title: "Cette vue a rencontré un problème",
+      titleApp: "MondoWrite a rencontré un problème",
+      body: "Ton texte n’est pas touché. Tu peux réessayer, changer de vue ou recharger MondoWrite (le projet est enregistré avant).",
+      bodyApp: "Ton texte n’est pas touché. Tu peux réessayer ou recharger MondoWrite (le projet ouvert est enregistré avant).",
+      retry: "Réessayer",
+      reload: "Recharger MondoWrite",
+    },
     moreActions: "Plus d’actions",
     moreActionsFor: "Plus d’actions pour « {title} »",
     /** Titres des groupes des menus ⋯ des vues d’écriture. */

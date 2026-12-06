@@ -23,6 +23,7 @@ import { Sequencier } from "./components/Sequencier";
 import { Plan } from "./components/Plan";
 import { Manuscript } from "./components/Manuscript";
 import { Home } from "./components/Home";
+import { ErrorBoundary } from "./components/ErrorBoundary";
 import { Tour } from "./components/Tour";
 import { Dialogs } from "./components/Dialogs";
 import { ConfirmChapter } from "./components/ConfirmChapter";
@@ -73,6 +74,7 @@ export function App() {
   const phone = usePhone();
   const view = shownView(storedView, phone);
   const kind = useCosmos((s) => s.kind);
+  const hasScript = useCosmos((s) => s.screenplay !== null);
   const loaded = useCosmos((s) => s.loaded);
   const screen = useCosmos((s) => s.screen);
   const focusMode = useCosmos((s) => s.focusMode);
@@ -344,11 +346,15 @@ export function App() {
         <NotesImportReport />
         <RetroInvite />
         <main className="app-main">
-          {view === "toile" && <Toile />}
-          {view === "bible" && <Bible />}
-          {view === "plan" && (kind === "scenario" ? <Sequencier /> : <Plan />)}
-          {/* Même vue, deux ateliers : prose pour un roman (à venir), format cinéma pour un scénario. */}
-          {view === "manuscrit" && (kind === "scenario" ? <ScreenplayView /> : <Manuscript />)}
+          {/* Une vue qui plante laisse la barre du haut et les autres vues (#190). */}
+          <ErrorBoundary resetKey={`${view}:${kind}`}>
+            {view === "toile" && <Toile />}
+            {view === "bible" && <Bible />}
+            {/* Les vues du scénario ne sont montées qu'avec son texte : elles appellent des hooks après l'avoir lu (#191). */}
+            {view === "plan" && (kind === "scenario" ? hasScript && <Sequencier /> : <Plan />)}
+            {/* Même vue, deux ateliers : prose pour un roman (à venir), format cinéma pour un scénario. */}
+            {view === "manuscrit" && (kind === "scenario" ? hasScript && <ScreenplayView /> : <Manuscript />)}
+          </ErrorBoundary>
         </main>
       </div>
       <Tour />
