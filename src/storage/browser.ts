@@ -40,6 +40,30 @@ function load(): FileMap {
   }
 }
 
+// Champ de fichier invisible, jamais posé dans la page : tant que le sélecteur est ouvert, plus rien ne le
+// retient que ses propres écouteurs, et le ramasse-miettes peut l'emporter. Le choix de l'auteur n'arrive alors
+// jamais (la promesse reste en attente, l'accueil reste grisé) et, dans les tests de bout en bout, l'événement
+// « filechooser » est perdu. On le garde donc ici jusqu'à sa réponse.
+const openInputs = new Set<HTMLInputElement>();
+
+/** Ouvre le sélecteur de fichier du navigateur ; rend les fichiers choisis, ou null si l'auteur annule. */
+function pickWithInput(extensions: readonly string[], multiple = false): Promise<File[] | null> {
+  return new Promise((resolve) => {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.multiple = multiple;
+    input.accept = extensions.map((ext) => `.${ext}`).join(",");
+    const done = (files: File[] | null) => {
+      openInputs.delete(input);
+      resolve(files);
+    };
+    input.addEventListener("cancel", () => done(null));
+    input.addEventListener("change", () => done([...(input.files ?? [])]));
+    openInputs.add(input);
+    input.click();
+  });
+}
+
 export const browserStorage: Storage = {
   kind: "browser",
   canPickFolder: false,
@@ -81,19 +105,9 @@ export const browserStorage: Storage = {
     }
     dropRecent(id);
   },
-  pickTextFile(_label, extensions) {
-    // Sélecteur de fichier du navigateur, ouvert par un champ invisible.
-    return new Promise((resolve) => {
-      const input = document.createElement("input");
-      input.type = "file";
-      input.accept = extensions.map((ext) => `.${ext}`).join(",");
-      input.addEventListener("cancel", () => resolve(null));
-      input.addEventListener("change", async () => {
-        const file = input.files?.[0];
-        resolve(file ? { name: file.name, text: await file.text() } : null);
-      });
-      input.click();
-    });
+  async pickTextFile(_label, extensions) {
+    const file = (await pickWithInput(extensions))?.[0];
+    return file ? { name: file.name, text: await file.text() } : null;
   },
 
   async readFiles(paths) {
@@ -132,46 +146,18 @@ export const browserStorage: Storage = {
     for (let i = 0; i < binary.length; i++) out[i] = binary.charCodeAt(i);
     return out;
   },
-  pickFile(_label, extensions) {
-    return new Promise((resolve) => {
-      const input = document.createElement("input");
-      input.type = "file";
-      input.accept = extensions.map((ext) => `.${ext}`).join(",");
-      input.addEventListener("cancel", () => resolve(null));
-      input.addEventListener("change", async () => {
-        const file = input.files?.[0];
-        resolve(file ? { name: file.name, data: new Uint8Array(await file.arrayBuffer()) } : null);
-      });
-      input.click();
-    });
+  async pickFile(_label, extensions) {
+    const file = (await pickWithInput(extensions))?.[0];
+    return file ? { name: file.name, data: new Uint8Array(await file.arrayBuffer()) } : null;
   },
-  pickImage() {
-    return new Promise((resolve) => {
-      const input = document.createElement("input");
-      input.type = "file";
-      input.accept = IMAGE_EXTENSIONS.map((ext) => `.${ext}`).join(",");
-      input.addEventListener("cancel", () => resolve(null));
-      input.addEventListener("change", async () => {
-        const file = input.files?.[0];
-        resolve(file ? { name: file.name, data: new Uint8Array(await file.arrayBuffer()) } : null);
-      });
-      input.click();
-    });
+  async pickImage() {
+    const file = (await pickWithInput(IMAGE_EXTENSIONS))?.[0];
+    return file ? { name: file.name, data: new Uint8Array(await file.arrayBuffer()) } : null;
   },
 
-  pickImages() {
-    return new Promise((resolve) => {
-      const input = document.createElement("input");
-      input.type = "file";
-      input.multiple = true;
-      input.accept = IMAGE_EXTENSIONS.map((ext) => `.${ext}`).join(",");
-      input.addEventListener("cancel", () => resolve([]));
-      input.addEventListener("change", async () => {
-        const files = [...(input.files ?? [])];
-        resolve(await Promise.all(files.map(async (file) => ({ name: file.name, data: new Uint8Array(await file.arrayBuffer()) }))));
-      });
-      input.click();
-    });
+  async pickImages() {
+    const files = (await pickWithInput(IMAGE_EXTENSIONS, true)) ?? [];
+    return Promise.all(files.map(async (file) => ({ name: file.name, data: new Uint8Array(await file.arrayBuffer()) })));
   },
 
   async readAll() {
