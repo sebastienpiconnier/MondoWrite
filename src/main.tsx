@@ -32,6 +32,7 @@ import "./styles/frise.css";
 import "./styles/settings.css";
 import "./styles/phone.css";
 import { App } from "./App";
+import { ErrorBoundary } from "./components/ErrorBoundary";
 import { initSettings, useSettings } from "./settings";
 import { mcpAllows, mcpAvailable, startMcpBridge, syncMcpAccess } from "./mcp";
 import { publishOpenProject, useCosmos } from "./store";
@@ -91,7 +92,9 @@ if (mcpAvailable()) {
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
-    <App />
+    <ErrorBoundary whole>
+      <App />
+    </ErrorBoundary>
   </React.StrictMode>,
 );
 
