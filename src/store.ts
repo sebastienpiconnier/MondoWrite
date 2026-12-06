@@ -95,7 +95,7 @@ import { readTitleField, writeTitleField, type TitleField } from "./screenplay/t
 import { appendScene, headingTitles, releaseCard, renameHeading } from "./screenplay/link";
 import { addEpisode, addSeason, allEpisodes, seriesMark as seriesMarkOf, episodeScenes, placeSceneInEpisode, seriesOf as readSeries, episodeAt, episodeOfCard, episodeOffset, episodeScript, inEpisode, moveSeriesPart, removeSeriesPart, renameSeriesPart, resolveEpisode, seriesOf, setEpisodeSynopsis, withEpisodeScript, withEpisodeTemplate } from "./screenplay/series";
 import { partChapters, structureMark, structureOf } from "./screenplay/structure";
-import { fmt, getT } from "./i18n";
+import { fmt, getT, loadAllLangs } from "./i18n";
 import { demoProject } from "./demo";
 import { fileName } from "./screenplay/export";
 import { claimLock, deviceId, otherHolder, releaseLock } from "./projectLock";
@@ -111,7 +111,7 @@ import { renumberSections, setSectionNumber, toggleSectionLock, withSections } f
 import { seedOf, targetsOf } from "./interactive/gamebook";
 import { FACTS_KEY, cleanFactLabel, isFactName, newFactName, readFactLabels, storyFacts } from "./interactive/facts";
 import { IMAGE_EXT, iaImageSource, iaImagesOf, readIaImageSource, type GeneratedImage } from "./ai/imageGen";
-import { CARD_WIDTH, CardNode, FRAME_PADDING, FRAME_SIZE, FrameNode, SaveStatus, View, boxes, firstScreenplay, frameBox, lockProps, newId, openProject, planScenes, headingRenames, titlesFromHeadings, toFrameNode, toNode, toProject, withHtml } from "./projectState";
+import { CARD_WIDTH, CardNode, FRAME_PADDING, FRAME_SIZE, FrameNode, SaveStatus, View, boxes, firstScreenplay, frameBox, lockProps, needsAllLangs, newId, openProject, planScenes, headingRenames, titlesFromHeadings, toFrameNode, toNode, toProject, withHtml } from "./projectState";
 export type { CardNode, FrameNode, View, SaveStatus } from "./projectState";
 export { CARD_WIDTH, planScenes, unknownMeta } from "./projectState";
 
@@ -1492,6 +1492,16 @@ export const useCosmos = create<CosmosState>((set, get) => {
     get().setScreenplay({ ...sp, elements: sp.elements.map((el) => (el.comments?.includes(id) ? { ...el, text } : el)) }, true);
     return true;
   };
+  // Un ancien projet reprend ses textes (questions de l'assistant, titres par défaut) dans toutes les langues :
+  // leurs fichiers, chargés à la demande (#192), ne sont lus que s'il en a (`needsAllLangs`), avant de le relire.
+  // Une langue illisible n'empêche jamais l'ouverture.
+  const langsFor = async (files: FileMap): Promise<void> => {
+    if (needsAllLangs(files)) await loadAllLangs().catch((err) => console.error(err));
+  };
+  const openRead = async (files: FileMap): Promise<boolean> => {
+    await langsFor(files);
+    return openFiles(files);
+  };
   const openFiles = (all: FileMap): boolean => {
     if (depth > 0) external = true;
     // Copies de conflit d'un service de synchronisation (#132) : à part, jamais lues comme le projet.
@@ -1627,7 +1637,7 @@ export const useCosmos = create<CosmosState>((set, get) => {
         // Le dossier choisi contient déjà un projet : on l'ouvre, on ne l'écrase jamais
         // avec ce qui est à l'écran (le projet d'exemple, le plus souvent).
         const existing = await storage.readAll().catch(() => null);
-        if (existing && openFiles(existing)) return;
+        if (existing && (await openRead(existing))) return;
       }
       const prev = get().lastFiles;
       // Projet partagé (#131) : « Modifiée par… », les scènes dont cet appareil vient de changer le texte.
@@ -1813,7 +1823,7 @@ export const useCosmos = create<CosmosState>((set, get) => {
     for (const [name, data] of medias) await storage.writeMedia(name, data);
     for (const [id, name, text] of versions) await storage.writeVersion(id, name, text).catch(() => {});
     const written = await storage.readAll();
-    if (!written || !openFiles(written)) set({ homeNotice: true });
+    if (!written || !(await openRead(written))) set({ homeNotice: true });
   };
 
   /** Fin d'un import depuis l'accueil : nouveau projet (jamais par-dessus un autre), médias, ouverture sur le Manuscrit. */
@@ -3659,7 +3669,7 @@ export const useCosmos = create<CosmosState>((set, get) => {
           return storage.readAll();
         });
         // Dossier vidé ou déplacé depuis la dernière fois : on reste à l'accueil, avec un message.
-        if (!files || !openFiles(files)) set({ homeNotice: true });
+        if (!files || !(await openRead(files))) set({ homeNotice: true });
         else {
           // Déjà ouvert sur un autre appareil : lecture seule, avec un bandeau pour reprendre la main.
           // Projet partagé (#131) : plusieurs auteurs l'ouvrent en écriture, la fusion à trois fait le reste.
@@ -3704,7 +3714,7 @@ export const useCosmos = create<CosmosState>((set, get) => {
       if (!(await storage.create(title))) return;
       // L'emplacement choisi contient déjà un projet : on l'ouvre, on ne l'écrase pas.
       const existing = await storage.readAll().catch(() => null);
-      if (existing && openFiles(existing)) return;
+      if (existing && (await openRead(existing))) return;
       void claimLock();
       const { state } = openProject({ meta: { version: 1, title, kind: interactive ? "roman" : kind, layout: [], links: [], ...(interactive ? interactiveMeta() : {}) }, cards: [], screenplay: null });
       set({
@@ -3908,7 +3918,7 @@ export const useCosmos = create<CosmosState>((set, get) => {
     takeOver: async () => {
       try {
         const files = await storage.readAll();
-        if (files) openFiles(files);
+        if (files) await openRead(files);
       } catch (err) {
         console.error(err);
         return;
@@ -4567,6 +4577,7 @@ export const useCosmos = create<CosmosState>((set, get) => {
       }
       const split = files ? splitServiceCopies(files) : null;
       files = split?.files ?? null;
+      if (files) await langsFor(files);
       const { state, dirty } = openProject((files && deserialize(files)) || demoProject());
       set({
         ...state,
@@ -4606,7 +4617,7 @@ export const useCosmos = create<CosmosState>((set, get) => {
       try {
         const files = await storage.readAll();
         // Un dossier sans projet ne s'ouvre pas : pour en démarrer un, c'est « Nouveau projet ».
-        if (!files || !openFiles(files)) set({ homeNotice: true, openFailed: false, openError: null });
+        if (!files || !(await openRead(files))) set({ homeNotice: true, openFailed: false, openError: null });
       } catch (err) {
         console.error(err);
         storage.forget();

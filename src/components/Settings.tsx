@@ -15,7 +15,7 @@ import { usePhone } from "./usePhone";
 import { storage } from "../storage";
 import { Fragment, useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { useCommand } from "../commands";
-import { DICTIONARIES, langCoverage, offeredLangs, isLang, useT } from "../i18n";
+import { LANG_NAMES, langCoverage, offeredLangs, isLang, useAllLangs, useT } from "../i18n";
 import { openExternal } from "../platform";
 import { MoreMenu, useKeyHint } from "./MoreMenu";
 import { openPalette } from "../commandList";
@@ -141,6 +141,8 @@ export function Settings({ project = true }: { project?: boolean }) {
   const interactiveProject = showsInteractive(metaKeep, experimental);
   const setSceneNumbers = useCosmos((s) => s.setSceneNumbers);
   const [open, setOpen] = useState(false);
+  // Menu des langues : les fichiers des autres langues (part traduite) sont lus à la première ouverture du panneau.
+  useAllLangs(open);
   const chatgptControls = useChatGPTSettings(provider === "chatgpt", open);
   // Barre des menus du Mac (Réglages…) et Cmd/Ctrl + virgule : ouvrir.
   useCommand("settings", () => setOpen(true));
@@ -238,7 +240,7 @@ export function Settings({ project = true }: { project?: boolean }) {
 
   const autoUpdates = useSettings((st) => st.updates.auto);
   // Résumés des volets de l'onglet Général (cachés une fois le volet ouvert).
-  const lookSummary = [DICTIONARIES[lang].meta.name, { system: t.settings.themeSystem, light: t.settings.themeLight, dark: t.settings.themeDark }[themePref], t.settings.palettes[palette]].join(" · ");
+  const lookSummary = [LANG_NAMES[lang], { system: t.settings.themeSystem, light: t.settings.themeLight, dark: t.settings.themeDark }[themePref], t.settings.palettes[palette]].join(" · ");
   const photoKeys = (["pixabay", "unsplash"] as const).filter((k) => photos.keys[k].trim()).map((k) => SOURCE_INFO[k].name);
   const photosSummary = photoKeys.length ? fmt(t.settings.photosKeys, { sources: new Intl.ListFormat(lang, { type: "conjunction" }).format(photoKeys) }) : t.settings.photosNoKey;
   const appSummary = [storage.icloud && icloudOk ? (icloudOn ? t.settings.icloudOnShort : t.settings.icloudOffShort) : "", canUpdate() ? (autoUpdates ? t.settings.updatesAuto : t.settings.updatesManual) : ""].filter(Boolean).join(" · ");
@@ -461,9 +463,9 @@ export function Settings({ project = true }: { project?: boolean }) {
             {(offeredLangs().includes(lang) ? offeredLangs() : [...offeredLangs(), lang]).map((code) => (
               // Chaque langue est écrite dans sa propre langue (« English », « Français »).
               <option key={code} value={code} lang={code}>
-                {langCoverage(code) < 1
-                  ? fmt(t.settings.languagePartial, { name: DICTIONARIES[code].meta.name, percent: new Intl.NumberFormat(lang, { style: "percent" }).format(Math.floor(langCoverage(code) * 100) / 100) })
-                  : DICTIONARIES[code].meta.name}
+                {(langCoverage(code) ?? 1) < 1
+                  ? fmt(t.settings.languagePartial, { name: LANG_NAMES[code], percent: new Intl.NumberFormat(lang, { style: "percent" }).format(Math.floor((langCoverage(code) ?? 1) * 100) / 100) })
+                  : LANG_NAMES[code]}
               </option>
             ))}
           </select>

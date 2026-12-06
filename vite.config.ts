@@ -29,6 +29,8 @@ export default defineConfig({
   },
   envPrefix: ["VITE_", "TAURI_ENV_"],
   test: {
+    // Toutes les langues inscrites avant chaque fichier de tests (dans l'app, chargées à la demande).
+    setupFiles: ["./src/i18n/testSetup.ts"],
     // `npm run coverage` : le parseur Fountain doit rester couvert à 90 % au moins.
     coverage: {
       include: ["src/screenplay/**/*.ts"],

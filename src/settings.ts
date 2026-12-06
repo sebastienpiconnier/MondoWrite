@@ -8,7 +8,7 @@ import { isTypographySetting, type TypographySetting } from "./typography";
 import { isFocusColumn, isFocusHighlight, type FocusColumn, type FocusHighlight } from "./focusText";
 import { readSections, type BibleSections } from "./bibleSections";
 import { create } from "zustand";
-import { detectLang, isLang, type Lang } from "./i18n/langs";
+import { detectLang, isLang, isLangReady, loadLang, type Lang } from "./i18n/langs";
 import { isTauri } from "./platform";
 import { PHOTO_SOURCES, type PhotoSourceId } from "./imageSources";
 import { authorName, cleanProfile, readProfile, type AuthorProfile } from "./profile";
@@ -324,6 +324,8 @@ const resolve = (pref: ThemePref): Theme => (pref === "system" ? (darkQuery()?.m
 
 const saved = readSaved();
 const initialProfile = readProfile(saved.profile, saved.author);
+/** Premier lancement : la langue vient du système, à confirmer une fois son fichier lu (main.tsx). */
+export const langDetected = !isLang(saved.lang);
 const initialLang: Lang = isLang(saved.lang) ? saved.lang : detectLang();
 const initialPref: ThemePref =
   saved.themePref === "light" || saved.themePref === "dark" ? saved.themePref : "system";
@@ -332,7 +334,11 @@ export const useSettings = create<SettingsState>((set) => ({
   lang: initialLang,
   themePref: initialPref,
   theme: resolve(initialPref),
-  setLang: (lang) => set({ lang }),
+  // Le fichier de la langue est lu avant de l'afficher (#192) : rien à attendre s'il l'est déjà.
+  setLang: (lang) => {
+    if (isLangReady(lang)) set({ lang });
+    else void loadLang(lang).then(() => set({ lang }), (err) => console.error(err));
+  },
   setThemePref: (themePref) => set({ themePref, theme: resolve(themePref) }),
   palette: isPalette(saved.palette) ? saved.palette : DEFAULT_PALETTE,
   setPalette: (palette) => set({ palette }),

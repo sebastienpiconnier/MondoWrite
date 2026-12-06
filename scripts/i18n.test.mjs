@@ -2,7 +2,7 @@
 
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { canonical, identifier, register, toSource } from "./i18n.mjs";
+import { canonical, identifier, register, registerForTests, toSource } from "./i18n.mjs";
 
 describe("npm run i18n", () => {
   it("étiquettes et noms d'export", () => {
@@ -12,14 +12,27 @@ describe("npm run i18n", () => {
     expect(identifier("de")).toBe("de");
   });
 
-  it("inscrit une langue aux lignes repères de langs.ts, une seule fois, dans l'ordre", () => {
+  it("inscrit une langue aux lignes repères de langs.ts (chargeur et nom), une seule fois, dans l'ordre", () => {
     const langs = readFileSync(new URL("../src/i18n/langs.ts", import.meta.url), "utf8");
-    const once = register(register(langs, "de"), "pt-BR");
+    const once = register(register(langs, "de", "Deutsch"), "pt-BR", "português (Brasil)");
+    const de = '  de: () => import("./de").then((m) => m.de),';
+    const pt = '  "pt-BR": () => import("./pt-BR").then((m) => m.ptBR),';
+    expect(once).toContain(de);
+    expect(once).toContain(pt);
+    expect(once.indexOf(de)).toBeLessThan(once.indexOf(pt));
+    expect(once.indexOf(pt)).toBeLessThan(once.indexOf("} satisfies Record<string, () => Promise"));
+    expect(once).toContain('  de: "Deutsch",');
+    expect(once.indexOf('  de: "Deutsch",')).toBeLessThan(once.indexOf('  "pt-BR": "português (Brasil)",'));
+    expect(register(once, "de", "Deutsch")).toBe(once);
+  });
+
+  it("inscrit aussi la langue pour les tests (testSetup.ts)", () => {
+    const setup = readFileSync(new URL("../src/i18n/testSetup.ts", import.meta.url), "utf8");
+    const once = registerForTests(registerForTests(setup, "de"), "pt-BR");
     expect(once).toContain('import { de } from "./de";');
-    expect(once).toContain('import { ptBR } from "./pt-BR";');
+    expect(once.indexOf('import { ptBR } from "./pt-BR";')).toBeLessThan(once.indexOf("// i18n:tests"));
     expect(once.indexOf("  de,")).toBeLessThan(once.indexOf('  "pt-BR": ptBR,'));
-    expect(once.indexOf('  "pt-BR": ptBR,')).toBeLessThan(once.indexOf("} as const satisfies"));
-    expect(register(once, "de")).toBe(once);
+    expect(registerForTests(once, "de")).toBe(once);
   });
 
   it("écrit un objet de textes relisible", () => {

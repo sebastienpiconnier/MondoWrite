@@ -3583,6 +3583,38 @@ const scenarios = [
     },
   },
   {
+    name: "langues chargées à la demande (#192) : seule la langue de l'interface au lancement, les autres au menu des langues",
+    async run(h) {
+      const { page } = h;
+      // Fichiers de langue demandés par la page (serveur de développement : un module par langue).
+      const asked = [];
+      page.on("request", (r) => {
+        const lang = new URL(r.url()).pathname.match(/\/src\/i18n\/(fr|en|es|ca)\.ts$/)?.[1];
+        if (lang && !asked.includes(lang)) asked.push(lang);
+      });
+      await h.home();
+      assert(asked.join() === "fr", `au lancement, seul le français est lu (lu : ${asked.join()})`);
+      await openSettings(page);
+      const menu = page.getByLabel("Langue", { exact: true });
+      await until(async () => (await menu.locator("option").allTextContents()).some((o) => o.startsWith("Español")), "l'espagnol manque au menu des langues");
+      assert((await menu.locator("option").allTextContents()).some((o) => o.startsWith("Català")), "le catalan manque au menu des langues");
+      await menu.selectOption("es");
+      await until(async () => (await page.locator("html").getAttribute("lang")) === "es", "l'interface n'est pas passée en espagnol");
+      await until(() => page.getByLabel("Idioma", { exact: true }).isVisible(), "libellés espagnols absents");
+      assert(["en", "es", "ca"].every((l) => asked.includes(l)), `le menu des langues lit les autres langues (lu : ${asked.join()})`);
+    },
+  },
+  {
+    name: "langues chargées à la demande (#192) : premier lancement dans la langue du système (espagnol)",
+    context: { locale: "es-ES" },
+    async run(h) {
+      const { page } = h;
+      await h.home();
+      assert((await page.locator("html").getAttribute("lang")) === "es", "l'interface n'est pas en espagnol");
+      await until(() => page.getByRole("button", { name: "Ajustes y ayuda", exact: true }).first().isVisible(), "libellés espagnols absents");
+    },
+  },
+  {
     name: "anglais et thème sombre : le projet d'exemple s'ouvre sans erreur",
     context: { locale: "en-US", colorScheme: "dark" },
     async run(h) {
