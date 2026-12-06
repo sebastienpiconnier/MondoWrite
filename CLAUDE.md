@@ -246,10 +246,9 @@ src/
   i18n/
     fr.ts               Textes de référence (type Messages)
     en.ts               Traduction anglaise
-    langs.ts            Langues (tenues et de la communauté) : un fichier par langue chargé à la demande (LOADERS, loadLang, loadAllLangs, dictionary), noms (LANG_NAMES), part traduite (langCoverage), langues proposées (offeredLangs), détection (matchLang : pt-BR puis pt, confirmDetected)
-    testSetup.ts        Tests : inscrit toutes les langues d'un coup (setupFiles de Vitest)
+    langs.ts            Liste des langues (tenues et de la communauté, COMMUNITY), part traduite (langCoverage), langues proposées (offeredLangs), détection (matchLang : pt-BR puis pt)
     coverage.ts         Traduction partielle : complete (repli sur l'anglais), missingPaths, translatedShare, FREE_LISTS (pur, sans import, lu aussi par scripts/i18n.mjs)
-    index.ts            useT(), getT(), fmt(), useAllLangs() (menu des langues)
+    index.ts            useT(), getT(), fmt()
   App.tsx               Accueil ou projet ouvert, sauvegarde auto (2,5 s après la dernière modif), Cmd/Ctrl+S
   components/
     Home.tsx            Accueil en pleine page : barre latérale d'actions, projets en couvertures ou en liste, nouveau projet en fenêtre ; HomeIcons.tsx : ses icônes
