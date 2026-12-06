@@ -4746,7 +4746,8 @@ const scenarios = [
       assert(epub.data.includes("rendez-vous au"), "le livre-jeu EPUB n'écrit pas « rendez-vous au »");
       // Livre-jeu imprimé : le livre broché (KDP) d'un roman interactif compose les sections à la suite.
       await page.getByRole("button", { name: "Exporter", exact: true }).click();
-      assert((await page.locator(".export-panel").getByRole("button", { name: "Livre-jeu (PDF)" }).count()) === 0, "le livre-jeu en PDF Courier est encore proposé");
+      // « Livre-jeu (PDF) » est l'export pour l'écran (#123, renvois cliquables) ; l'ancien PDF Courier n'existe plus.
+      assert((await page.locator(".export-panel").getByRole("button", { name: "Livre-jeu (PDF)", exact: true }).count()) === 1, "« Livre-jeu (PDF) », l'export pour l'écran, n'est pas proposé");
       await page.locator(".export-panel").getByRole("button", { name: "Livre broché (KDP)…" }).click();
       const interior = page.getByRole("button", { name: "Enregistrer l’intérieur (PDF)" });
       await until(() => interior.isEnabled(), "le livre broché du livre-jeu ne se compose pas", 20_000);
