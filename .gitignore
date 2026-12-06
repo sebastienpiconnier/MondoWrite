@@ -15,3 +15,6 @@ coverage/
 scripts/e2e/captures/
 dist-thesaurus
 dist-upscaler
+
+# Journal de Vite laissé par un lancement à la main.
+vite.log

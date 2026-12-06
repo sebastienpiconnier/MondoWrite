@@ -1131,7 +1131,7 @@ const scenarios = [
         return (await page.evaluate(() => getSelection()?.anchorOffset)) === 8;
       }, "le curseur n'est pas dans « marchait »");
       await h.wait(200); // ProseMirror lit la sélection du navigateur après coup
-      await page.keyboard.press("Control+Alt+y");
+      await page.keyboard.press("ControlOrMeta+Alt+y");
       await until(() => page.locator(".synonyms-panel .synonyms-list button").count(), "la fenêtre des synonymes n'a rien proposé");
       const first = await page.locator(".synonyms-panel .synonyms-list button").first().innerText();
       await page.locator(".synonyms-panel .synonyms-list button").first().click();
@@ -1597,7 +1597,7 @@ const scenarios = [
       await until(() => page.getByRole("button", { name: /^Commenter le passage/ }).isVisible(), "pas de bouton Commenter dans la barre de mise en forme");
       assert((await page.locator(".format-bar").getByRole("button", { name: /^À reprendre/ }).count()) === 0, "le bouton « à reprendre » est encore dans la barre (Commenter le remplace)");
       assert(await page.locator(".format-bar").getByRole("button", { name: /^Gras/ }).isVisible(), "à la souris, la barre a perdu ses mises en forme");
-      await page.keyboard.press("Control+Alt+m");
+      await page.keyboard.press("ControlOrMeta+Alt+m");
       const field = page.getByRole("textbox", { name: "Commentaire sur « six heures »" });
       await until(() => field.evaluate((el) => el === document.activeElement), "le champ du commentaire n'a pas le focus");
       await page.keyboard.type("Trop tôt pour lui ?");
@@ -1775,7 +1775,7 @@ const scenarios = [
         sel.addRange(range);
       });
       await h.wait(200);
-      await page.keyboard.press("Control+Alt+m");
+      await page.keyboard.press("ControlOrMeta+Alt+m");
       await until(() => page.getByRole("button", { name: "Proposer une autre formulation" }).isVisible(), "pas de « Proposer une autre formulation »");
       await page.getByRole("button", { name: "Proposer une autre formulation" }).click();
       const field = page.getByLabel(/Texte proposé à la place/);
@@ -1849,7 +1849,7 @@ const scenarios = [
       await page.keyboard.type("Inès monte les marches en courant.");
       await h.wait(500);
       await page.locator(".sp-action", { hasText: "en courant" }).click();
-      await page.keyboard.press("Control+Alt+m");
+      await page.keyboard.press("ControlOrMeta+Alt+m");
       const field = page.getByRole("textbox", { name: /^Commentaire sur « Inès monte/ });
       await until(() => field.evaluate((el) => el === document.activeElement), "le champ du commentaire n'a pas le focus");
       await page.keyboard.type("Pourquoi en courant ?");
@@ -1874,7 +1874,7 @@ const scenarios = [
       await h.view(4);
       await page.locator(".ms-page .ProseMirror").click();
       await page.keyboard.type("Le réveil sonne à six heures");
-      await page.keyboard.press("Control+Alt+f");
+      await page.keyboard.press("ControlOrMeta+Alt+f");
       const field = page.getByRole("textbox", { name: "Note 1" });
       await until(() => field.evaluate((el) => el === document.activeElement), "le champ de la note n'a pas le focus");
       await page.keyboard.type("Heure d’été, en juin.");
