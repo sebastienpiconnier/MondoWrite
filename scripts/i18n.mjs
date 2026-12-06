@@ -15,7 +15,7 @@ const load = (file) => import(pathToFileURL(join(dir, file)).href);
 const rel = (file) => `src/i18n/${file}`;
 
 /** Fichiers qui ne sont pas des langues. */
-const NOT_LANGS = new Set(["fr.ts", "en.ts", "langs.ts", "index.ts", "coverage.ts"]);
+const NOT_LANGS = new Set(["fr.ts", "en.ts", "langs.ts", "index.ts", "coverage.ts", "testSetup.ts"]);
 
 /** Nom d'export d'une étiquette : `pt-BR` → `ptBR`. */
 export const identifier = (code) => code.replace(/-(\w)/g, (_, c) => c.toUpperCase());
@@ -91,22 +91,38 @@ async function missing(code) {
 
 function registered(code) {
   const langs = readFileSync(join(dir, "langs.ts"), "utf8");
-  return langs.includes(`from "./${code}";`);
+  return langs.includes(`import("./${code}")`);
 }
 
-/** Inscrit la langue dans langs.ts, aux lignes repères. */
-export function register(langsSource, code) {
+/**
+ * Ajoute une ligne à une ligne repère (`// i18n:<nom>`) : à la fin du bloc qui la contient (avant sa
+ * ligne « } »), pour garder l'ordre d'inscription, ou juste avant le repère (`before`, pour un import).
+ */
+function after(source, mark, line, file, before = false) {
+  const lines = source.split("\n");
+  const at = lines.findIndex((l) => l.includes(`// i18n:${mark}`));
+  if (at < 0) throw new Error(`${file} : ligne repère i18n:${mark} introuvable`);
+  const end = lines.findIndex((l, i) => i > at && l.startsWith("}"));
+  lines.splice(before ? at : end < 0 ? at + 1 : end, 0, line);
+  return lines.join("\n");
+}
+
+/** Inscrit la langue dans langs.ts (son chargeur et son nom), aux lignes repères. */
+export function register(langsSource, code, name) {
+  const id = identifier(code);
+  const key = isKey(code) ? id : JSON.stringify(code);
+  if (langsSource.includes(`import("./${code}")`)) return langsSource;
+  const withLoader = after(langsSource, "loaders", `  ${key}: () => import("./${code}").then((m) => m.${id}),`, "langs.ts");
+  return after(withLoader, "names", `  ${key}: ${JSON.stringify(name)},`, "langs.ts");
+}
+
+/** Inscrit la langue dans testSetup.ts : les tests lisent toutes les langues d'un coup. */
+export function registerForTests(setupSource, code) {
   const id = identifier(code);
   const key = isKey(code) ? id : `${JSON.stringify(code)}: ${id}`;
-  if (langsSource.includes(`from "./${code}";`)) return langsSource;
-  const lines = langsSource.split("\n");
-  const imp = lines.findIndex((l) => l.includes("// i18n:imports"));
-  const com = lines.findIndex((l) => l.includes("// i18n:community"));
-  if (imp < 0 || com < 0) throw new Error("langs.ts : lignes repères i18n:imports et i18n:community introuvables");
-  const end = lines.findIndex((l, i) => i > com && l.startsWith("}"));
-  lines.splice(end < 0 ? com + 1 : end, 0, `  ${key},`);
-  lines.splice(imp, 0, `import { ${id} } from "./${code}";`);
-  return lines.join("\n");
+  if (setupSource.includes(`from "./${code}";`)) return setupSource;
+  const withImport = after(setupSource, "tests", `import { ${id} } from "./${code}";`, "testSetup.ts", true);
+  return after(withImport, "all", `  ${key},`, "testSetup.ts");
 }
 
 async function create(raw) {
@@ -139,7 +155,9 @@ export const ${identifier(code)} = ${toSource(body)} satisfies Translation;
 `;
   writeFileSync(join(dir, file), source);
   const langsPath = join(dir, "langs.ts");
-  writeFileSync(langsPath, register(readFileSync(langsPath, "utf8"), code));
+  writeFileSync(langsPath, register(readFileSync(langsPath, "utf8"), code, native));
+  const setupPath = join(dir, "testSetup.ts");
+  writeFileSync(setupPath, registerForTests(readFileSync(setupPath, "utf8"), code));
   console.log(`${rel(file)} créé / created (${native}), inscrit dans / registered in src/i18n/langs.ts.`);
   if (!(code.toLowerCase() in (await load("../typoRules.ts")).TYPO_RULES) && !(code.split("-")[0] in (await load("../typoRules.ts")).TYPO_RULES)) {
     console.log(`Aucune règle typographique pour ${code} dans src/typoRules.ts : l'anglais s'applique. Ajoute la ligne de ta langue.`);

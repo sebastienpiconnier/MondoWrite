@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { fr, type Messages } from "../fr";
 import { en } from "../en";
-import { COMMUNITY_LANGS, DICTIONARIES, FREE_LISTS, LANGS, allStrings, langCoverage, complete, coverage, matchLang, untranslated } from "../langs";
+import { COMMUNITY_LANGS, dictionary, FREE_LISTS, LANG_NAMES, LANGS, allStrings, langCoverage, complete, coverage, matchLang, untranslated } from "../langs";
 import { NBSP, NNBSP, quoteMarks, typoRules, type HighPunct } from "../../typoRules";
 
 describe("traduction partielle", () => {
@@ -59,8 +59,10 @@ describe("traduction partielle", () => {
   it("chaque langue inscrite est complétée et nommée", () => {
     const fixed = [...allStrings(en).keys()].filter((p) => !FREE_LISTS.some((f) => p.startsWith(`${f}.`) || p.startsWith(`${f}[`)));
     for (const code of LANGS) {
-      const d: Messages = DICTIONARIES[code];
+      const d: Messages = dictionary(code);
       expect(d.meta.name.trim()).not.toBe("");
+      // Le menu des langues écrit ce nom sans lire le fichier (LANG_NAMES de langs.ts).
+      expect(LANG_NAMES[code]).toBe(d.meta.name);
       const paths = allStrings(d);
       for (const p of fixed) expect(paths.has(p), `${code} ${p}`).toBe(true);
     }

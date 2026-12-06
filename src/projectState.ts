@@ -39,7 +39,7 @@ import { cleanScriptPrint, scriptPrintToMeta, type ScriptPrint } from "./screenp
 import { readRevisions, revisionsToMeta, type Revisions } from "./screenplay/revisions";
 import { writeTitleField } from "./screenplay/titlePage";
 import { headingTitles, initialScreenplay, type SceneCard } from "./screenplay/link";
-import { DICTIONARIES, fmt, getT } from "./i18n";
+import { fmt, getT, loadedDictionaries } from "./i18n";
 import { allQuestionTexts, extractAnswers } from "./assistant";
 
 export type CardNode = Node<CardData, "card">;
@@ -192,12 +192,39 @@ export function titlesFromHeadings(nodes: CardNode[], screenplay: Screenplay): C
   });
 }
 
+const FRONT_RE = /^---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/;
+/** Paragraphe fait d'un seul passage en gras : l'ancienne forme d'une question de l'assistant dans le texte. */
+const BOLD_LINE_RE = /^\*\*[^\n]+\*\*[ \t]*\r?$/m;
+
+/**
+ * Le projet a-t-il de quoi reprendre un ancien texte dans une autre langue que celle de l'interface (#192) ?
+ * Lu dans les fichiers, avant de les relire, pour ne charger toutes les langues que dans ce cas : un cadre
+ * Recherche d'avant (`renamedZone`), une carte Question sans texte (`adoptParkedCards`), un personnage dont le
+ * texte a une question en gras (`adoptTextAnswers`). Large exprès : un oui de trop ne coûte qu'un chargement.
+ */
+export function needsAllLangs(files: Readonly<Record<string, string>>): boolean {
+  for (const [path, text] of Object.entries(files)) {
+    if (path === "cosmos.json") {
+      if (/"kind":\s*"research"/.test(text)) return true;
+      continue;
+    }
+    if (!path.startsWith("cartes/")) continue;
+    const front = FRONT_RE.exec(text);
+    if (!front) continue;
+    const type = /^type:[ \t]*(\S+)/m.exec(front[1])?.[1];
+    const body = text.slice(front[0].length);
+    if (type === "question" && body.trim() === "") return true;
+    if (type === "personnage" && BOLD_LINE_RE.test(body)) return true;
+  }
+  return false;
+}
+
 /**
  * Anciennes cartes Question « à creuser » (créées par l'assistant avant que les questions ne vivent dans
  * la carte du personnage) : leur question passe dans le personnage, et elles quittent le canevas.
  */
 export function adoptParkedCards(nodes: CardNode[], edges: Edge[]): { nodes: CardNode[]; edges: Edge[] } {
-  const labels = Object.values(DICTIONARIES).map((d) => d.assistant.linkLabel);
+  const labels = loadedDictionaries().map((d) => d.assistant.linkLabel);
   const found = legacyParkedCards(
     nodes.map((n) => n.data),
     edges.map((e) => ({ source: e.source, target: e.target, label: String(e.label ?? "") })),
@@ -229,7 +256,7 @@ export function adoptParkedCards(nodes: CardNode[], edges: Edge[]): { nodes: Car
  */
 export function adoptTextAnswers(nodes: CardNode[]): CardNode[] {
   const byText = new Map<string, string>();
-  for (const d of Object.values(DICTIONARIES)) for (const [key, text] of Object.entries(allQuestionTexts(d.assistant))) byText.set(text.replace(/\s+/g, " ").trim(), key);
+  for (const d of loadedDictionaries()) for (const [key, text] of Object.entries(allQuestionTexts(d.assistant))) byText.set(text.replace(/\s+/g, " ").trim(), key);
   let changed = false;
   const next = nodes.map((n) => {
     if (n.data.type !== "personnage") return n;
@@ -251,7 +278,7 @@ export function openProject(p: Project) {
   let renamed = false;
   const frames = read.frames.map((f) => {
     if (f.data.kind !== "research") return f;
-    const title = renamedZone(f.data.title, Object.values(DICTIONARIES).flatMap((d) => d.research.oldTitles), r.frameTitle);
+    const title = renamedZone(f.data.title, loadedDictionaries().flatMap((d) => d.research.oldTitles), r.frameTitle);
     if (title === f.data.title) return f;
     renamed = true;
     return { ...f, data: { ...f.data, title } };

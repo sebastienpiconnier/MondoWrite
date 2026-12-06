@@ -33,7 +33,8 @@ import "./styles/settings.css";
 import "./styles/phone.css";
 import { App } from "./App";
 import { ErrorBoundary } from "./components/ErrorBoundary";
-import { initSettings, useSettings } from "./settings";
+import { initSettings, langDetected, useSettings } from "./settings";
+import { confirmDetected, loadLang, type Lang } from "./i18n/langs";
 import { mcpAllows, mcpAvailable, startMcpBridge, syncMcpAccess } from "./mcp";
 import { publishOpenProject, useCosmos } from "./store";
 import { storage } from "./storage";
@@ -62,41 +63,55 @@ if (isTauri() && !isMobileOS()) {
     void watchFullscreen();
   }
 }
-// Langue et thème appliqués avant le premier rendu (pas de flash clair en mode sombre).
-initSettings();
-// App : les clés d'IA et de photos passent dans le trousseau du système quand il y en a un (#30).
-if (isTauri()) void initKeychain();
-// Mac : barre des menus dans la langue de l'app, avec le menu Aide.
-initAppMenu();
-// Écran tactile : la hauteur du clavier virtuel (--keyboard-h) laisse le texte défiler au-dessus.
-watchKeyboard();
-// Fenêtre fermée, Cmd+Q, app passée en arrière-plan : le projet ouvert est enregistré avant.
-watchClosing();
-// iPad et iPhone : les textes de l'interface suivent la taille de texte du système (Dynamic Type).
-watchTextScale();
-// Assistant externe (#62) : seuls les projets ouverts à l'assistant gardent leur instantané ; un accès donné à
-// l'instant écrit celui du projet ouvert sans attendre le prochain enregistrement.
-if (mcpAvailable()) {
-  void syncMcpAccess(useSettings.getState().mcp);
-  useSettings.subscribe((s, prev) => {
-    if (s.mcp === prev.mcp) return;
-    void syncMcpAccess(s.mcp);
-    publishOpenProject(true);
-  });
-  // Écriture : les demandes de l'assistant sont appliquées par l'app, seulement pour un projet ouvert en écriture.
-  startMcpBridge(() => {
-    const id = storage.current?.();
-    return useCosmos.getState().screen === "project" && id && mcpAllows(useSettings.getState().mcp, id) ? id : null;
-  });
-}
+// Seul le fichier de la langue de l'interface est lu au lancement (#192) ; rien n'est dessiné avant, puisque
+// tout texte en vient. Au premier lancement, une langue du système trop peu traduite laisse la place à l'anglais.
+function start(): void {
+  // Langue et thème appliqués avant le premier rendu (pas de flash clair en mode sombre).
+  initSettings();
+  // App : les clés d'IA et de photos passent dans le trousseau du système quand il y en a un (#30).
+  if (isTauri()) void initKeychain();
+  // Mac : barre des menus dans la langue de l'app, avec le menu Aide.
+  initAppMenu();
+  // Écran tactile : la hauteur du clavier virtuel (--keyboard-h) laisse le texte défiler au-dessus.
+  watchKeyboard();
+  // Fenêtre fermée, Cmd+Q, app passée en arrière-plan : le projet ouvert est enregistré avant.
+  watchClosing();
+  // iPad et iPhone : les textes de l'interface suivent la taille de texte du système (Dynamic Type).
+  watchTextScale();
+  // Assistant externe (#62) : seuls les projets ouverts à l'assistant gardent leur instantané ; un accès donné à
+  // l'instant écrit celui du projet ouvert sans attendre le prochain enregistrement.
+  if (mcpAvailable()) {
+    void syncMcpAccess(useSettings.getState().mcp);
+    useSettings.subscribe((s, prev) => {
+      if (s.mcp === prev.mcp) return;
+      void syncMcpAccess(s.mcp);
+      publishOpenProject(true);
+    });
+    // Écriture : les demandes de l'assistant sont appliquées par l'app, seulement pour un projet ouvert en écriture.
+    startMcpBridge(() => {
+      const id = storage.current?.();
+      return useCosmos.getState().screen === "project" && id && mcpAllows(useSettings.getState().mcp, id) ? id : null;
+    });
+  }
 
-ReactDOM.createRoot(document.getElementById("root")!).render(
-  <React.StrictMode>
-    <ErrorBoundary whole>
-      <App />
-    </ErrorBoundary>
-  </React.StrictMode>,
-);
+  ReactDOM.createRoot(document.getElementById("root")!).render(
+    <React.StrictMode>
+      <ErrorBoundary whole>
+        <App />
+      </ErrorBoundary>
+    </React.StrictMode>,
+  );
+}
+const wanted = useSettings.getState().lang;
+void (langDetected ? confirmDetected(wanted) : loadLang(wanted).then((): Lang => wanted))
+  .catch((err): Promise<Lang> => {
+    console.error(err);
+    return loadLang("en").then((): Lang => "en");
+  })
+  .then((lang) => {
+    if (lang !== useSettings.getState().lang) useSettings.setState({ lang });
+    start();
+  });
 
 // iOS : le pincement ne zoome pas l'application (le canevas gère le sien).
 document.addEventListener("gesturestart", (e) => e.preventDefault());
