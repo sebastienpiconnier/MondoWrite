@@ -107,6 +107,9 @@ jobs:
         with:
           targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
 
+      # L'app Mac (Developer ID, hors App Store) reste construite avec Xcode 26 sur macos-latest : l'exigence d'Xcode 27
+      # d'avril 2027 ne vaut que pour les envois à App Store Connect (iPhone et iPad : ios-testflight.yml, #116), et
+      # l'installeur Intel est fabriqué ici (l'image xcode-27 tourne sur macOS 27, réservé à Apple Silicon).
       # Apple Foundation Models (1.10.0) : le framework n'est que dans le SDK de macOS 26 et d'iOS 26 (Xcode 26).
       # On choisit le plus récent Xcode 26 stable de l'image ; sans lui, build.rs ne compile pas le pont Swift et
       # l'app sort sans le service Apple Intelligence (avertissement ci-dessous), le reste n'est pas touché.

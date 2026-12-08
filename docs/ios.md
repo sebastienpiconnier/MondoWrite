@@ -4,7 +4,7 @@ Guide de test sur appareil, tel qu'il a été fait le 18 octobre 2026 (Mac Apple
 
 ## Prérequis
 
-- Xcode complet (pas seulement les outils en ligne de commande), lancé une fois pour accepter la licence.
+- Xcode complet (pas seulement les outils en ligne de commande), lancé une fois pour accepter la licence. **Xcode 27 ou plus récent** pour un envoi à App Store Connect à partir d'avril 2027 (SDK iOS 27, #116) ; la CI vérifie que l'app compile avec lui (tâche `ios-sdk` de `ci.yml`, image `xcode-27`) et `ios-testflight.yml` envoie avec lui. Xcode 26 suffit encore pour essayer sur un appareil.
 - Node 20 ou plus, Rust, CocoaPods (`brew install cocoapods`), XcodeGen (`brew install xcodegen`).
 - Cibles Rust : `rustup target add aarch64-apple-ios aarch64-apple-ios-sim x86_64-apple-ios`
 - Un compte Apple connecté dans Xcode (Réglages > Comptes). Le Team ID (10 caractères) se lit dans

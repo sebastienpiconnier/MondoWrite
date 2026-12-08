@@ -65,3 +65,31 @@ jobs:
       - name: Front (requis par tauri::generate_context)
         run: npm ci && npm run build
       - run: cargo check --manifest-path src-tauri/Cargo.toml
+
+  # SDK iOS 27 (#116) : la partie Rust de l'app iPhone/iPad, pont Swift d'Apple Foundation Models compris (build.rs),
+  # compile avec Xcode 27, exigé par App Store Connect à partir d'avril 2027. Sans signature ni envoi : c'est le
+  # rôle d'ios-testflight.yml, lancé à la main.
+  ios-sdk:
+    runs-on: xcode-27
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios
+      - name: Xcode 27
+        run: |
+          xcode=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | grep -vi beta | sort -V | tail -1)
+          if [ -z "$xcode" ]; then echo "::error::Xcode 27 absent de l'image xcode-27"; exit 1; fi
+          sudo xcode-select -s "$xcode/Contents/Developer"
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "./src-tauri -> target"
+      - name: Front (requis par tauri::generate_context)
+        run: npm ci && npm run build
+      - run: cargo check --manifest-path src-tauri/Cargo.toml --target aarch64-apple-ios
