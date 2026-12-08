@@ -74,7 +74,6 @@ export function App() {
   const phone = usePhone();
   const view = shownView(storedView, phone);
   const kind = useCosmos((s) => s.kind);
-  const hasScript = useCosmos((s) => s.screenplay !== null);
   const loaded = useCosmos((s) => s.loaded);
   const screen = useCosmos((s) => s.screen);
   const focusMode = useCosmos((s) => s.focusMode);
@@ -350,10 +349,9 @@ export function App() {
           <ErrorBoundary resetKey={`${view}:${kind}`}>
             {view === "toile" && <Toile />}
             {view === "bible" && <Bible />}
-            {/* Les vues du scénario ne sont montées qu'avec son texte : elles appellent des hooks après l'avoir lu (#191). */}
-            {view === "plan" && (kind === "scenario" ? hasScript && <Sequencier /> : <Plan />)}
+            {view === "plan" && (kind === "scenario" ? <Sequencier /> : <Plan />)}
             {/* Même vue, deux ateliers : prose pour un roman (à venir), format cinéma pour un scénario. */}
-            {view === "manuscrit" && (kind === "scenario" ? hasScript && <ScreenplayView /> : <Manuscript />)}
+            {view === "manuscrit" && (kind === "scenario" ? <ScreenplayView /> : <Manuscript />)}
           </ErrorBoundary>
         </main>
       </div>
