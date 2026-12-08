@@ -100,7 +100,7 @@ import { revisionName, revisionVar } from "../revisionsText";
 import { usePhone } from "./usePhone";
 import { useVocab } from "../vocab";
 import { isTouch } from "../platform";
-import { EDITABLE_TYPES, type ScreenplayElement } from "../screenplay/model";
+import { EDITABLE_TYPES, type Screenplay, type ScreenplayElement } from "../screenplay/model";
 import { cardsWithoutScene, type SceneCard } from "../screenplay/link";
 import {
   headingParts,
@@ -198,13 +198,22 @@ const ltAccept = (block: PMNode) => LT_ELEMENTS.has(block.type.name);
 /** Ligne d'une section de l'auteur dans la feuille : ni saison, ni épisode, ni étape, ni acte ou séquence notés. */
 const AUTHOR_SECTION = '.sp-preserved[data-preserved="section"]:not([data-series])';
 
+/**
+ * Vue Scénario. Le texte est lu ici, une fois, et la vue n'est montée qu'avec lui (#191) : avant, elle
+ * appelait des hooks après un `return null`, ce que React interdit (l'ordre des hooks changeait d'un rendu à
+ * l'autre si le texte disparaissait pendant que la vue était ouverte).
+ */
 export function ScreenplayView() {
+  // Série : le texte de l'épisode ouvert (series.ts) ; les rangs d'éléments de cette vue sont ceux de ce texte.
+  const screenplay = useCosmos(currentScript);
+  return screenplay ? <ScreenplayViewBody screenplay={screenplay} /> : null;
+}
+
+function ScreenplayViewBody({ screenplay }: { screenplay: Screenplay }) {
   const { t, types } = useVocab();
   const sp = t.screenplay;
   const lang = useSettings((s) => s.lang);
   const num = (n: number) => new Intl.NumberFormat(lang).format(n);
-  // Série : le texte de l'épisode ouvert (season.ts) ; les rangs d'éléments de cette vue sont ceux de ce texte.
-  const screenplay = useCosmos(currentScript);
   const currentEpisode = useCosmos((s) => resolveEpisode(s.screenplay, s.currentEpisode));
   const nodes = useCosmos((s) => s.nodes);
   const revealCard = useCosmos((s) => s.revealCard);
@@ -1079,9 +1088,9 @@ export function ScreenplayView() {
   useEffect(() => {
     if (focusMode) setToolsOpen(false);
   }, [focusMode]);
-  const storyFindings = useStoryFindings();
   // Comme au Manuscrit : « Vérifier » ne calcule que l'onglet ouvert, et le compteur n'est donné qu'alors.
   const reviewOpen = sideTab === "review";
+  const storyFindings = useStoryFindings(reviewOpen);
   const findings = useMemo(
     () => [...(reviewOpen ? checkScreenplay(elements, LAYOUTS[paper], nodes.map((n) => n.data), lang) : []), ...storyFindings],
     [reviewOpen, elements, paper, nodes, lang, storyFindings],
@@ -1258,8 +1267,7 @@ export function ScreenplayView() {
     (keptScenes ? keptScenes.has(s.index) : threadFold ? !!s.cardId && (threadFold.kept.has(s.cardId) || !threadFold.known.has(s.cardId)) : true) &&
     (!heldKeep || (!!s.cardId && heldKeep.has(s.cardId)) || (holderFilter === "free" && !s.cardId));
 
-  useNoScroll(rootRef, !!editor && !!screenplay);
-  if (!editor || !screenplay) return null;
+  useNoScroll(rootRef, true);
 
   const plural = (n: number, one: string, many: string) =>
     fmt(new Intl.PluralRules(lang).select(n) === "one" ? one : many, { n });

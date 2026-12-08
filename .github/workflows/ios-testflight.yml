@@ -9,7 +9,9 @@ on:
 
 jobs:
   testflight:
-    runs-on: macos-latest
+    # Xcode 27 et le SDK iOS 27 (#116) : exigés par App Store Connect pour tout envoi à partir d'avril 2027.
+    # Ils sont sur l'image « xcode-27 » de GitHub (macOS 27, Apple Silicon), pas sur macos-latest.
+    runs-on: xcode-27
     env:
       APPLE_DEVELOPMENT_TEAM: ${{ secrets.APPLE_DEVELOPMENT_TEAM }}
       IOS_CERTIFICATE: ${{ secrets.IOS_CERTIFICATE }}
@@ -30,16 +32,20 @@ jobs:
         with:
           targets: aarch64-apple-ios
 
-      # Apple Foundation Models (1.10.0) : le framework n'est que dans le SDK de macOS 26 et d'iOS 26 (Xcode 26).
-      # On choisit le plus récent Xcode 26 stable de l'image ; sans lui, build.rs ne compile pas le pont Swift et
-      # l'app sort sans le service Apple Intelligence (avertissement ci-dessous), le reste n'est pas touché.
-      - name: Xcode 26 (Apple Foundation Models)
-        if: runner.os == 'macOS'
+      # Xcode 27 (#116) : le plus récent Xcode 27 stable de l'image. Il porte aussi Apple Foundation Models (1.10.0,
+      # pont Swift de build.rs). Sans lui, repli sur Xcode 26 avec un avertissement : l'envoi passe encore, mais
+      # App Store Connect le refusera à partir d'avril 2027 (ITMS-90725).
+      - name: Xcode 27 (SDK iOS 27, Apple Foundation Models)
         run: |
-          xcode=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | grep -vi beta | sort -V | tail -1)
-          if [ -n "$xcode" ]; then sudo xcode-select -s "$xcode/Contents/Developer"; else echo "::warning::Xcode 26 absent de l'image : Apple Intelligence ne sera pas dans cette version."; fi
+          xcode=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | grep -vi beta | sort -V | tail -1)
+          if [ -z "$xcode" ]; then
+            xcode=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | grep -vi beta | sort -V | tail -1)
+            echo "::warning::Xcode 27 absent de l'image : envoi fait avec ${xcode:-l'Xcode par défaut}, refusé par App Store Connect à partir d'avril 2027."
+          fi
+          if [ -n "$xcode" ]; then sudo xcode-select -s "$xcode/Contents/Developer"; fi
           xcodebuild -version
-          ls "$(xcrun --sdk macosx --show-sdk-path)/System/Library/Frameworks" | grep -q '^FoundationModels.framework$' && echo "SDK : FoundationModels présent" || echo "::warning::SDK sans FoundationModels"
+          xcrun --sdk iphoneos --show-sdk-version
+          ls "$(xcrun --sdk iphoneos --show-sdk-path)/System/Library/Frameworks" | grep -q '^FoundationModels.framework$' && echo "SDK : FoundationModels présent" || echo "::warning::SDK sans FoundationModels"
 
       - uses: swatinem/rust-cache@v2
         with:

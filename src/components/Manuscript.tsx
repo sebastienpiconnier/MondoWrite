@@ -280,11 +280,11 @@ export function Manuscript() {
 
   // Onglet « Vérifier » : points à regarder dans le texte (rien n'est corrigé tout seul).
   const [sideTab, setSideTab] = useState<SideTab>("scene");
-  const storyFindings = useStoryFindings();
   // « Vérifier » relit tout le livre (mots les plus employés, répétitions) : rien n'est calculé tant que l'onglet
   // n'est pas ouvert, et ouvert, on attend une pause dans la frappe plutôt que de le refaire à chaque lettre
   // (l'écriture était saccadée dans un long manuscrit).
   const reviewOpen = sideTab === "review";
+  const storyFindings = useStoryFindings(reviewOpen);
   const settledManuscript = useSettled(manuscript, REVIEW_PAUSE_MS, reviewOpen);
   const findings = useMemo(
     () => [...(reviewOpen ? checkManuscript(settledManuscript, order, cards, lang) : []), ...storyFindings],

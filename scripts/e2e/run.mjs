@@ -2029,6 +2029,52 @@ const scenarios = [
     },
   },
   {
+    name: "personnages à relier (#161) : « Relier les 2 qui parlent » d'un coup, celui que l'action nomme « à vérifier »",
+    async run(h) {
+      const { page } = h;
+      await h.create("Le Quai", "scenario");
+      await h.view(4);
+      const editor = page.getByRole("textbox", { name: "Texte du scénario" });
+      await editor.click();
+      const k = page.keyboard;
+      // Scène 1 : Yann parle (sa carte naît). Scène 2 : l'action le nomme, Inès et Marc parlent.
+      await k.type("INT. PHARE – NUIT");
+      await k.press("Enter");
+      await k.type("La lanterne tourne.");
+      await k.press("Enter");
+      await k.press("Tab");
+      await k.type("Yann");
+      await k.press("Enter");
+      await k.type("Je veille.");
+      await k.press("Enter");
+      await k.type("EXT. QUAI – JOUR");
+      await k.press("Enter");
+      await k.type("Yann dort sur un banc.");
+      await k.press("Enter");
+      await k.press("Tab");
+      await k.type("Inès");
+      await k.press("Enter");
+      await k.type("Tu viens ?");
+      await k.press("Enter");
+      await k.press("Tab");
+      await k.type("Marc");
+      await k.press("Enter");
+      await k.type("Non.");
+      await h.wait(800);
+      const links = page.locator(".scene-links").first();
+      const all = links.getByRole("button", { name: "Relier les 2 qui parlent" });
+      await until(() => all.isVisible(), "« Relier les 2 qui parlent » n'apparaît pas dans l'onglet Scène");
+      await until(() => links.getByText("Cités dans le texte, à vérifier").isVisible(), "la ligne « Cités dans le texte, à vérifier » n'apparaît pas");
+      const cited = links.locator(".is-cited");
+      assert((await cited.allTextContents()).join("|").includes("Yann"), `Yann devrait être à vérifier : ${(await cited.allTextContents()).join("|")}`);
+      await all.click();
+      await until(async () => (await links.locator(".is-loose:not(.is-cited)").count()) === 0, "Inès et Marc ne sont pas reliés");
+      await links.getByRole("button", { name: "Relier « Yann » à la scène" }).click();
+      await until(async () => (await links.locator(".is-cited").count()) === 0, "Yann n'est pas relié");
+      await h.saved((f) => (JSON.parse(f["cosmos.json"] ?? "{}").links ?? []).length >= 4, "les fils ne sont pas enregistrés");
+    },
+  },
+  {
     name: "scénario : la bande entre deux pages recouvre l'ombre des bords, les pages se lisent séparées (novembre 2026)",
     async run(h) {
       const { page } = h;

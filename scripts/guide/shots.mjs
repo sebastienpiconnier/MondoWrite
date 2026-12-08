@@ -670,6 +670,23 @@ await step("vérifier et filtre", async () => {
   await page.locator(".side-tabs button").first().click();
   await wait(300);
 });
+// Personnages à relier (#161) : dans « EXT. BOIS », le Loup et le Petit Chaperon rouge parlent sans être reliés, et
+// une action ajoutée le temps de la capture nomme la Mère-grand, qui n'y parle pas.
+await step("personnages à relier", async () => {
+  const line = page.locator(".sp-editor p, .sp-editor [data-el=action]", { hasText: T("Le Loup file par le chemin le plus court.", "The Wolf runs off by the shortest path.", "El Lobo echa a correr por el camino más corto.") }).first();
+  await line.click();
+  await page.keyboard.press("End");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type(T("Il pense déjà à la Mère-grand.", "He is already thinking of the Grandmother.", "Ya piensa en la Abuela."));
+  await wait(900);
+  const links = page.locator(".sp-side .scene-links").first();
+  await links.scrollIntoViewIfNeeded();
+  await page.locator(".sp-side .link-cited").first().waitFor({ timeout: 5000 });
+  await shot("scene-relier-personnages", { clip: await union([links], 12) });
+  // On retire la ligne ajoutée.
+  for (let i = 0; i < 3; i++) await page.keyboard.press(process.platform === "darwin" ? "Meta+z" : "Control+z");
+  await wait(600);
+});
 await step("statistiques", async () => {
   // Fenêtre Statistiques, ouverte depuis la barre du Scénario.
   await moreItem(".sp-bar", T(/^Statistiques$/, /^Statistics$/, /^Estadísticas$/));

@@ -29,8 +29,14 @@ import { verifyKey, verifyStory } from "../interactive/verify";
 import { readFactLabels } from "../interactive/facts";
 import { readGamebookPrefs } from "../interactive/address";
 import { projectSections } from "../interactive/projectSections";
+import { actionText, citedWithoutLink, type CitedSource } from "../citedCharacters";
+import { useSettled } from "./useSettled";
 
-export function useStoryFindings(): Finding[] {
+/** Pause avant de relire tout le texte pour les personnages nommés (#161), comme les vérifications du Manuscrit. */
+const CITED_PAUSE_MS = 700;
+
+/** `active` : l'onglet « Vérifier » est ouvert ; les lectures de tout le texte n'ont lieu qu'alors. */
+export function useStoryFindings(active = true): Finding[] {
   const kind = useCosmos((s) => s.kind);
   const screenplay = useCosmos(currentScript);
   const full = useCosmos((s) => s.screenplay);
@@ -70,6 +76,23 @@ export function useStoryFindings(): Finding[] {
     () => (interactive ? [] : transitionsToReread(approvedJunctions(metaKeep), junctionOrder(kind, nodes, plan, full))),
     [interactive, metaKeep, kind, nodes, plan, full],
   );
+  // Personnages nommés dans une scène sans y être reliés (#161) : tout le texte relu, seulement onglet ouvert et
+  // après une pause de frappe.
+  const settledManuscript = useSettled(manuscript, CITED_PAUSE_MS, active);
+  const settledScript = useSettled(full, CITED_PAUSE_MS, active);
+  const cited = useMemo(() => {
+    if (!active) return [];
+    const cards = nodes.map((n) => n.data);
+    let sources: CitedSource[];
+    if (kind === "scenario") {
+      const els = settledScript?.elements ?? [];
+      sources = listScenes(els).flatMap((sc) => (sc.cardId ? [{ id: sc.cardId, plain: actionText(els, sc), speakers: sceneCharacters(els, sc).map((c) => c.name) }] : []));
+    } else {
+      const pages = new Set(nodes.filter((n) => n.data.page).map((n) => n.id));
+      sources = bookOrder(nodes, plan).filter((id) => !pages.has(id)).map((id) => ({ id, html: settledManuscript[id] }));
+    }
+    return citedWithoutLink(sources, cards, edges).map((c) => ({ scene: c.scene, cards: c.cards.map((x) => ({ id: x.id, title: x.title })) }));
+  }, [active, kind, settledScript, settledManuscript, nodes, plan, edges]);
   const story = useMemo(() => {
     const cards = nodes.map((n) => n.data);
     const order = kind === "scenario" ? [] : bookOrder(nodes, plan);
@@ -106,7 +129,7 @@ export function useStoryFindings(): Finding[] {
     // Intrigues et thèmes reliés à aucune scène du récit (#118).
     const sceneIds = kind === "scenario" ? listScenes(full?.elements ?? elements).flatMap((x) => (x.cardId ? [x.cardId] : [])) : order;
     const unthreadedIds = unthreaded(cards, edges, sceneIds).map((c) => c.id);
-    return checkStory(cards, rows, kind, pitch, { pages, named, drifts, episodes: kind === "scenario" ? episodes.length : undefined, series, unthreaded: unthreadedIds, setups: setupProblems(edges, sceneIds), causes: causeProblems(edges, sceneIds), rereads });
-  }, [kind, screenplay, full, paper, nodes, plan, manuscript, pitch, lang, drifts, edges, episodeLabel, rereads]);
+    return checkStory(cards, rows, kind, pitch, { pages, named, drifts, episodes: kind === "scenario" ? episodes.length : undefined, series, unthreaded: unthreadedIds, setups: setupProblems(edges, sceneIds), causes: causeProblems(edges, sceneIds), rereads, cited });
+  }, [kind, screenplay, full, paper, nodes, plan, manuscript, pitch, lang, drifts, edges, episodeLabel, rereads, cited]);
   return useMemo(() => (verified.length ? [...verified, ...story] : story), [verified, story]);
 }

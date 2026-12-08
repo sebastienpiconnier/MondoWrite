@@ -31,6 +31,8 @@ import { screenplaySceneText } from "./Atelier";
 import { matchesCharacter } from "../screenplay/editor/autocomplete";
 import { plainText } from "../search";
 import { minutesFor, usePagination } from "./usePagination";
+import type { Screenplay } from "../screenplay/model";
+import type { Pagination } from "../screenplay/paginate";
 import { SynopsisField } from "./SynopsisField";
 import { describeCount, holdersOf, moveStructurePart, moveStructurePartTo, partLabel, renameStructure, replacedParts, structureOf, type StructurePart } from "../screenplay/structure";
 import { REVEAL_SCENE } from "./revealRow";
@@ -48,14 +50,23 @@ import { StoryCircle } from "./StoryCircle";
 /** Téléphone : le plan se lit en liste seulement (les fiches n\u2019y tiennent pas). */
 const phoneSq = () => typeof window !== "undefined" && window.matchMedia("(max-width: 720px)").matches;
 
+/**
+ * Séquencier. Le texte et sa pagination sont lus ici et la vue n'est montée qu'avec eux (#191) : avant, elle
+ * appelait des hooks après un `return null`.
+ */
 export function Sequencier() {
+  // Toute la série : saisons, épisodes et scènes (screenplay/series.ts).
+  const screenplay = useCosmos((s) => s.screenplay);
+  const pagination = usePagination(true);
+  return screenplay && pagination ? <SequencierBody screenplay={screenplay} pagination={pagination} /> : null;
+}
+
+function SequencierBody({ screenplay, pagination }: { screenplay: Screenplay; pagination: Pagination }) {
   const { t } = useVocab();
   const sp = t.screenplay;
   const sq = sp.sequencer;
   const lang = useSettings((s) => s.lang);
   const mode = useSettings((s) => s.sequencerMode);
-  // Toute la série : saisons, épisodes et scènes (screenplay/series.ts).
-  const screenplay = useCosmos((s) => s.screenplay);
   const pitch = useCosmos((s) => s.pitch);
   const nodes = useCosmos((s) => s.nodes);
   const anyPov = useMemo(() => nodes.some((n) => n.data.type === "scene" && n.data.fiche?.pov), [nodes]);
@@ -63,7 +74,6 @@ export function Sequencier() {
   const revealCard = useCosmos((s) => s.revealCard);
   // Aides et nom des gabarits de l'auteur (cosmos.json) : le Fountain n'a que le nom des cases.
   const scriptBeats = useCosmos((s) => s.plan.scriptBeats);
-  const pagination = usePagination(true);
   const episodeLabel = useEpisodeLabel();
   // Saisons et épisodes repliés : un affichage, jamais enregistré.
   const [folded, setFolded] = useState<Set<string>>(() => new Set());
@@ -92,8 +102,6 @@ export function Sequencier() {
     listRef.current?.querySelector<HTMLButtonElement>(`[data-reorder-index="${refocus.current}"] .reorder-handle`)?.focus();
     refocus.current = null;
   }, [list]);
-
-  if (!screenplay || !pagination) return null;
 
   const number = new Intl.NumberFormat(lang, { maximumFractionDigits: 1 });
   const plural = (n: number, one: string, many: string) =>

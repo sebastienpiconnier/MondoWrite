@@ -2135,3 +2135,10 @@ button.comment-quote { cursor: pointer; min-height: 32px; }
 .changes-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .changes-actions > button { min-height: 44px; }
 .changes-message { margin: 0; color: var(--ink-2); }
+
+/* Personnages à relier (#161) : « Relier les N qui parlent », puis ceux que le texte nomme, à vérifier. */
+.link-all { align-self: flex-start; margin: 6px 0 2px; font: 500 0.8125rem var(--font-ui); }
+@media (pointer: coarse) { .link-all { min-height: 44px; } }
+.link-cited { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
+.link-cited-label { font: 500 0.75rem var(--font-ui); color: var(--ink-2); }
+.scene-links.is-compact .link-cited, .scene-links.is-compact .link-all { grid-column: 1 / -1; }

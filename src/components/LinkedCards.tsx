@@ -20,6 +20,8 @@ import { plotColors } from "../plotColors";
 import { listScenes, sceneCharacters } from "../screenplay/scenes";
 import { titleCase } from "../screenplay/editor/autocomplete";
 import { useSettings } from "../settings";
+import { actionText, citedToCheck } from "../citedCharacters";
+import type { CardData } from "../types";
 
 const MAX_SHOWN = 40;
 
@@ -89,7 +91,7 @@ const typesFor = (type: CardType, also: readonly CardType[]) => {
   return list;
 };
 
-function LinkRow({ id, type, also = NO_TYPES, label, ordered, onOpen, canCreate = true, speakers }: { id: string; type: CardType; also?: readonly CardType[]; label: string; ordered?: string[]; onOpen: (card: string) => void; canCreate?: boolean; speakers?: Speaker[] }) {
+function LinkRow({ id, type, also = NO_TYPES, label, ordered, onOpen, canCreate = true, speakers, cited }: { id: string; type: CardType; also?: readonly CardType[]; label: string; ordered?: string[]; onOpen: (card: string) => void; canCreate?: boolean; speakers?: Speaker[]; cited?: readonly CardData[] }) {
   const t = useT().sceneLinks;
   const types = typesFor(type, also);
   const links = useLinks(id, types);
@@ -128,12 +130,15 @@ function LinkRow({ id, type, also = NO_TYPES, label, ordered, onOpen, canCreate 
   };
   const lineText = (n: number) => (n === 1 ? t.linesOne : fmt(t.linesMany, { n }));
   const loose = (speakers ?? []).filter((sp) => !shown.some(({ card }) => speakerOf(card) === sp));
-  const linkSpeaker = (sp: Speaker) => {
-    const st = useCosmos.getState();
+  const speakerItem = (sp: Speaker) => {
     const card = [...titles.entries()].find(([, title]) => foldName(title) === foldName(sp.name) || foldName(title.split(/\s+/)[0] ?? "") === foldName(sp.name))?.[0];
-    if (card) st.linkCards(id, card, "");
-    else st.addLinkedCard(id, type, titleCase(sp.name, useSettings.getState().lang));
+    return card ? { card } : { title: titleCase(sp.name, useSettings.getState().lang) };
   };
+  const linkSpeaker = (sp: Speaker) => useCosmos.getState().linkSceneCharacters(id, [speakerItem(sp)]);
+  // Tous ceux qui parlent sans être reliés, en une étape (#161) : ce qu'on entend dans la scène est sûr.
+  const linkAllSpeakers = () => useCosmos.getState().linkSceneCharacters(id, loose.map(speakerItem));
+  // Nommés dans le texte sans être reliés (#161) : à vérifier, on peut parler de quelqu'un qui n'est pas là.
+  const toCheck = (cited ?? []).filter((c) => !linked.has(c.id));
   const wanted = foldName(query.trim());
   const candidates = [...titles.keys()]
     .filter((c) => c !== id && !linked.has(c) && (!wanted || foldName(name(c)).includes(wanted)))
@@ -187,7 +192,7 @@ function LinkRow({ id, type, also = NO_TYPES, label, ordered, onOpen, canCreate 
           </svg>
         </button>
       </div>
-      {shown.length === 0 && loose.length === 0 && !open ? (
+      {shown.length === 0 && loose.length === 0 && toCheck.length === 0 && !open ? (
         <p className="sp-empty">{t.none}</p>
       ) : (
         <ul className="ms-chips">
@@ -227,6 +232,30 @@ function LinkRow({ id, type, also = NO_TYPES, label, ordered, onOpen, canCreate 
             </li>
           ))}
         </ul>
+      )}
+      {loose.length > 1 && (
+        <button type="button" className="link-button link-all" onClick={linkAllSpeakers}>
+          {fmt(t.linkAllSpeakers, { n: loose.length })}
+        </button>
+      )}
+      {toCheck.length > 0 && (
+        <div className="link-cited">
+          <span className="link-cited-label" title={t.citedHint}>
+            {t.citedToCheck}
+          </span>
+          <ul className="ms-chips">
+            {toCheck.map((c) => (
+              <li key={`cited-${c.id}`} className="chip link-pill is-loose is-cited">
+                <button type="button" className="link-chip-open" title={t.citedHint} onClick={() => onOpen(c.id)}>
+                  {c.title.trim()}
+                </button>
+                <button type="button" className="chip-remove" aria-label={fmt(t.linkSpeaker, { title: c.title.trim() })} title={fmt(t.linkSpeaker, { title: c.title.trim() })} onClick={() => useCosmos.getState().linkCards(id, c.id, "")}>
+                  +
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
       {open && (
         <div className="link-picker">
@@ -283,22 +312,51 @@ function LinkRow({ id, type, also = NO_TYPES, label, ordered, onOpen, canCreate 
   );
 }
 
+/** Personnages du projet (titre et surnoms), en une chaîne stable : la rangée ne relit le texte que s'ils changent. */
+const charactersCache = new WeakMap<CosmosState["nodes"], string>();
+function charactersKey(s: CosmosState): string {
+  let key = charactersCache.get(s.nodes);
+  if (key === undefined) {
+    key = s.nodes
+      .filter((n) => n.data.type === "personnage" && n.data.title.trim())
+      .map((n) => [n.id, n.data.title, n.data.fiche?.surnoms ?? ""].join("\t"))
+      .join("\n");
+    charactersCache.set(s.nodes, key);
+  }
+  return key;
+}
+
 /** Personnages, intrigues et lieu (décor) d'une scène. */
 export function SceneLinks({ id, speakers: given, compact }: { id: string; speakers?: Speaker[]; compact?: boolean }) {
   const { types } = useVocab();
-  // Scénario : ceux qui parlent dans la scène, lus dans le texte (carte agrandie, Bible) quand la vue ne les donne pas.
-  const screenplay = useCosmos((s) => (s.kind === "scenario" && !given ? s.screenplay : null));
+  // Scénario : le texte, pour ceux qui parlent (quand la vue ne les donne pas) et ceux que l'action nomme (#161).
+  const screenplay = useCosmos((s) => (s.kind === "scenario" ? s.screenplay : null));
+  const scene = useMemo(() => (screenplay ? listScenes(screenplay.elements).find((sc) => sc.cardId === id) : undefined), [screenplay, id]);
   const speakers = useMemo(() => {
     if (given || !screenplay) return given;
-    const scene = listScenes(screenplay.elements).find((sc) => sc.cardId === id);
     return scene ? sceneCharacters(screenplay.elements, scene).map((c) => ({ name: c.name, lines: c.lines })) : undefined;
-  }, [given, screenplay, id]);
+  }, [given, screenplay, scene]);
+  // Roman : le texte de la scène.
+  const html = useCosmos((s) => (s.kind === "scenario" ? undefined : s.manuscript[id]));
+  const charKey = useCosmos(charactersKey);
+  const cited = useMemo(() => {
+    const characters = charKey
+      ? charKey.split("\n").map((line) => {
+          const [cid, title, surnoms] = line.split("\t");
+          return { id: cid, type: "personnage", title, html: "", fiche: surnoms ? { surnoms } : undefined } as CardData;
+        })
+      : [];
+    if (characters.length === 0) return [];
+    const plain = screenplay && scene ? actionText(screenplay.elements, scene) : undefined;
+    // Les cartes reliées sont écartées par la rangée elle-même (elle connaît ses fils) ; ici, seulement ceux qui parlent.
+    return citedToCheck({ html, plain }, characters, new Set(), (speakers ?? []).map((sp) => sp.name));
+  }, [charKey, html, screenplay, scene, speakers]);
   const t = useT().sceneLinks;
   const st = useCosmos.getState;
   const open = (card: string) => st().openInBible(card);
   return (
     <section className={`sp-box scene-links${compact ? " is-compact" : ""}`} aria-label={t.title}>
-      <LinkRow id={id} type="personnage" label={types.personnage.section} onOpen={open} speakers={speakers} />
+      <LinkRow id={id} type="personnage" label={types.personnage.section} onOpen={open} speakers={speakers} cited={cited} />
       <LinkRow id={id} type="intrigue" label={types.intrigue.section} onOpen={open} />
       <LinkRow id={id} type="lieu" label={types.lieu.section} onOpen={open} />
       {/* Étiquettes (#170) : thèmes et idées reliés ; un nom nouveau crée un Thème. */}

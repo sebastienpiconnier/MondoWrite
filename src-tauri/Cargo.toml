@@ -6,7 +6,7 @@ authors = ["Sébastien Piconnier"]
 license = "AGPL-3.0-or-later"
 repository = "https://github.com/sebastienpiconnier/MondoWrite"
 edition = "2024"
-rust-version = "1.90"
+rust-version = "1.92"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
@@ -15,7 +15,7 @@ name = "cosmos_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
-tauri-build = { version = "2.7.1", features = [] }
+tauri-build = { version = "2.8.0", features = [] }
 # Apple Foundation Models : compile le pont Swift (apple/MondoWriteFM) sur un Mac, pour macOS et iOS (build.rs).
 # Toujours déclaré (code Rust pur) ; build.rs ne l'appelle que sur un Mac.
 swift-rs = { version = "1.0.8", features = ["build"] }
@@ -24,7 +24,7 @@ swift-rs = { version = "1.0.8", features = ["build"] }
 serde_json = "1.0"
 serde = { version = "1.0", features = ["derive"] }
 log = "0.4"
-tauri = { version = "2.12.1", features = [] }
+tauri = { version = "2.13.0", features = [] }
 tauri-plugin-log = "2"
 tauri-plugin-fs = "2"
 tauri-plugin-dialog = "2"

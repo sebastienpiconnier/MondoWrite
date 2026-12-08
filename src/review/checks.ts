@@ -41,8 +41,8 @@ export const INTERACTIVE_RULES: readonly RuleKey[] = [
 ];
 
 /** Questions sur l'histoire (lot 6 de la Bible v2) : posées au projet, pas à un passage ; « C'est voulu » les écarte. */
-export type StoryRule = "principalNotMost" | "noGoal" | "noEpisodes" | "pilotLength" | "secretNoReveal" | "secretNoClue" | "objectOnce" | "beatDrift" | "episodeLength" | "principalAbsent" | "threadUnused" | "setupAfterPayoff" | "causeAfterEffect" | "openPromise" | "transitionReread";
-export const STORY_RULES: readonly RuleKey[] = ["principalNotMost", "noGoal", "noEpisodes", "pilotLength", "episodeLength", "principalAbsent", "secretNoReveal", "secretNoClue", "objectOnce", "threadUnused", "setupAfterPayoff", "causeAfterEffect", "openPromise", "transitionReread", "beatDrift"];
+export type StoryRule = "principalNotMost" | "noGoal" | "noEpisodes" | "pilotLength" | "secretNoReveal" | "secretNoClue" | "objectOnce" | "beatDrift" | "episodeLength" | "principalAbsent" | "threadUnused" | "citedUnlinked" | "setupAfterPayoff" | "causeAfterEffect" | "openPromise" | "transitionReread";
+export const STORY_RULES: readonly RuleKey[] = ["principalNotMost", "noGoal", "noEpisodes", "pilotLength", "episodeLength", "principalAbsent", "secretNoReveal", "secretNoClue", "objectOnce", "threadUnused", "citedUnlinked", "setupAfterPayoff", "causeAfterEffect", "openPromise", "transitionReread", "beatDrift"];
 
 export const RULE_ORDER: RuleKey[] = [
   ...INTERACTIVE_RULES,
@@ -65,6 +65,7 @@ export const RULE_ORDER: RuleKey[] = [
   "secretNoClue",
   "objectOnce",
   "threadUnused",
+  "citedUnlinked",
   "setupAfterPayoff",
   "causeAfterEffect",
   "openPromise",
@@ -88,6 +89,8 @@ export interface Finding {
   needle?: string;
   /** similarNames : le nom le moins employé d'abord, puis l'autre ; unknownCharacter, silentCharacter : le nom. */
   names?: string[];
+  /** citedUnlinked : les cartes Personnage nommées, dans l'ordre de `names` (après la scène). */
+  ids?: string[];
   /** similarNames : nombre d'emplois de chacun ; longAction : nombre de lignes. */
   counts?: number[];
 }
@@ -301,6 +304,8 @@ export interface StoryExtras {
   causes?: readonly { linkId: string; cause: string; effect: string; causeRank: number; effectRank: number }[];
   /** Enchaînements à relire après un déplacement (#120, `transitionsToReread`) : scène d'avant (vide au début), scène, rang. */
   rereads?: readonly { prev: string; next: string; rank: number }[];
+  /** Personnages nommés dans une scène sans y être reliés (#161, `citedWithoutLink`), dans l'ordre du récit. */
+  cited?: readonly { scene: string; cards: readonly { id: string; title: string }[] }[];
 }
 
 /** Épisodes écrits de suite sans un personnage principal avant d'en faire une question. */
@@ -370,6 +375,11 @@ export function checkStory(cards: CardData[], rows: CharacterRow[], kind: "roman
   // Une scène entraînée avant sa cause (#176) : on va à la scène entraînée.
   for (const p of extras.causes ?? []) {
     out.push({ key: `causeAfterEffect:${p.linkId}:${p.causeRank}:${p.effectRank}`, rule: "causeAfterEffect", at: -1, scene: 0, sceneId: p.effect, text: "", names: [titleOf(p.cause), titleOf(p.effect)], counts: [p.causeRank, p.effectRank] });
+  }
+  // Des personnages nommés dans une scène sans y être reliés (#161) : à vérifier, on va à la scène.
+  for (const c of extras.cited ?? []) {
+    const ids = c.cards.map((x) => x.id);
+    out.push({ key: `citedUnlinked:${c.scene}:${ids.join(",")}`, rule: "citedUnlinked", at: -1, scene: 0, sceneId: c.scene, text: "", names: [titleOf(c.scene), ...c.cards.map((x) => x.title.trim())], ids });
   }
   // Une promesse encore à payer (#176) : on va à la scène qui promet (son onglet Scène la porte).
   for (const p of openPromises(cards)) {
