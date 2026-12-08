@@ -40,7 +40,9 @@ jobs:
           xcode=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | grep -vi beta | sort -V | tail -1)
           if [ -z "$xcode" ]; then
             xcode=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | grep -vi beta | sort -V | tail -1)
-            echo "::warning::Xcode 27 absent de l'image : envoi fait avec ${xcode:-l'Xcode par défaut}, refusé par App Store Connect à partir d'avril 2027."
+            # Pas d'apostrophe dans ${xcode:-…} : entre guillemets, bash la prend pour un début de chaîne (échec du 8 décembre 2026).
+            used="${xcode:-Xcode par défaut}"
+            echo "::warning::Xcode 27 absent de l'image : envoi fait avec $used, refusé par App Store Connect à partir d'avril 2027."
           fi
           if [ -n "$xcode" ]; then sudo xcode-select -s "$xcode/Contents/Developer"; fi
           xcodebuild -version
