@@ -188,6 +188,7 @@ const MCP_FIX: Record<string, string> = {
   secretNoReveal: "update_card sur la carte Secret, champ `revelation` (la scène où il éclate, qui le découvre)",
   secretNoClue: "update_card sur la carte Secret, champ `indices` (ce qui le laisse deviner avant)",
   noGoal: "update_card sur la carte Personnage, champ `objectif`",
+  citedUnlinked: "link_cards entre la scène et chaque personnage nommé qui y est vraiment présent (pas celui dont on parle seulement)",
   threadUnused: "link_cards entre la carte (intrigue ou thème) et les scènes où elle compte",
   transitionReread: "read_scene sur les deux scènes, puis replace_passage si la transition casse ; l’auteur valide l’enchaînement dans « Vérifier »",
   setupAfterPayoff: "move_scene pour remettre la scène qui prépare avant celle qui paie, ou update_link (setup vide) si l’ordre n’a plus lieu d’être",

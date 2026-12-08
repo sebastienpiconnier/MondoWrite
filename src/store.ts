@@ -791,6 +791,9 @@ export interface CosmosState {
   linkCards: (source: string, target: string, label: string) => void;
   /** Crée une carte de ce type et la relie à `id`, en une étape (fiche de scène reliée, #137). Rend son identifiant. */
   addLinkedCard: (id: string, type: CardType, title: string) => string;
+  /** Relie à une scène plusieurs personnages d'un coup (#161), en une étape : une carte existante par son
+   *  identifiant, sinon une carte Personnage créée sous ce titre. */
+  linkSceneCharacters: (scene: string, items: readonly { card?: string; title?: string }[]) => void;
   /**
    * « Trouver les personnages » (#172) : un personnage accepté, en une étape. Fiche existante (`cardId`) ou créée
    * (`title`) ; faits posés seulement dans un champ vide, surnoms ajoutés sans doublon, fils tirés vers les scènes
@@ -4218,6 +4221,13 @@ export const useCosmos = create<CosmosState>((set, get) => {
       const created = get().addTitledCard(type, title);
       get().linkCards(id, created, "");
       return created;
+    },
+    linkSceneCharacters: (scene, items) => {
+      const isCharacter = (id: string) => get().nodes.some((n) => n.id === id && n.data.type === "personnage");
+      for (const item of items) {
+        if (item.card && isCharacter(item.card)) get().linkCards(scene, item.card, "");
+        else if (!item.card && item.title?.trim()) get().addLinkedCard(scene, "personnage", item.title.trim().slice(0, 300));
+      }
     },
     acceptCast: ({ cardId, title, fiche, nicknames, scenes }) => {
       const isCharacter = (id: string) => get().nodes.some((n) => n.id === id && n.data.type === "personnage");

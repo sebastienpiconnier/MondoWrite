@@ -1088,9 +1088,9 @@ function ScreenplayViewBody({ screenplay }: { screenplay: Screenplay }) {
   useEffect(() => {
     if (focusMode) setToolsOpen(false);
   }, [focusMode]);
-  const storyFindings = useStoryFindings();
   // Comme au Manuscrit : « Vérifier » ne calcule que l'onglet ouvert, et le compteur n'est donné qu'alors.
   const reviewOpen = sideTab === "review";
+  const storyFindings = useStoryFindings(reviewOpen);
   const findings = useMemo(
     () => [...(reviewOpen ? checkScreenplay(elements, LAYOUTS[paper], nodes.map((n) => n.data), lang) : []), ...storyFindings],
     [reviewOpen, elements, paper, nodes, lang, storyFindings],

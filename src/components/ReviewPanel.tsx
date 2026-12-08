@@ -19,7 +19,7 @@ const useIgnored = create<{ keys: Set<string> }>(() => ({ keys: new Set() }));
 const ignore = (key: string) => useIgnored.setState((s) => ({ keys: new Set(s.keys).add(key) }));
 
 /** Questions sur l'histoire qui mènent au texte plutôt qu'à une fiche. */
-const TO_TEXT: readonly string[] = ["beatDrift", "setupAfterPayoff", "causeAfterEffect", "openPromise", "transitionReread"];
+const TO_TEXT: readonly string[] = ["beatDrift", "citedUnlinked", "setupAfterPayoff", "causeAfterEffect", "openPromise", "transitionReread"];
 
 /** Enchaînements relus (#120) : gardés dans le projet, ils ne reviennent plus. La scène d'avant est dans `text`. */
 const approveFindings = (list: readonly Finding[]) =>
@@ -105,6 +105,8 @@ export function ReviewPanel({ findings, kind, where, onGo, onAiScene }: Props) {
         return fmt(t.items.setupAfterPayoff, { setup: f.names![0] || all.manuscript.untitled, payoff: f.names![1] || all.manuscript.untitled, a: f.counts![0], b: f.counts![1] });
       case "causeAfterEffect":
         return fmt(t.items.causeAfterEffect, { cause: f.names![0] || all.manuscript.untitled, effect: f.names![1] || all.manuscript.untitled, a: f.counts![0], b: f.counts![1] });
+      case "citedUnlinked":
+        return fmt(t.items.citedUnlinked, { scene: f.names![0] || all.manuscript.untitled, names: new Intl.ListFormat(lang, { type: "conjunction" }).format(f.names!.slice(1)) });
       case "openPromise":
         return fmt(t.items.openPromise, { scene: f.names![0] || all.manuscript.untitled, text: f.text });
       case "noEnding":
@@ -203,6 +205,11 @@ export function ReviewPanel({ findings, kind, where, onGo, onAiScene }: Props) {
                   {(f.rule === "unknownCharacter" || f.rule === "silentCharacter") && (
                     <button type="button" className="review-primary" onClick={() => useCosmos.getState().addTitledCard("personnage", titleCase(f.names![0], lang))}>
                       {t.createCard}
+                    </button>
+                  )}
+                  {f.rule === "citedUnlinked" && f.sceneId && (
+                    <button type="button" className="review-primary" onClick={() => useCosmos.getState().linkSceneCharacters(f.sceneId!, (f.ids ?? []).map((card) => ({ card })))}>
+                      {f.ids && f.ids.length > 1 ? t.linkCitedAll : t.linkCited}
                     </button>
                   )}
                   {f.rule === "noEpisodes" && (
