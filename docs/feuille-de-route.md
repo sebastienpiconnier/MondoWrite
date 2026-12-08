@@ -15,28 +15,23 @@ Règles :
 - on ne cite pas le logiciel qui a inspiré une idée ; un nom de logiciel n'apparaît que pour la compatibilité
   (import Scrivener, fichiers Final Draft, Fountain) ou pour du code repris (licence, `THIRD-PARTY-NOTICES.md`).
 
-Dernière mise à jour : 30 novembre 2026 (lot 16, collaboration : prochain chantier, ordre revu).
+Dernière mise à jour : 8 décembre 2026 (lot 21 : #161, #191, #116 ; #106 et #193 fermées ; #187 en attente).
 
 ## Ordre / Order
 
-Les issues sont rangées en lots (jalons GitHub), du plus facile au plus dur, par thème. Les lots 1 (écriture :
-#23, #24, #21), 2 (sécurité : #14, #15, #30), 3 (ergonomie : #27, #26) sont faits ; le lot 4 (outils d'écriture : #20, #16, #17) le lot 9 (scénario en production : #44, #45, #46, #47) et le lot 10 (ergonomie 2 : #54 à #59) le lot 11 (assistant externe : #62), le lot 14 (relire sa structure : #117 à #120, 1.47.0) et le lot 17 (la scène au centre : #137 à #148, 1.48.0) sont faits. / Issues are grouped in
-batches (GitHub milestones), easiest first, by theme. Batches 1 (writing: #23, #24, #21), 2 (safety: #14, #15,
-#30), 3 (usability: #27, #26) are done; batch 4 (writing tools: #20, #16, #17) and batch 9 (screenplay for production: #44, #45, #46, #47) batch 10 (usability 2: #54 to #59) batch 11 (external assistant: #62), batch 14 (reviewing your structure: #117 to #120, 1.47.0) and batch 17 (the scene at the centre: #137 to #148, 1.48.0) are done.
+Les issues sont rangées en lots (jalons GitHub), du plus facile au plus dur, par thème. Faits : lots 1 à 4, 9 à 11,
+12 (#78), 13 (#84, #96), 14, 16 (sauf #129), 17, 18 (sauf #158, #162), 20 et 21 (#161, #191). / Issues are grouped
+in batches (GitHub milestones), easiest first, by theme. Done: batches 1 to 4, 9 to 11, 12 (#78), 13 (#84, #96),
+14, 16 (except #129), 17, 18 (except #158, #162), 20 and 21 (#161, #191).
 
-1. Lot 16 · Collaboration / Collaboration (`docs/plan-collaboration.md`) : #128, #131, #135, #132 et #130 sont
-   faits (1.53.0) ; #129 iPhone et iPad est codé (1.54.0) et reste ouvert jusqu'aux essais sur appareil / coded,
-   open until tested on device
-2. Lot 18 · Retours de la 1.48 / Feedback on 1.48 : la 1.48.1 (#154 partie A, #155, #156, #160, #153) et la 1.49
-   (#159, #157, #163, et la PR #133 de Camille) sont faites ; à évaluer ensuite : #154 partie B (structures en couches
-   séparées), #158, #161, #162
-3. Lot 20 · Frise et courbes / Timeline and arcs : la 1.50.0 (#169, #170, #171, #172, #173) est faite ; #176
-   (préparations sur la frise, promesses ouvertes, « entraîne » / setups on the timeline, open promises, leads to)
-   aussi, et #175 (type Terme et glossaire / Term card type and glossary) aussi : 1.51.0
-4. Lot 6 · Import et narration / Import and narration : #28 finitions de
-   l'import Scrivener
-5. Lot 7 · Mobile sur appareil / Mobile on device : #32 (iPad réel, Android)
-6. Lot 12 · Livre broché / Paperback : #78 couverture complète pour KDP (`docs/plan-couverture-kdp.md`)
-7. Lot 13 · Roman interactif / Interactive novel : #84, livré en expérimental dans la 1.40.0 (`docs/plan-roman-interactif.md`),
-   import de la logique de Twine (#96) dans la 1.41.0
-8. Lot 8 · Grand chantier / Major project : #19 univers partagé (en dernier, après une étude)
+1. Lot 21 · Retours et préparation / Feedback and preparation : #116 Xcode 27 (préparé dans la CI, reste un envoi
+   TestFlight d'essai et la vérification sur appareil / prepared in CI, a TestFlight test upload and on-device check
+   remain, avant avril 2027)
+2. Lot 16 · Collaboration : #129 iPhone et iPad, codé (1.54.0), ouvert jusqu'aux essais sur appareil / coded, open
+   until tested on device
+3. Lot 18 · Retours de la 1.48 / Feedback on 1.48 : #158 (ordre des intrigues d'une scène), #162 (personnages
+   groupés par rôle)
+4. En attente / On hold : #187 (import de termes du glossaire en Markdown ou YAML)
+5. Lot 6 · Import : #28 finitions de l'import Scrivener
+6. Lot 7 · Mobile sur appareil / Mobile on device : #32 (iPad réel, Android)
+7. Lot 8 · Grand chantier / Major project : #19 univers partagé (en dernier, après une étude)
