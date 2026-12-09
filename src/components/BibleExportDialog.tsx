@@ -1,8 +1,8 @@
 // Fenêtre « Exporter la Bible » (menu Exporter, Bible v2) : trois questions, pour qui, quelles parties, quel
 // rendu, et un aperçu. L'aperçu est le vrai PDF (biblePdf.ts) affiché par pdf.js : ce qu'on voit est ce qu'on
 // enregistre. Il se refait un instant après le dernier changement. Les réglages sont gardés dans le projet
-// (`bibleExport` de cosmos.json), avec des réglages nommés. Word et Markdown gardent les parties choisies et
-// leur ordre, pas le rendu.
+// (`bibleExport` de cosmos.json), avec des réglages nommés. Le Word reprend la mise en page du PDF (#211,
+// bibleDocx.ts, même aperçu) ; Markdown et la page web gardent les parties choisies et leur ordre, pas le rendu.
 
 import { formOf } from "../pitch";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -26,8 +26,8 @@ import {
   type BibleAudience,
   type BibleExportOptions,
 } from "../bibleExport";
-import { buildBiblePack, typesForParts, type PackSource } from "../export/biblePack";
-import { swatch, THEMES } from "../export/bibleThemes";
+import { buildBiblePack, packImageNames, typesForParts, type PackSource } from "../export/biblePack";
+import { swatch, themeFiles, THEMES } from "../export/bibleThemes";
 import { isMediaName } from "../media";
 import { fileName } from "../screenplay/export";
 import { DEFAULT_SCRIPT_PRINT } from "../screenplay/export/scriptPrint";
@@ -101,7 +101,8 @@ export function BibleExportDialog() {
 
   // Aperçu : le PDF refait un instant après le dernier changement, ses pages dessinées par pdf.js.
   useEffect(() => {
-    if (format !== "pdf") return;
+    // Le Word reprend la mise en page du PDF : même aperçu.
+    if (format !== "pdf" && format !== "docx") return;
     let stale = false;
     setPreview((p) => ({ ...p, status: "working" }));
     const timer = window.setTimeout(async () => {
@@ -111,28 +112,14 @@ export function BibleExportDialog() {
         return;
       }
       try {
-        const [{ bibleToPdf, packImageNames }, { loadImages }, { openPdf, renderPage }] = await Promise.all([import("../export/biblePdf"), import("../export/images"), import("../pdfDocument")]);
-        const missing = packImageNames(pack).filter((n) => !images.current.has(n));
-        if (missing.length > 0) {
-          const loaded = await loadImages(missing, (name) => storage.mediaUrl(name));
-          for (const n of missing) images.current.set(n, loaded[n] ?? null);
-        }
-        const available = Object.fromEntries([...images.current].filter((e): e is [string, DocImage] => !!e[1]));
-        const coverImage = pack.cover ? available[pack.cover] : undefined;
-        if (pack.cover && coverImage) {
-          const key = `${pack.cover}|${paper}|${options.theme}`;
-          if (backdrop.current?.key !== key) {
-            const { bibleBackdrop } = await import("../export/bibleBackdrop");
-            const jacket = THEMES[options.theme].cover;
-            backdrop.current = { key, image: await bibleBackdrop(coverImage, paper, jacket.bg, jacket.dark) };
-          }
-          if (backdrop.current.image) available[COVER_BACKDROP] = backdrop.current.image;
-        }
+        const [{ bibleToPdf }, { openPdf, renderPage }] = await Promise.all([import("../export/biblePdf"), import("../pdfDocument")]);
+        const available = await packImages(pack);
         let annex: Uint8Array | null = null;
+        // Le Word n'a pas d'annexe (pas de pages PDF dans un .docx) : l'aperçu non plus.
         const { profile } = useSettings.getState();
         const annexKey = kind === "scenario" ? [screenplay] : [manuscript, nodes, plan, author, profile];
         const fresh = (r: typeof annexRef.current): r is NonNullable<typeof r> => !!r && r.paper === paper && r.key.length === annexKey.length && r.key.every((k, i) => k === annexKey[i]);
-        if (pack.annexPages > 0 && kind === "roman") {
+        if (format !== "docx" && pack.annexPages > 0 && kind === "roman") {
           if (!fresh(annexRef.current)) {
             const { manuscriptOf, withShunn } = await import("../export/projectDocs");
             const { contactLines, authorName } = await import("../profile");
@@ -141,7 +128,7 @@ export function BibleExportDialog() {
             annexRef.current = { key: annexKey, paper, bytes: file.data };
           }
           annex = annexRef.current!.bytes;
-        } else if (pack.annexPages > 0 && screenplay) {
+        } else if (format !== "docx" && pack.annexPages > 0 && screenplay) {
           if (!fresh(annexRef.current)) {
             const { exportScreenplay } = await import("../screenplay/export");
             const file = await exportScreenplay(screenplay, "pdf", {
@@ -157,7 +144,7 @@ export function BibleExportDialog() {
           }
           annex = annexRef.current!.bytes;
         }
-        const { bytes, pages } = await bibleToPdf({ pack, options, paper, lang, images: available, annex });
+        const { bytes, pages } = await bibleToPdf({ pack: format === "docx" ? withoutAnnex(pack) : pack, options, paper, lang, images: available, annex });
         if (stale) return;
         pdfRef.current = bytes;
         const doc = await openPdf(bytes);
@@ -189,6 +176,28 @@ export function BibleExportDialog() {
     };
   }, [pack, options, paper, lang, format, screenplay, source.title, t, kind, manuscript, nodes, plan, author]);
 
+  /** Images du document (couverture, portraits, vignettes) et fond flou de la couverture, gardées pour la séance. */
+  const packImages = async (p: typeof pack): Promise<Record<string, DocImage>> => {
+    const missing = packImageNames(p).filter((n) => !images.current.has(n));
+    if (missing.length > 0) {
+      const { loadImages } = await import("../export/images");
+      const loaded = await loadImages(missing, (name) => storage.mediaUrl(name));
+      for (const n of missing) images.current.set(n, loaded[n] ?? null);
+    }
+    const available = Object.fromEntries([...images.current].filter((e): e is [string, DocImage] => !!e[1]));
+    const coverImage = p.cover ? available[p.cover] : undefined;
+    if (p.cover && coverImage) {
+      const key = `${p.cover}|${paper}|${options.theme}`;
+      if (backdrop.current?.key !== key) {
+        const { bibleBackdrop } = await import("../export/bibleBackdrop");
+        const jacket = THEMES[options.theme].cover;
+        backdrop.current = { key, image: await bibleBackdrop(coverImage, paper, jacket.bg, jacket.dark) };
+      }
+      if (backdrop.current.image) available[COVER_BACKDROP] = backdrop.current.image;
+    }
+    return available;
+  };
+
   const exportFile = async () => {
     if (busy) return;
     setBusy(true);
@@ -202,6 +211,18 @@ export function BibleExportDialog() {
           return;
         }
         file = { name: `${fileName(name, "bible")}.pdf`, extension: "pdf", mime: "application/pdf", data: pdfRef.current };
+      } else if (format === "docx") {
+        // Word avec la mise en page du PDF (#211) : mêmes images, polices du rendu embarquées.
+        const docxPack = withoutAnnex(pack);
+        if (docxPack.sections.length === 0) {
+          setMessage(e.previewEmpty);
+          return;
+        }
+        const [{ bibleToDocx }, { fontBytes }] = await Promise.all([import("../export/bibleDocx"), import("../export/bibleFonts")]);
+        const available = await packImages(docxPack);
+        const fonts = Object.fromEntries(await Promise.all(themeFiles(options.theme).map(async (f) => [f, await fontBytes(f).catch(() => undefined)] as const)));
+        const data = bibleToDocx({ pack: docxPack, options, paper, lang, images: available, fonts });
+        file = { name: `${fileName(name, "bible")}.docx`, extension: "docx", mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", data };
       } else {
         // Même règle que le PDF : les rubriques masquées dans la Bible (réglage d'affichage) sont exportées aussi.
         const doc = bibleOf(useCosmos.getState(), { t, lang, author }, typesForParts(bibleOrder({ ...sections, hidden: [] }), options.parts), options.audience !== "moi");
@@ -415,7 +436,8 @@ export function BibleExportDialog() {
               </label>
             ))}
           </div>
-          {format !== "pdf" && <p className="spdf-hint">{e.formatHint}</p>}
+          {format === "docx" && <p className="spdf-hint">{e.formatHintDocx}{pack.annexPages > 0 && <> {e.formatNoAnnex}</>}</p>}
+          {format !== "pdf" && format !== "docx" && <p className="spdf-hint">{e.formatHint}</p>}
         </fieldset>
         <div className="spdf-actions">
           <p className="spdf-status" role="status">
@@ -425,7 +447,7 @@ export function BibleExportDialog() {
             <button type="button" className="spdf-close" onClick={() => useCosmos.getState().setDialog(null)}>
               {t.gallery.close}
             </button>
-            <button type="submit" className="is-primary" disabled={busy || (format === "pdf" && preview.status !== "ready")}>
+            <button type="submit" className="is-primary" disabled={busy || ((format === "pdf" || format === "docx") && preview.status === "empty") || (format === "pdf" && preview.status !== "ready")}>
               {fmt(e.exportFormat, { format: format === "docx" ? e.wordDocument : e[format] })}
             </button>
           </div>
@@ -450,7 +472,7 @@ export function BibleExportDialog() {
         </form>
       </dialog>
       <section className="spdf-preview bexp-preview" aria-label={e.preview}>
-        {format === "pdf" ? (
+        {format === "pdf" || format === "docx" ? (
           <>
             <p className="bexp-preview-status" aria-live="polite">
               {preview.status === "working"
@@ -472,4 +494,9 @@ export function BibleExportDialog() {
       </section>
     </div>
   );
+}
+
+/** Le Word n'a pas d'annexe (début du manuscrit ou du pilote) : ni ses pages, ni la page qui l'annonce. */
+function withoutAnnex<P extends { annexPages: number; sections: unknown[] }>(pack: P): P {
+  return pack.annexPages > 0 ? { ...pack, annexPages: 0, sections: pack.sections.slice(0, -1) } : pack;
 }

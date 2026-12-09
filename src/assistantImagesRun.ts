@@ -17,6 +17,7 @@ import {
   IMAGE_MODEL_CHOICES,
   canGenerateImages,
   castDescription,
+  coverGenre,
   generateImages,
   iaImageSource,
   iaImagesOf,
@@ -24,6 +25,7 @@ import {
   imagePrompt,
   properNames,
   stripNames,
+  styleOptions,
   subjectOf,
   type ReferenceImage,
 } from "./ai/imageGen";
@@ -139,7 +141,11 @@ async function runJob(job: ImageJob): Promise<void> {
       settingRefs++;
     }
   }
-  const options = { cast: members, settingRefs, ...(job.target.kind === "cover" ? { space: true } : {}) };
+  // Style (#210) : celui que l'assistant demande, sinon celui du projet ; « auto » suit le genre de la couverture.
+  const projectStyle = s().imageStyle;
+  const genre = coverGenre(s().pitch.genre, s().pitch.ton);
+  const style = styleOptions(job.style ?? projectStyle.style, projectStyle.custom, genre);
+  const options = { cast: members, settingRefs, ...style, ...(job.target.kind === "cover" ? { space: true } : {}) };
   const prompt = imagePrompt(subject, stripNames(job.prompt, names), names, options);
   const model = job.quality ? IMAGE_MODEL_CHOICES[service.provider][job.quality] : imageModelOf(service.provider, service.chosen);
   let image;

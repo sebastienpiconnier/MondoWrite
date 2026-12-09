@@ -8,6 +8,7 @@ import { useCosmos } from "../store";
 import { storage } from "../storage";
 import { IMAGE_MODEL_CHOICES, canGenerateImages, imageModelOf } from "../ai/imageGen";
 import { pendingBatches, useAssistantImages, type ImageJob } from "../assistantImages";
+import { styleName, useProjectGenre } from "./ImageGen";
 
 /** Libellé d'une consigne coupée pour la demande d'accord. */
 const PROMPT_SHOWN = 220;
@@ -15,6 +16,8 @@ const PROMPT_SHOWN = 220;
 export function AssistantImages() {
   const t = useT();
   const m = t.mcp;
+  const projectStyle = useCosmos((s) => s.imageStyle);
+  const genre = useProjectGenre();
   const jobs = useAssistantImages((s) => s.jobs);
   const project = useCosmos((s) => (s.screen === "project" ? (storage.current?.() ?? null) : null));
   const nodes = useCosmos((s) => s.nodes);
@@ -62,6 +65,7 @@ export function AssistantImages() {
             <span className="assistant-images-where">{where(job)}</span>
             {job.replace && <span className="assistant-images-replace"> · {m.imagesReplace}</span>}
             <span className="assistant-images-prompt">{job.prompt.length > PROMPT_SHOWN ? `${job.prompt.slice(0, PROMPT_SHOWN)}…` : job.prompt}</span>
+            <span className="assistant-images-refs">{fmt(m.imagesStyle, { style: styleName(job.style ? { style: job.style, custom: "" } : projectStyle, genre, t.imageGen) })}</span>
             {job.refs.length > 0 && <span className="assistant-images-refs">{fmt(m.imagesRefs, { list: job.refs.map(titleOf).join(", ") })}</span>}
           </li>
         ))}

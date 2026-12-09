@@ -1,72 +1,18 @@
 // PDF de la Bible (Bible v2) : dessine avec pdf-lib les pages de bibleLayout.ts. Chargé seulement au moment
-// d'exporter ou d'afficher l'aperçu (import dynamique). Polices : IBM Plex et Space Grotesk depuis les fichiers
-// WOFF de Fontsource (adresse locale de l'app, lue par fetch, décompressés par woff.ts ; pas WOFF2, que
-// fontkit ne sait pas réduire en sous-ensemble), Crimson Text depuis le fichier déjà embarqué
-// pour le livre broché. Chaque police n'est chargée qu'une fois par session, et n'est intégrée au PDF qu'en
-// sous-ensemble (les seuls caractères utilisés).
+// d'exporter ou d'afficher l'aperçu (import dynamique). Polices lues par bibleFonts.ts (communes avec le Word,
+// #211), intégrées au PDF en sous-ensemble (les seuls caractères utilisés).
 
 import { PDFDocument, clip, endPath, popGraphicsState, pushGraphicsState, rectangle, rgb, type PDFFont, type PDFImage, type PDFPage } from "pdf-lib";
 import fontkit from "@pdf-lib/fontkit";
-import crimsonData from "../assets/fonts/CrimsonText-Regular.ttf?inline";
-import crimsonItalicData from "../assets/fonts/CrimsonText-Italic.ttf?inline";
-import crimsonBoldData from "../assets/fonts/CrimsonText-Bold.ttf?inline";
-import plexSerifUrl from "@fontsource/ibm-plex-serif/files/ibm-plex-serif-latin-400-normal.woff?url";
-import plexSerifItalicUrl from "@fontsource/ibm-plex-serif/files/ibm-plex-serif-latin-400-italic.woff?url";
-import plexSerifBoldUrl from "@fontsource/ibm-plex-serif/files/ibm-plex-serif-latin-600-normal.woff?url";
-import plexSansUrl from "@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-400-normal.woff?url";
-import plexSansBoldUrl from "@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-600-normal.woff?url";
-import groteskUrl from "@fontsource/space-grotesk/files/space-grotesk-latin-700-normal.woff?url";
 import { addOutline } from "./outline";
-import { woffToSfnt } from "./woff";
+import { fontBytes } from "./bibleFonts";
 import { THEMES, themeFiles, type FontFile, type Rgb } from "./bibleThemes";
 import { PAGE_SIZES, layoutBible, printable, type LaidPage } from "./bibleLayout";
 import type { BiblePack } from "./biblePack";
 import type { DocImage } from "./doc";
 import type { BibleExportOptions } from "../bibleExport";
 
-const fromDataUri = (uri: string) => Uint8Array.from(atob(uri.slice(uri.indexOf(",") + 1)), (c) => c.charCodeAt(0));
-
-const SOURCES: Record<FontFile, { inline: string } | { url: string }> = {
-  crimson: { inline: crimsonData },
-  crimsonItalic: { inline: crimsonItalicData },
-  crimsonBold: { inline: crimsonBoldData },
-  plexSerif: { url: plexSerifUrl },
-  plexSerifItalic: { url: plexSerifItalicUrl },
-  plexSerifBold: { url: plexSerifBoldUrl },
-  plexSans: { url: plexSansUrl },
-  plexSansBold: { url: plexSansBoldUrl },
-  grotesk: { url: groteskUrl },
-};
-
-const cache = new Map<FontFile, Promise<Uint8Array>>();
-function fontBytes(file: FontFile): Promise<Uint8Array> {
-  let p = cache.get(file);
-  if (!p) {
-    const src = SOURCES[file];
-    p =
-      "inline" in src
-        ? Promise.resolve(fromDataUri(src.inline))
-        : fetch(src.url).then((r) => {
-            if (!r.ok) throw new Error(`police ${file}`);
-            return r.arrayBuffer().then((b) => woffToSfnt(new Uint8Array(b)));
-          });
-    p.catch(() => cache.delete(file));
-    cache.set(file, p);
-  }
-  return p;
-}
-
-/** Images dont le document a besoin (couverture, portraits, vignettes des lieux). */
-export function packImageNames(pack: BiblePack): string[] {
-  const names = new Set<string>();
-  if (pack.cover) names.add(pack.cover);
-  for (const s of pack.sections)
-    for (const b of s.blocks) {
-      if (b.kind === "person" && b.image) names.add(b.image);
-      if (b.kind === "thumbs") for (const it of b.items) names.add(it.image);
-    }
-  return [...names];
-}
+export { packImageNames } from "./biblePack";
 
 const color = ([r, g, b]: Rgb) => rgb(r, g, b);
 

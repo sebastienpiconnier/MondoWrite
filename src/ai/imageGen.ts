@@ -25,6 +25,9 @@ import { detectCards, namesOf } from "../manuscript";
 import { plainText } from "../search";
 import { isMediaName } from "../media";
 import { base, headers, send, type AiConfig, type FormRequest, type HttpRequest } from "./providers";
+import { CUSTOM_STYLE_MAX, GENRE_STYLES, IMAGE_STYLES, cleanCustomStyle, type CoverGenre, type ImageStyle, type StyleChoice } from "../imageStyle";
+
+export { COVER_GENRES, GENRE_STYLES, coverGenre, type CoverGenre } from "../imageStyle";
 
 // ---------- Services ----------
 
@@ -181,7 +184,7 @@ export function stripNames(text: string, names: ProperNames): string {
 // ---------- Consigne ----------
 
 const SUBJECT_LINES: Record<ImageSubject, string> = {
-  portrait: "A reference portrait of a fictional character for a novelist's notes: one person, head and shoulders, natural light, realistic illustration.",
+  portrait: "A reference portrait of a fictional character for a novelist's notes: one person, head and shoulders, natural light.",
   place: "A reference image of a fictional place for a novelist's notes: a wide view of the setting, its light and atmosphere, no people in the foreground.",
   object: "A reference image of an object for a novelist's notes: the object alone, clearly visible, on a simple background.",
   mood: "A mood image for a novelist's notes: the atmosphere, colours and light described below.",
@@ -200,8 +203,10 @@ export interface PromptOptions {
   title?: string;
   /** Couverture : nom de l'auteur à écrire sur l'image, tel quel (case « Écrire ton nom », nom signé du profil). */
   author?: string;
-  /** Couverture : style d'image choisi (déjà résolu : jamais « auto »). */
+  /** Style d'image choisi (déjà résolu : jamais « auto »), pour tous les sujets depuis #207. */
   style?: ImageStyle;
+  /** Style personnalisé de l'auteur (#209), quand `style` est absent : noms propres retirés, longueur bornée. */
+  customStyle?: string;
   /** Couverture : laisser un espace calme pour le titre et le nom qui ne sont pas écrits par l'IA. */
   space?: boolean;
   /** Scène : les personnages, dans l'ordre des images de référence jointes. */
@@ -229,7 +234,11 @@ export function imagePrompt(subject: ImageSubject, description: string, names: P
           ? `Write only the author's name on the image, legibly, exactly as given, smaller than a title would be, at the top or the bottom: ${quoted(author)}. ${noOther}`
           : "No text, letters, numbers, captions, signatures, watermarks or logos anywhere in the image.";
   const parts = [SUBJECT_LINES[subject]];
+  const custom = options.style ? "" : clip(stripNames(cleanCustomStyle(options.customStyle), names), CUSTOM_STYLE_MAX);
   if (options.style) parts.push(`Style: ${STYLE_LINES[options.style]}`);
+  else if (custom) parts.push(`Style: ${custom}`);
+  // Sans style choisi, un portrait garde le rendu d'avant #207 (« realistic illustration »).
+  else if (DEFAULT_RENDER[subject]) parts.push(`Style: ${DEFAULT_RENDER[subject]}`);
   parts.push(`Rules: every person shown is fictional and must not resemble any real person, celebrity or public figure. ${textRule}`);
   if (options.space && !(title && author)) {
     const room = !title && !author ? "in the top third for the title and along the bottom for the author's name" : !title ? "in the top third for the title" : "along the bottom for the author's name";
@@ -307,10 +316,13 @@ export function describeCover(pitch: Pitch, themes: string[], labels: Record<str
 
 // ---------- Couverture : styles et conseils selon le genre ----------
 
-/** Styles proposés pour une couverture ou une affiche (clés jamais traduites ; « auto » suit le genre). */
-export const COVER_STYLES = ["auto", "photo", "painting", "illustration", "graphic", "watercolor", "engraving", "vintage", "noir"] as const;
+/** Styles préréglés et « auto » (clés jamais traduites ; « auto » suit le genre). Le choix complet est `STYLE_CHOICES` (imageStyle.ts). */
+export const COVER_STYLES = ["auto", ...IMAGE_STYLES] as const;
 export type CoverStyle = (typeof COVER_STYLES)[number];
-export type ImageStyle = Exclude<CoverStyle, "auto">;
+export type { ImageStyle };
+
+/** Rendu par défaut d'un sujet quand aucun style n'est demandé (le portrait d'avant #207). */
+const DEFAULT_RENDER: Partial<Record<ImageSubject, string>> = { portrait: "realistic illustration." };
 
 /** Consigne de chaque style, en anglais (la langue que les modèles d'image suivent le mieux). */
 const STYLE_LINES: Record<ImageStyle, string> = {
@@ -324,51 +336,19 @@ const STYLE_LINES: Record<ImageStyle, string> = {
   noir: "black and white, high contrast, deep shadows, film noir mood.",
 };
 
-/** Familles de genres reconnues dans la pastille Genre (puis Ton) de la couverture, dans l'ordre où on les cherche. */
-export const COVER_GENRES = ["thriller", "horror", "romcom", "romance", "fantasy", "scifi", "historical", "youth", "literary"] as const;
-export type CoverGenre = (typeof COVER_GENRES)[number];
-
-/** Mots qui désignent chaque famille (français, anglais, espagnol), repliés : sans accents, en minuscules. */
-const GENRE_WORDS: Record<CoverGenre, string[]> = {
-  thriller: ["thriller", "polar", "policier", "crime", "criminal", "suspense", "enquete", "detective", "espionnage", "spy", "roman noir", "mystery", "mystere", "misterio", "novela negra"],
-  horror: ["horreur", "horror", "epouvante", "gothique", "gothic", "terror", "terreur"],
-  romcom: ["comedie romantique", "romantic comedy", "romcom", "rom com", "feel good", "feelgood", "chick lit", "comedia romantica"],
-  romance: ["romance", "romantique", "romantic", "sentimental", "love story", "romantica"],
-  fantasy: ["fantasy", "fantastique", "fantastico", "merveilleux", "magie", "magic", "magia", "conte", "fairy tale", "dragon", "fantasia"],
-  scifi: ["science fiction", "sci fi", "sf", "anticipation", "dystopie", "dystopia", "distopia", "cyberpunk", "space opera", "post apocalyptique", "post apocalyptic", "ciencia ficcion"],
-  historical: ["historique", "historical", "historico", "historia", "saga familiale", "epoque"],
-  youth: ["jeunesse", "young adult", "ya", "ado", "adolescent", "enfant", "children", "middle grade", "teen", "juvenil", "infantil"],
-  literary: ["litterature", "litteraire", "literary", "literaria", "drame", "drama", "contemporain", "contemporary", "general fiction", "autofiction"],
-};
-
-/** Styles conseillés pour chaque famille, du plus courant au moins courant ; le premier est celui d'« auto ». */
-export const GENRE_STYLES: Record<CoverGenre, ImageStyle[]> = {
-  thriller: ["photo", "noir", "graphic"],
-  horror: ["photo", "noir", "engraving"],
-  romcom: ["illustration", "watercolor"],
-  romance: ["photo", "watercolor", "illustration"],
-  fantasy: ["painting", "engraving", "illustration"],
-  scifi: ["painting", "photo", "graphic"],
-  historical: ["painting", "photo", "engraving"],
-  youth: ["illustration", "painting"],
-  literary: ["graphic", "watercolor", "photo"],
-};
-
-const foldWords = (s: string) => ` ${s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim()} `;
-
-/** Famille du genre écrit par l'auteur (« Thriller psychologique » : thriller), ou null s'il n'y en a pas de connue. */
-export function coverGenre(...texts: (string | undefined)[]): CoverGenre | null {
-  for (const text of texts) {
-    if (!text?.trim()) continue;
-    const folded = foldWords(text);
-    const found = COVER_GENRES.find((g) => GENRE_WORDS[g].some((w) => folded.includes(` ${w} `)));
-    if (found) return found;
-  }
-  return null;
-}
-
 /** Style réellement demandé : « auto » prend le premier style conseillé pour le genre, sinon aucun. */
 export const resolveStyle = (style: CoverStyle, genre: CoverGenre | null): ImageStyle | undefined => (style !== "auto" ? style : genre ? GENRE_STYLES[genre][0] : undefined);
+
+/**
+ * Options de style de la consigne pour un choix complet (#207 à #209) : un style préréglé (« auto » résolu par le
+ * genre), la consigne personnalisée, ou rien (« none », « auto » sans genre reconnu, personnalisé vide).
+ */
+export function styleOptions(choice: StyleChoice, custom: string, genre: CoverGenre | null): Pick<PromptOptions, "style" | "customStyle"> {
+  if (choice === "none") return {};
+  if (choice === "custom") return cleanCustomStyle(custom) ? { customStyle: custom } : {};
+  const style = resolveStyle(choice, genre);
+  return style ? { style } : {};
+}
 
 // ---------- Couverture pour l'impression ----------
 

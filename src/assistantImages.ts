@@ -11,6 +11,7 @@
 import { create } from "zustand";
 import { REFERENCE_MAX, type ImageModelChoice } from "./ai/imageGen";
 import { cleanAlt } from "./sceneImages";
+import { IMAGE_STYLES, type StyleChoice } from "./imageStyle";
 
 /** Outils d'image de l'assistant (écriture : les deux premiers ; lecture : le dernier). */
 export const IMAGE_TOOLS = ["generate_image", "generate_images", "image_status"] as const;
@@ -44,6 +45,11 @@ export interface ImageJob {
   /** Cartes dont l'image part comme référence (identifiants). */
   refs: string[];
   quality: ImageModelChoice | null;
+  /**
+   * Style demandé par l'assistant (#210) ; absent : celui du projet (`imageStyle`). Jamais « custom » : la consigne
+   * personnalisée est celle de l'auteur, l'assistant ne la remplace pas.
+   */
+  style?: Exclude<StyleChoice, "custom">;
   replace: boolean;
   status: JobStatus;
   /** Erreur, ou ce qui a été posé (nom du fichier de medias/). */
@@ -84,6 +90,11 @@ export function readImageSpec(raw: unknown, ctx: ImageContext): ImageSpec | { er
   const alt = cleanAlt(str(a.alt)) || cleanAlt(prompt.split(/[.\n]/)[0]);
   const quality = a.quality === "flare" || a.quality === "sunburst" ? a.quality : null;
   const replace = a.replace === true;
+  // Style (#210) : absent ou « project » : celui du projet ; sinon un style préréglé, « auto » ou « none ».
+  const styleWanted = str(a.style);
+  const styles: readonly string[] = ["auto", ...IMAGE_STYLES, "none"];
+  if (styleWanted && styleWanted !== "project" && !styles.includes(styleWanted)) return { error: `Style inconnu : ${styleWanted}. Styles : project, ${styles.join(", ")}. / Unknown style.` };
+  const style = styleWanted && styleWanted !== "project" ? (styleWanted as Exclude<StyleChoice, "custom">) : undefined;
   const refsWanted = Array.isArray(a.references) ? a.references.map(str).filter(Boolean) : [];
   const refs: string[] = [];
   const missing: string[] = [];
@@ -118,7 +129,7 @@ export function readImageSpec(raw: unknown, ctx: ImageContext): ImageSpec | { er
     default:
       return { error: "`target` : cover, card ou scene. / target must be cover, card or scene." };
   }
-  return { target, prompt, alt, refs, quality, replace };
+  return { target, prompt, alt, refs, quality, ...(style ? { style } : {}), replace };
 }
 
 /** Les images d'un appel (`generate_image` : les arguments eux-mêmes ; `generate_images` : la liste `images`). */

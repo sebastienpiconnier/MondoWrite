@@ -425,6 +425,11 @@ impl Server {
         out.push_str(&format!("\n\n**{label}** : {text}"));
       }
     }
+    // Style des images du projet (#210) : MondoWrite l'ajoute à chaque image demandée, sauf `style` contraire.
+    let image_style = str_of(p, "/imageStyle");
+    if !image_style.is_empty() {
+      out.push_str(&format!("\n\n**Style des images / Image style** : {image_style}. MondoWrite l'applique à chaque image demandée : ne le répète pas dans `prompt`, et ne passe `style` que pour une exception. / Applied to every requested image: don't repeat it in `prompt`; pass `style` only for an exception."));
+    }
     if interactive {
       let facts = p.get("facts").and_then(Value::as_array).cloned().unwrap_or_default();
       if !facts.is_empty() {
@@ -1073,7 +1078,8 @@ impl Server {
     // Images demandées par l'assistant : générées par l'app avec le service d'images de l'auteur (la clé ne quitte
     // jamais l'app), après son accord ; tâches asynchrones suivies par image_status.
     let image_props = json!({
-      "prompt": { "type": "string", "description": "Ce que montre l'image (sujet, cadrage, lumière, style). Les noms de personnages sont retirés par MondoWrite : décris-les." },
+      "prompt": { "type": "string", "description": "Ce que montre l'image (sujet, cadrage, lumière). Le style vient du projet (voir project_overview) : ne le décris pas. Les noms de personnages sont retirés par MondoWrite : décris-les." },
+      "style": { "type": "string", "enum": ["project", "auto", "photo", "painting", "illustration", "graphic", "watercolor", "engraving", "vintage", "noir", "none"], "description": "Style de l'image. Défaut : project, le style choisi par l'auteur pour le projet (le garder pour des images cohérentes). auto : selon le genre ; none : sans style imposé." },
       "target": { "type": "string", "enum": ["cover", "card", "scene"], "description": "cover : couverture du projet ; card : carte de la Bible (personnage, lieu, objet…) ; scene : texte d'une scène de roman." },
       "card": { "type": "string", "description": "Carte visée (titre ou identifiant), si target = card." },
       "slot": { "type": "string", "enum": ["portrait", "gallery"], "description": "card : image principale (portrait, vue d'un lieu) ou galerie. Une carte qui a déjà son image reçoit la nouvelle en galerie, sauf replace." },
@@ -1345,7 +1351,7 @@ mod tests {
   fn snapshot() -> Value {
     json!({
       "format": 1, "app": "1.28.0", "savedAt": "2026-11-09T17:40:00.000Z",
-      "project": { "title": "Le Phare", "kind": "roman", "kindLabel": "Roman", "logline": "Une gardienne et un secret.", "labels": { "logline": "Logline" } },
+      "project": { "title": "Le Phare", "kind": "roman", "kindLabel": "Roman", "logline": "Une gardienne et un secret.", "labels": { "logline": "Logline" }, "imageStyle": "watercolor (Aquarelle)" },
       "scenes": [
         { "n": 1, "id": "s1", "title": "L'arrivée", "part": "Chapitre 1", "synopsis": "Inès arrive.", "status": "Brouillon", "words": 5, "text": "Inès monte l'escalier du phare." },
         { "n": 2, "id": "s2", "title": "La tempête", "part": "Chapitre 1", "words": 3, "text": "La mer gronde." }
@@ -1402,6 +1408,16 @@ mod tests {
     let seen: Value = serde_json::from_str(&std::fs::read_to_string(dir.join(SEEN_DIR).join("p0000000aaaaaaa")).unwrap()).unwrap();
     assert_eq!(seen["client"], "Claude");
     assert!(seen["at"].as_u64().unwrap() > 0);
+  }
+
+  #[test]
+  fn style_des_images_dans_la_vue_d_ensemble() {
+    let (s, _) = server();
+    let (text, _) = call(&s, "project_overview", json!({}));
+    assert!(text.contains("**Style des images / Image style** : watercolor (Aquarelle)."));
+    let tools = Server::tools();
+    let tool = tools.as_array().unwrap().iter().find(|t| t["name"] == "generate_image").unwrap();
+    assert_eq!(tool["inputSchema"]["properties"]["style"]["enum"][0], "project");
   }
 
   #[test]

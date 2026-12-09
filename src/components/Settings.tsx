@@ -39,7 +39,8 @@ import { SETTINGS_SECTIONS, revealSettingsSpot, useSettingsSpot, type SettingsTa
 import { aiConfig } from "../settings";
 import { fmt } from "../i18n";
 import { SOURCE_INFO } from "../imageSources";
-import { ImageModelField } from "./ImageGen";
+import { ImageModelField, ImageStyleField, useProjectGenre } from "./ImageGen";
+import { canGenerateImages } from "../ai/imageGen";
 import { McpAppSettings, McpProjectSetting, useMcpProjectVisible } from "./McpSettings";
 import { sharedPeople } from "../roles";
 import { deviceId } from "../projectLock";
@@ -431,6 +432,7 @@ export function Settings({ project = true }: { project?: boolean }) {
           {(mcpProject || isReady(config) || aiMode === "atelier") && (
             <SettingsDisclosure id={SETTINGS_SECTIONS.projectAi} title={t.settings.projectAi} summary={aiSummary} name={ids.panel + "-project-sections"}>
               <McpProjectSetting />
+              {canGenerateImages(config?.provider ?? null) && <ProjectImageStyle />}
               {(isReady(config) || aiMode === "atelier") && (
                 <>
               <label className="settings-check" htmlFor={ATELIER_SETTING_ID}>
@@ -869,6 +871,22 @@ export function Settings({ project = true }: { project?: boolean }) {
           </section>
         </div>
       )}
+    </div>
+  );
+}
+
+/** Style des images du projet (#208, #209) : proposé par défaut à chaque génération, fenêtre ou assistant IA. */
+function ProjectImageStyle() {
+  const t = useT();
+  const value = useCosmos((s) => s.imageStyle);
+  const genre = useProjectGenre();
+  const id = useId();
+  return (
+    <div className="image-gen-style settings-image-style">
+      <ImageStyleField id={id} label={t.imageGen.settingsLabel} value={value} genre={genre} describedBy={`${id}-hint`} onChange={(next) => useCosmos.getState().setImageStyle(next)} />
+      <p className="settings-hint" id={`${id}-hint`}>
+        {t.imageGen.settingsHint}
+      </p>
     </div>
   );
 }

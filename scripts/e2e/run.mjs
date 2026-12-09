@@ -3827,6 +3827,55 @@ const scenarios = [
     },
   },
   {
+    name: "styles d'image (#207 à #209) : style du projet dans les Réglages, proposé dans la fenêtre, personnalisé, envoyé dans la consigne",
+    async run(h) {
+      const { page } = h;
+      const PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+      await page.addInitScript(() => {
+        if (!localStorage.getItem("cosmos:reglages")) localStorage.setItem("cosmos:reglages", JSON.stringify({ lang: "fr", ai: { provider: "openai", keys: { openai: "test" }, models: { openai: "gpt-test" }, urls: {} } }));
+      });
+      const prompts = [];
+      await page.route("https://api.openai.com/**", (route) => {
+        const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "POST, OPTIONS" };
+        if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
+        prompts.push(JSON.parse(route.request().postData() ?? "{}").prompt ?? "");
+        return route.fulfill({ status: 200, headers: cors, contentType: "application/json", body: JSON.stringify({ created: 1, data: [{ b64_json: PNG }, { b64_json: PNG }] }) });
+      });
+      await h.create("Styles");
+      await openSettings(page);
+      await page.locator("summary", { hasText: "IA pour ce projet" }).click();
+      await page.getByLabel("Activer le mode Atelier pour ce projet").check();
+      // Style du projet : Aquarelle, gardé dans cosmos.json.
+      await page.getByLabel("Style des images").selectOption("watercolor");
+      await page.keyboard.press("Escape");
+      await h.saved((f) => JSON.parse(f["cosmos.json"] ?? "{}").imageStyle?.style === "watercolor", "le style du projet n'est pas enregistré");
+      const id = await h.newCard("La lande");
+      await h.node(id).locator(".card-type").click();
+      await page.getByRole("option", { name: "Lieu", exact: true }).click();
+      await h.node(id).locator(".card-bible").click();
+      await page.getByRole("button", { name: "Générer une image" }).first().click();
+      // La fenêtre part du style du projet, pour un lieu aussi (avant #207, seule la couverture en avait un).
+      const select = page.getByLabel("Style de l’image");
+      assert((await select.inputValue()) === "watercolor", `style proposé : ${await select.inputValue()}`);
+      await page.getByLabel("Ce que l’image doit montrer").fill("Une lande sous la pluie.");
+      await page.getByRole("button", { name: "Générer", exact: true }).click();
+      await page.getByRole("button", { name: "Garder l’image proposée 1" }).waitFor();
+      assert(/Style: soft watercolour painting/.test(prompts.at(-1) ?? ""), `consigne : ${prompts.at(-1)}`);
+      // Style personnalisé pour cette image, puis pour tout le projet.
+      await select.selectOption("custom");
+      await page.getByLabel("Ton style").fill("encre et lavis, tons sépia");
+      await page.getByRole("button", { name: "Générer", exact: true }).click();
+      await until(() => prompts.length === 2, "pas de seconde génération");
+      assert(/Style: encre et lavis, tons sépia/.test(prompts[1]), `consigne : ${prompts[1]}`);
+      await page.getByRole("button", { name: "Utiliser pour tout le projet" }).click();
+      await until(async () => (await page.getByRole("button", { name: "Utiliser pour tout le projet" }).count()) === 0, "le bouton reste après avoir choisi le style du projet");
+      await h.saved((f) => {
+        const s = JSON.parse(f["cosmos.json"] ?? "{}").imageStyle;
+        return s?.style === "custom" && s.custom === "encre et lavis, tons sépia";
+      }, "le style personnalisé n'est pas enregistré pour le projet");
+    },
+  },
+  {
     name: "atelier : synopsis gardé juste après une frappe dans la vue Scénario, rien n'est perdu (1.8.1)",
     async run(h) {
       const { page } = h;

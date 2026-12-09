@@ -2867,7 +2867,7 @@ export const es = {
     docx: "Word",
     md: "Markdown",
     html: "Página web",
-    formatHint: "Word, Markdown y la página web conservan el contenido y el orden, no el aspecto.",
+    formatHint: "Markdown y la página web conservan el contenido y el orden, no el aspecto.",
     preset: "Ajuste",
     presetCurrent: "Ajuste actual",
     presetName: "Nombre del ajuste",

@@ -15,14 +15,14 @@ Règles :
 - on ne cite pas le logiciel qui a inspiré une idée ; un nom de logiciel n'apparaît que pour la compatibilité
   (import Scrivener, fichiers Final Draft, Fountain) ou pour du code repris (licence, `THIRD-PARTY-NOTICES.md`).
 
-Dernière mise à jour : 8 décembre 2026 (lot 21 : #161, #191, #116 ; #106 et #193 fermées ; #187 en attente).
+Dernière mise à jour : 9 décembre 2026 (lot 22 : styles d'image #207 à #210, Bible en Word #211).
 
 ## Ordre / Order
 
 Les issues sont rangées en lots (jalons GitHub), du plus facile au plus dur, par thème. Faits : lots 1 à 4, 9 à 11,
-12 (#78), 13 (#84, #96), 14, 16 (sauf #129), 17, 18 (sauf #158, #162), 20 et 21 (#161, #191). / Issues are grouped
-in batches (GitHub milestones), easiest first, by theme. Done: batches 1 to 4, 9 to 11, 12 (#78), 13 (#84, #96),
-14, 16 (except #129), 17, 18 (except #158, #162), 20 and 21 (#161, #191).
+12 (#78), 13 (#84, #96), 14, 16 (sauf #129), 17, 18 (sauf #158, #162), 20, 21 (#161, #191) et 22 (#207 à #211). / Issues
+are grouped in batches (GitHub milestones), easiest first, by theme. Done: batches 1 to 4, 9 to 11, 12 (#78), 13
+(#84, #96), 14, 16 (except #129), 17, 18 (except #158, #162), 20, 21 (#161, #191) and 22 (#207 to #211).
 
 1. Lot 21 · Retours et préparation / Feedback and preparation : #116 Xcode 27 (préparé dans la CI, reste un envoi
    TestFlight d'essai et la vérification sur appareil / prepared in CI, a TestFlight test upload and on-device check
