@@ -2893,7 +2893,7 @@ export const ca = {
     docx: "Word",
     md: "Markdown",
     html: "Pàgina web",
-    formatHint: "Word, Markdown i la pàgina web conserven el contingut i l’ordre, però no el disseny.",
+    formatHint: "Markdown i la pàgina web conserven el contingut i l’ordre, però no el disseny.",
     preset: "Preajust",
     presetCurrent: "Configuració actual",
     presetName: "Nom del preajust",

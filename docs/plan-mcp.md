@@ -128,7 +128,9 @@ Chaque outil prend `project` (titre ou identifiant) ; s'il n'y a qu'un projet ou
       l'écran) : écritures regroupées sur 10 s, « Annuler » seulement si ses étapes sont encore au sommet de l'historique
 - [x] pastille du lot 2 (l'assistant a lu le projet récemment)
 - [x] images demandées par l'assistant (novembre 2026) : `generate_image`, `generate_images` (écriture) et
-      `image_status` (lecture). L'assistant décrit l'image et sa place (couverture, carte : image principale ou
+      `image_status` (lecture). Style des images (#210) : `project_overview` dit le style du projet (`imageStyle`
+      de l'instantané, `imageStyleText`), MondoWrite l'applique à chaque image sauf `style` contraire (préréglé, `auto`,
+      `none` ; jamais `custom`, la consigne de l'auteur reste la sienne), la demande d'accord le montre. L'assistant décrit l'image et sa place (couverture, carte : image principale ou
       galerie, scène d'un roman : en tête ou à la fin), MondoWrite la génère avec le service d'images de l'appareil
       (la clé ne quitte jamais l'app), après l'accord de l'auteur pour toute la demande. Tâches asynchrones de la
       séance (`assistantImages.ts`, pur et testé ; `assistantImagesRun.ts`, `AssistantImages.tsx`). Réglage de

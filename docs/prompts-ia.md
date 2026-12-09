@@ -425,7 +425,9 @@ Points d'entrée : « Générer une image » dans la fenêtre Photos (nouvelle c
 **Consigne** (`imagePrompt`, en anglais, la langue que les modèles d'image suivent le mieux ; la description reste dans la langue de l'auteur) :
 
 ```
-{sujet, par exemple : A reference portrait of a fictional character for a novelist's notes: one person, head and shoulders, natural light, realistic illustration.}
+{sujet, par exemple : A reference portrait of a fictional character for a novelist's notes: one person, head and shoulders, natural light.}
+
+Style: {style choisi ; un portrait sans style garde « realistic illustration. », les autres sujets n'ont alors pas de ligne}
 
 Rules: every person shown is fictional and must not resemble any real person, celebrity or public figure. No text, letters, numbers, captions, signatures, watermarks or logos anywhere in the image.
 
@@ -433,9 +435,10 @@ Description (written by the author, follow it faithfully, do not add names):
 {description sans noms propres}
 ```
 
+**Style** (tous les sujets depuis #207) : une ligne `Style: …` après le sujet (`STYLE_LINES` : photographie, peinture numérique, illustration moderne, graphisme minimaliste, aquarelle, gravure, affiche rétro, noir et blanc ; `styleOptions`). « Selon le genre » prend le premier style conseillé pour la famille reconnue dans les pastilles Genre puis Ton (`coverGenre`, `GENRE_STYLES`, imageStyle.ts) ; sans genre reconnu, « Libre » ou un style personnalisé vide : pas de ligne de style. **Personnalisé** (#209) : la consigne de l'auteur telle quelle (`cleanCustomStyle`, une ligne, 240 caractères au plus), noms propres retirés par `stripNames`, toujours avant les règles. Le choix part du **style du projet** (`imageStyle` de cosmos.json, #208) ; l'assistant externe le reçoit aussi (#210, `styleOptions(job.style ?? projet)`).
+
 **Couverture ou affiche** (sujet `cover`, 2:3, description tirée de la couverture de la Bible par `describeCover`) : la ligne du sujet demande une image lisible en vignette. Options de la fenêtre, jamais enregistrées :
 
-- **Style** : une ligne `Style: …` après le sujet (`STYLE_LINES` : photographie, peinture numérique, illustration moderne, graphisme minimaliste, aquarelle, gravure, affiche rétro, noir et blanc). « Selon le genre » prend le premier style conseillé pour la famille reconnue dans les pastilles Genre puis Ton (`coverGenre`, `GENRE_STYLES`) ; sans genre reconnu, pas de ligne de style.
 - **Titre et nom de l'auteur** : la règle « No text… » devient « Write the title "…" and the author's name "…" on the image… » (ou l'un des deux seulement), suivie de « No other text… ». Le nom signé du profil ne part que si « Écrire ton nom sur l'image » est coché ; il n'entre jamais dans la description, d'où `stripNames` le retire toujours.
 - **Place du texte** (cochée d'office) : `Composition: leave calm, uncluttered space in the top third for the title and along the bottom for the author's name, to be added later…`, seulement pour ce que l'IA n'écrit pas.
 

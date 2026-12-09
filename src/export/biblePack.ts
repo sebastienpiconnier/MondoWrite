@@ -641,3 +641,15 @@ export function coverOf(choice: string, visual: string | undefined): string | nu
   if (choice && isMediaName(choice)) return choice;
   return visual && isMediaName(visual) ? visual : null;
 }
+
+/** Images dont le document a besoin (couverture, portraits, vignettes des lieux). */
+export function packImageNames(pack: BiblePack): string[] {
+  const names = new Set<string>();
+  if (pack.cover) names.add(pack.cover);
+  for (const s of pack.sections)
+    for (const b of s.blocks) {
+      if (b.kind === "person" && b.image) names.add(b.image);
+      if (b.kind === "thumbs") for (const it of b.items) names.add(it.image);
+    }
+  return [...names];
+}

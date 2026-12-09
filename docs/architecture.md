@@ -49,6 +49,7 @@ src/
   relations.ts          Carte des relations (disposition des portraits, fils entre personnages) et images du tableau d'ambiance (fonctions pures)
   bibleSections.ts      Rubriques de la Bible : ordre et rubriques masquées (réglage de l'appareil)
   bibleParts.ts         Parties de la Bible (Présentation, Personnages, Univers, Structure, Pour vous) : partie de chaque type, ordre de la Bible et de ses exports (bibleOrder), rangement dans une partie (fonctions pures)
+  imageStyle.ts         Style des images générées du projet (`imageStyle` de cosmos.json, #207 à #210) : styles préréglés, « auto » selon le genre (`coverGenre`, `GENRE_STYLES`), « none », consigne personnalisée (léger, lu par le store et l'instantané MCP)
   bibleExport.ts        Réglages de l'export de la Bible (`bibleExport` de cosmos.json) : pour qui, parties, rendu, couleur, couverture, réglages nommés, nom de fichier daté (léger, lu par le store)
   inbox.ts              Cartes « À ranger » (`inbox: true`, laissées par l'ancien Carnet de l'iPhone) : `inboxCards`, `fileCards` (fonctions pures)
   wires.ts              Fiche d'un fil entre deux cartes (lot 7) : `histoire`, `enjeu`, `evolution`, bloc `wires` de cosmos.json à part des fils (fonctions pures)
@@ -284,7 +285,9 @@ src/
     biblePack.ts        Contenu du PDF de la Bible pour un lecteur (moi : tout ; tiers : dossier de présentation ou bible de série) : sections et blocs (pur, testé)
     bibleThemes.ts      Rendus du PDF de la Bible (Sobre, Éditorial, Nuit) : polices, couleurs du papier, tailles, couleurs d'accent
     bibleLayout.ts      Mise en pages du PDF de la Bible : couverture, une page par partie, blocs insécables, coupure des paragraphes (pur, testé)
-    biblePdf.ts         Dessin du PDF de la Bible (pdf-lib, polices WOFF de Fontsource et Crimson Text, chargé à la demande)
+    biblePdf.ts         Dessin du PDF de la Bible (pdf-lib, chargé à la demande)
+    bibleFonts.ts       Polices du PDF et du Word de la Bible : WOFF de Fontsource (convertis par woff.ts) et Crimson Text, lues une fois par séance
+    bibleDocx.ts        Bible au format Word avec la mise en page du PDF (#211) : même `BiblePack`, styles nommés du rendu, couverture, en-tête (STYLEREF) et folio, blocs en tableaux insécables, polices embarquées obfusquées (pur, testé)
     bibleBackdrop.ts    Fond de la couverture du PDF de la Bible : couverture agrandie, floutée, voilée et fondue dans la jaquette, ombre de l'affiche, en JPEG (canvas, chargé à la demande)
     woff.ts             WOFF 1.0 → police ordinaire (tables décompressées par DecompressionStream), pour fontkit
     outline.ts          Signets d'un PDF (dictionnaire /Outlines écrit à la main)
