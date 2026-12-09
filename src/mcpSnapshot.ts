@@ -22,6 +22,7 @@ import { seriesOf } from "./screenplay/series";
 import { plainText } from "./search";
 import { foldName } from "./names";
 import type { Pitch } from "./pitch";
+import { GENRE_STYLES, cleanCustomStyle, cleanImageStyle, coverGenre, type ImageStyleSetting } from "./imageStyle";
 import type { McpAccess } from "./mcp";
 import { END_TARGET, choicesIn, sceneEnding, resolveTarget, withoutChoices } from "./interactive/choices";
 import { interactiveScenes, interactiveSlugs } from "./interactive/scenes";
@@ -93,7 +94,7 @@ export interface McpSnapshot {
   format: typeof MCP_FORMAT;
   app: string;
   savedAt: string;
-  project: { title: string; kind: ProjectKind; kindLabel: string; access: McpAccess; logline?: string; resume?: string; labels: { logline: string; resume: string }; interactive?: boolean; facts?: McpFact[] };
+  project: { title: string; kind: ProjectKind; kindLabel: string; access: McpAccess; logline?: string; resume?: string; labels: { logline: string; resume: string }; interactive?: boolean; facts?: McpFact[]; imageStyle?: string };
   scenes: McpScene[];
   cards: McpCard[];
 }
@@ -113,6 +114,8 @@ export interface McpSource {
   /** Roman interactif montré à l'auteur (`showsInteractive`) : choix et faits partent avec les scènes. */
   interactive?: boolean;
   metaKeep?: Record<string, unknown>;
+  /** Style des images du projet (#210) : l'assistant le lit dans project_overview, MondoWrite l'applique. */
+  imageStyle?: ImageStyleSetting;
 }
 
 /** Mention d'une carte (`[@Titre](cosmos:id)`) écrite « @Titre » ; images de medias/ retirées. */
@@ -302,6 +305,7 @@ export function buildMcpSnapshot(s: McpSource, t: Messages, now: Date, app: stri
       ...(resume ? { resume } : {}),
       labels: { logline: t.pitch.fields.logline, resume: t.pitch.fields.resume },
       ...(interactive ? { interactive: true, facts: interactive.facts } : {}),
+      ...(s.imageStyle ? { imageStyle: imageStyleText(s.imageStyle, s.pitch, t) } : {}),
     },
     scenes,
     cards: out,
@@ -342,4 +346,23 @@ function interactivePart(s: McpSource, scenes: McpScene[]): { facts: McpFact[] }
     if (ending) scene.ending = ending;
   }
   return { facts: facts.map((f) => ({ name: f.name, label: f.label, kind: f.kind })) };
+}
+
+/**
+ * Style des images du projet pour l'assistant (#210) : la clé à passer en `style`, son nom dans la langue de
+ * l'interface et, pour « auto », le style que donne le genre ; la consigne de l'auteur pour « custom ».
+ */
+export function imageStyleText(raw: ImageStyleSetting, pitch: Pitch, t: Messages): string {
+  const st = cleanImageStyle(raw);
+  const g = t.imageGen;
+  if (st.style === "custom") {
+    const custom = cleanCustomStyle(st.custom);
+    return custom ? `custom, « ${custom} »` : "none";
+  }
+  if (st.style === "none") return `none (${g.styleFree})`;
+  if (st.style === "auto") {
+    const genre = coverGenre(pitch.genre, pitch.ton);
+    return genre ? `auto → ${GENRE_STYLES[genre][0]} (${g.styles[GENRE_STYLES[genre][0]]})` : `auto (${g.styleAutoNone})`;
+  }
+  return `${st.style} (${g.styles[st.style]})`;
 }

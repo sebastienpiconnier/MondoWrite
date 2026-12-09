@@ -189,6 +189,8 @@ export interface ProjectMeta {
   bibleExport?: unknown;
   /** Réglages de la couverture complète du livre broché, voir export/coverDesign.ts. Absent : valeurs par défaut. */
   coverDesign?: unknown;
+  /** Style des images générées (#208, #209), voir imageStyle.ts. Absent : « auto » selon le genre. */
+  imageStyle?: unknown;
   viewport?: { x: number; y: number; zoom: number };
 }
 

@@ -81,6 +81,7 @@ import type { Passage } from "./chutier";
 import { DEFAULT_PRINT, type PrintOptions } from "./export/printOptions";
 import { DEFAULT_BIBLE_EXPORT, type BibleExportState } from "./bibleExport";
 import { DEFAULT_COVER_DESIGN, type CoverDesign } from "./export/coverDesign";
+import { DEFAULT_IMAGE_STYLE, type ImageStyleSetting } from "./imageStyle";
 import { DEFAULT_SCRIPT_PRINT, type ScriptPrint } from "./screenplay/export/scriptPrint";
 import { assignSceneNumbers } from "./screenplay/lockedPages";
 import { EMPTY_REVISIONS, clearScreenplayMarks, closeRevision as closeRevisionPass, markChanged, openRevision as openRevisionPass, type LockedPage, type RevColor, type Revisions } from "./screenplay/revisions";
@@ -539,6 +540,9 @@ export interface CosmosState {
   /** Réglages de la couverture complète du livre broché (`coverDesign` de cosmos.json, #78), hors historique comme `print`. */
   coverDesign: CoverDesign;
   setCoverDesign: (patch: Partial<CoverDesign>) => void;
+  /** Style des images générées du projet (`imageStyle` de cosmos.json, #208, #209), hors historique comme `print`. */
+  imageStyle: ImageStyleSetting;
+  setImageStyle: (patch: Partial<ImageStyleSetting>) => void;
   progress: Progress;
   /** Total de mots avant la première modification de la séance (null : rien n'a encore été écrit), objectif de séance (#20). État d'affichage. */
   sessionStart: number | null;
@@ -2859,6 +2863,14 @@ export const useCosmos = create<CosmosState>((set, get) => {
       set({ revisions: { ...get().revisions, locked: null } });
       touch();
     },
+    imageStyle: DEFAULT_IMAGE_STYLE,
+    setImageStyle: (patch) => {
+      // Pas de nettoyage pendant la frappe (il retirerait l'espace qu'on vient de taper) : à l'écriture et à l'usage.
+      const next = { ...get().imageStyle, ...patch };
+      if (JSON.stringify(next) === JSON.stringify(get().imageStyle)) return;
+      set({ imageStyle: next });
+      touch();
+    },
     coverDesign: DEFAULT_COVER_DESIGN,
     setCoverDesign: (patch) => {
       const next = { ...get().coverDesign, ...patch };
@@ -5110,7 +5122,7 @@ export function publishOpenProject(now = false) {
       // Accès retiré entre-temps : rien ne part (l'instantané vient d'être effacé).
       if (s.screen !== "project" || storage.current?.() !== id || !mcpAllows(useSettings.getState().mcp, id)) return null;
       const interactive = s.kind !== "scenario" && showsInteractive(s.metaKeep, useSettings.getState().experimental);
-      return { title: s.title, kind: s.kind, nodes: s.nodes, edges: s.edges, plan: s.plan, manuscript: s.manuscript, screenplay: s.screenplay, pitch: s.pitch, access: useSettings.getState().mcp.projects[id], interactive, metaKeep: s.metaKeep };
+      return { title: s.title, kind: s.kind, nodes: s.nodes, edges: s.edges, plan: s.plan, manuscript: s.manuscript, screenplay: s.screenplay, pitch: s.pitch, access: useSettings.getState().mcp.projects[id], interactive, metaKeep: s.metaKeep, imageStyle: s.imageStyle };
     },
     now,
   );

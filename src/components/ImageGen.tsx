@@ -21,7 +21,6 @@ import { imageForAi } from "../ai/image";
 import { listScenes, sceneSynopsis, synopsisEnd } from "../screenplay/scenes";
 import {
   IMAGE_MAX,
-  COVER_STYLES,
   GENRE_STYLES,
   IMAGE_MODEL_CHOICES,
   REFERENCE_MAX,
@@ -44,14 +43,15 @@ import {
   imagePrompt,
   properNames,
   readIaImageSource,
-  resolveStyle,
   stripNames,
+  styleOptions,
   subjectOf,
-  type CoverStyle,
+  type CoverGenre,
   type GeneratedImage,
   type ImageModelChoice,
   type ReferenceImage,
 } from "../ai/imageGen";
+import { CUSTOM_STYLE_MAX, STYLE_CHOICES, cleanCustomStyle, sameImageStyle, type ImageStyleSetting, type StyleChoice } from "../imageStyle";
 
 /** L'Atelier est actif pour ce projet (IA prête), et le service génère-t-il des images ? */
 export function useImageGen() {
@@ -79,6 +79,68 @@ export function ImageGenButton({ target, className = "ghost-button", onOpen }: {
     <button type="button" className={`${className} image-gen-button`} onClick={() => (onOpen ? onOpen() : useCosmos.getState().openImageGen(target))}>
       <span aria-hidden="true">✦</span> {t.imageGen.generate}
     </button>
+  );
+}
+
+type ImageGenTexts = ReturnType<typeof useT>["imageGen"];
+
+/** Genre reconnu dans la couverture de la Bible (pastilles Genre puis Ton), pour « Selon le genre ». */
+export function useProjectGenre(): CoverGenre | null {
+  const pitchGenre = useCosmos((s) => s.pitch.genre);
+  const pitchTone = useCosmos((s) => s.pitch.ton);
+  return useMemo(() => coverGenre(pitchGenre, pitchTone), [pitchGenre, pitchTone]);
+}
+
+/** Libellé d'un choix de style dans la liste (« Aquarelle (conseillé) », « Selon le genre : Peinture numérique »). */
+function choiceLabel(id: StyleChoice, genre: CoverGenre | null, g: ImageGenTexts): string {
+  if (id === "auto") return genre ? fmt(g.styleAuto, { style: g.styles[GENRE_STYLES[genre][0]] }) : g.styleAutoNone;
+  if (id === "none") return g.styleFree;
+  if (id === "custom") return g.styleCustom;
+  return genre && GENRE_STYLES[genre].includes(id) ? fmt(g.styleRecommended, { style: g.styles[id] }) : g.styles[id];
+}
+
+/** Nom court d'un réglage de style, pour une phrase (« Style du projet : Aquarelle »). */
+export function styleName(s: ImageStyleSetting, genre: CoverGenre | null, g: ImageGenTexts): string {
+  if (s.style === "custom") return cleanCustomStyle(s.custom) || g.styleFree;
+  if (s.style === "auto" || s.style === "none") return choiceLabel(s.style, genre, g);
+  return g.styles[s.style];
+}
+
+/**
+ * Choix du style d'image (#207 à #209) : liste des styles, et pour « Personnalisé » la consigne de l'auteur.
+ * Sert à la fenêtre de génération (pour une image) et aux Réglages › Ce projet (pour tout le projet).
+ */
+export function ImageStyleField({ id, value, genre, disabled, describedBy, label, onChange }: { id: string; value: ImageStyleSetting; genre: CoverGenre | null; disabled?: boolean; describedBy?: string; label?: string; onChange: (next: ImageStyleSetting) => void }) {
+  const g = useT().imageGen;
+  return (
+    <>
+      <label htmlFor={id}>{label ?? g.styleLabel}</label>
+      <select id={id} value={value.style} disabled={disabled} aria-describedby={describedBy} onChange={(e) => onChange({ ...value, style: e.target.value as StyleChoice })}>
+        {STYLE_CHOICES.map((choice) => (
+          <option key={choice} value={choice}>
+            {choiceLabel(choice, genre, g)}
+          </option>
+        ))}
+      </select>
+      {value.style === "custom" && (
+        <div className="image-gen-custom">
+          <label htmlFor={`${id}-custom`}>{g.customLabel}</label>
+          <input
+            id={`${id}-custom`}
+            type="text"
+            value={value.custom}
+            maxLength={CUSTOM_STYLE_MAX}
+            disabled={disabled}
+            placeholder={g.customPlaceholder}
+            aria-describedby={`${id}-custom-hint`}
+            onChange={(e) => onChange({ ...value, custom: e.target.value })}
+          />
+          <p className="settings-hint" id={`${id}-custom-hint`}>
+            {fmt(g.customHint, { n: CUSTOM_STYLE_MAX })}
+          </p>
+        </div>
+      )}
+    </>
   );
 }
 
@@ -124,10 +186,10 @@ export function ImageGenPanel({ onBack }: { onBack: () => void }) {
   const trimId = useCosmos((s) => s.print.trim);
   const printSize = useMemo(() => printCoverSize(KDP_TRIMS[trimId]), [trimId]);
   const sizable = cover && !!config && canSizeFreely(config.provider, model);
-  const [style, setStyle] = useState<CoverStyle>("auto");
-  const pitchGenre = useCosmos((s) => s.pitch.genre);
-  const pitchTone = useCosmos((s) => s.pitch.ton);
-  const genre = useMemo(() => (cover ? coverGenre(pitchGenre, pitchTone) : null), [cover, pitchGenre, pitchTone]);
+  // Style (#207 à #209) : celui du projet par défaut, changeable pour cette image seulement.
+  const projectStyle = useCosmos((s) => s.imageStyle);
+  const [style, setStyle] = useState<ImageStyleSetting>(() => useCosmos.getState().imageStyle);
+  const genre = useProjectGenre();
   const [description, setDescription] = useState(() => {
     if (cover) {
       const s = useCosmos.getState();
@@ -181,7 +243,7 @@ export function ImageGenPanel({ onBack }: { onBack: () => void }) {
       }
       const title = cover && writeTitle ? useCosmos.getState().title.trim() : "";
       const signed = cover && writeAuthor ? author : "";
-      const prompt = imagePrompt(subject, description, names, cover ? { cast: members, title, author: signed, style: resolveStyle(style, genre), space } : { cast: members });
+      const prompt = imagePrompt(subject, description, names, { cast: members, ...styleOptions(style.style, style.custom, genre), ...(cover ? { title, author: signed, space } : {}) });
       const forPrint = sizable && use === "print";
       let images;
       try {
@@ -248,27 +310,28 @@ export function ImageGenPanel({ onBack }: { onBack: () => void }) {
         <p className="settings-hint" id="image-gen-description-hint">
           {g.descriptionHint}
         </p>
+        <div className="image-gen-style">
+          <ImageStyleField id="image-gen-style" value={style} genre={genre} disabled={busy !== ""} describedBy="image-gen-style-tip" onChange={setStyle} />
+          <p className="settings-hint" id="image-gen-style-tip">
+            {cover ? (
+              <>
+                {genre ? g.genreTips[genre] : g.genreTipNone} {g.thumbnailTip}
+              </>
+            ) : (
+              g.styleKeepTip
+            )}
+          </p>
+          {!sameImageStyle(style, projectStyle) && (
+            <p className="image-gen-project-style">
+              <span>{fmt(g.projectStyle, { style: styleName(projectStyle, genre, g) })}</span>{" "}
+              <button type="button" className="ghost-button" disabled={busy !== ""} onClick={() => useCosmos.getState().setImageStyle(style)}>
+                {g.useForProject}
+              </button>
+            </p>
+          )}
+        </div>
         {cover && (
           <>
-            <div className="image-gen-style">
-              <label htmlFor="image-gen-style">{g.styleLabel}</label>
-              <select id="image-gen-style" value={style} disabled={busy !== ""} aria-describedby="image-gen-style-tip" onChange={(e) => setStyle(e.target.value as CoverStyle)}>
-                {COVER_STYLES.map((id) => (
-                  <option key={id} value={id}>
-                    {id === "auto"
-                      ? genre
-                        ? fmt(g.styleAuto, { style: g.styles[GENRE_STYLES[genre][0]] })
-                        : g.styleFree
-                      : genre && GENRE_STYLES[genre].includes(id)
-                        ? fmt(g.styleRecommended, { style: g.styles[id] })
-                        : g.styles[id]}
-                  </option>
-                ))}
-              </select>
-              <p className="settings-hint" id="image-gen-style-tip">
-                {genre ? g.genreTips[genre] : g.genreTipNone} {g.thumbnailTip}
-              </p>
-            </div>
             {sizable && (
               <fieldset className="image-gen-use">
                 <legend>{g.useLabel}</legend>
