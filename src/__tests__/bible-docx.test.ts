@@ -130,7 +130,7 @@ describe("Bible en Word (#211)", () => {
       expect(doc.split("<w:pageBreakBefore/>").length - 1).toBe(pack.sections.length - 1);
       // La couverture est une section à part (sans en-tête), le reste a l'en-tête et le folio.
       expect(doc.split("<w:sectPr>").length - 1).toBe(2);
-      expect(doc.split('<w:pStyle w:val="Heading1"/>').length - 1).toBe(pack.sections.length);
+      expect(doc.split('<w:pStyle w:val="BiblePart"/>').length - 1).toBe(pack.sections.length);
       expect(doc).toContain(pack.title.replace(/&/g, "&amp;"));
       // Toutes les relations du document existent dans l'archive.
       const rels = strFromU8(files["word/_rels/document.xml.rels"]);
@@ -148,7 +148,9 @@ describe("Bible en Word (#211)", () => {
       expect([...plain.slice(0, 4)]).toEqual([0, 1, 0, 0]);
       // En-tête : titre de la partie par STYLEREF ; Nuit : le bandeau (images posées derrière le texte).
       const header = strFromU8(files["word/header1.xml"]);
-      expect(header).toContain('STYLEREF "heading 1"');
+      // Un nom de style qui ne dépend pas de la langue de Word (« heading 1 » s'appelle « Titre 1 » en français).
+      expect(header).toContain('STYLEREF "Bible Part"');
+      expect(strFromU8(files["word/styles.xml"])).toContain('<w:name w:val="Bible Part"/>');
       expect(header.includes("<wp:anchor")).toBe(theme === "nuit");
       // Styles nommés du rendu : police d'affichage et couleur d'accent.
       const styles = strFromU8(files["word/styles.xml"]);

@@ -263,7 +263,13 @@ function table(rows: { cells: TableCell[]; height?: number }[], o: { spacing?: n
 
 // ---------- Document ----------
 
-const STYLE = { h1: "Heading1", h2: "Heading2", h3: "Heading3", person: "BiblePerson", kicker: "BibleKicker", lead: "BibleLead", label: "BibleLabel", small: "BibleSmall", caption: "BibleCaption" } as const;
+/**
+ * Titre d'une partie : un style à nous (« Bible Part », niveau 1 du plan), pas le Titre 1 de Word, dont le nom
+ * change avec la langue de Word (« Titre 1 ») : le champ STYLEREF de l'en-tête, qui le cite par son nom, affichait
+ * « Erreur ! Utilisez l'onglet Accueil… » dans un Word français.
+ */
+const PART_STYLE = "Bible Part";
+const STYLE = { h1: "BiblePart", h2: "Heading2", h3: "Heading3", person: "BiblePerson", kicker: "BibleKicker", lead: "BibleLead", label: "BibleLabel", small: "BibleSmall", caption: "BibleCaption" } as const;
 
 function stylesXml(theme: ThemeDef, accent: Accent, lang: string): string {
   const F = (k: FontKey) => theme.fonts[k];
@@ -278,7 +284,7 @@ function stylesXml(theme: ThemeDef, accent: Accent, lang: string): string {
     `<w:docDefaults><w:rPrDefault><w:rPr>${fontProps(F("text"))}<w:color w:val="${hex(theme.ink)}"/><w:sz w:val="${hp(S.body)}"/><w:szCs w:val="${hp(S.body)}"/><w:lang w:val="${esc(lang)}"/></w:rPr></w:rPrDefault>` +
     `<w:pPrDefault><w:pPr>${sp(0, S.body * 0.45, theme.leading)}</w:pPr></w:pPrDefault></w:docDefaults>` +
     `<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/><w:pPr><w:widowControl/></w:pPr><w:rPr/></w:style>` +
-    style(STYLE.h1, "heading 1", `<w:keepNext/>${sp(6, 8, 1.2)}`, r({ font: F("display"), size: S.h1 + 4 }), { outline: 0 }) +
+    style(STYLE.h1, PART_STYLE, `<w:keepNext/>${sp(6, 8, 1.2)}`, r({ font: F("display"), size: S.h1 + 4 }), { outline: 0 }) +
     style(STYLE.h2, "heading 2", `<w:keepNext/>${sp(14, 4, 1.3)}`, r({ font: F("display"), size: S.h2 }), { outline: 1 }) +
     style(STYLE.h3, "heading 3", `<w:keepNext/>${sp(10, 4, 1.3)}`, r({ font: F("display"), size: S.h3 }), { outline: 2 }) +
     style(STYLE.person, "Bible Person", `<w:keepNext/>${sp(0, 0, 1.2)}`, r({ font: F("display"), size: S.h1 }), { outline: 1 }) +
@@ -504,7 +510,7 @@ export function bibleToDocx({ pack, options, paper, lang, images, fonts }: Bible
     }
   };
 
-  // --- Parties : chacune sur une nouvelle page, surtitre, titre (Titre 1), filet d'accent ----------------
+  // --- Parties : chacune sur une nouvelle page, surtitre, titre (style Bible Part), filet d'accent ----------------
   pack.sections.forEach((section, i) => {
     // La première partie suit le saut de section de la couverture : pas de saut de page de plus.
     body.push(para(run(section.kicker), { style: STYLE.kicker, pageBreakBefore: i > 0 }));
@@ -514,12 +520,12 @@ export function bibleToDocx({ pack, options, paper, lang, images, fonts }: Bible
   });
 
   // --- En-tête, pied de page --------------------------------------------------------------------------------
-  // En-tête : titre du projet à gauche, titre de la partie (champ STYLEREF du Titre 1) à droite ; Nuit : le bandeau.
+  // En-tête : titre du projet à gauche, titre de la partie (champ STYLEREF du style Bible Part) à droite ; Nuit : le bandeau.
   const tabs = `<w:tabs><w:tab w:val="right" w:pos="${tw(width)}"/></w:tabs>`;
   const band = theme.band ? anchor(head, solid(head, theme.band), 0, 0, W, 20, 3) + anchor(head, solid(head, accent.dark), M.side, 20, 46, 2, 4) : "";
   const line = theme.band ? "" : `<w:pBdr><w:bottom w:val="single" w:sz="4" w:space="4" w:color="${hex(theme.line)}"/></w:pBdr>`;
   const kickerRun: RunStyle = { font: F("ui"), size: S.kicker, color: theme.muted, caps: true };
-  const header = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:hdr ${NS}>${para(band + run(pack.title, kickerRun) + `<w:r>${rPr(kickerRun)}<w:tab/></w:r>` + field('STYLEREF "heading 1"', kickerRun), { style: "Header", tabs, border: line })}</w:hdr>`;
+  const header = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:hdr ${NS}>${para(band + run(pack.title, kickerRun) + `<w:r>${rPr(kickerRun)}<w:tab/></w:r>` + field(`STYLEREF "${PART_STYLE}"`, kickerRun), { style: "Header", tabs, border: line })}</w:hdr>`;
   const footer = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:ftr ${NS}>${para(field("PAGE", { font: F("ui"), size: S.kicker + 1, color: theme.muted }), { style: "Footer" })}</w:ftr>`;
   const sectPr =
     `<w:sectPr><w:headerReference w:type="default" r:id="rHdr1"/><w:footerReference w:type="default" r:id="rFtr1"/>` +
