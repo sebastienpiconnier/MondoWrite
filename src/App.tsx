@@ -10,6 +10,7 @@ import { listenForNativeDragScroll } from "./components/nativeDragScroll";
 import { sendCommand } from "./commands";
 import { openPalette } from "./commandList";
 import { captureSpot } from "./resume";
+import { SPOT_DELAY_MS, noteOpenProject } from "./crashResume";
 import { forgetPlace, keepPlace } from "./components/keepPlaceRun";
 import { reviewProjectClosed, reviewProjectOpened } from "./storeReview";
 import { nextZoom, useSettings } from "./settings";
@@ -98,6 +99,8 @@ export function App() {
     () =>
       useCosmos.subscribe((s, prev) => {
         if (s.screen === "project" && prev.screen !== "project") forgetPlace();
+        // Projet ouvert noté pour le rouvrir si WebKit plante et que la page se recharge (#215).
+        if (s.screen !== prev.screen) noteOpenProject(s.screen === "project" ? storage.current?.() : null);
         if (s.screen !== "project" || prev.screen !== "project" || s.view === prev.view) return;
         captureSpot(storage.current?.(), s.view);
         // Garder sa place (#144) : la scène où l'on écrivait suit d'une vue à l'autre.
@@ -105,6 +108,23 @@ export function App() {
       }),
     [],
   );
+
+  // Plantage de WebKit (#215) : la page rechargée rouvre le projet là où était le curseur. La position n'était relevée
+  // qu'en changeant de vue, après un enregistrement ou en quittant le projet ; elle l'est aussi quand le curseur bouge
+  // (le correcteur sélectionne la faute juste avant de planter), un court instant après.
+  useEffect(() => {
+    if (screen !== "project") return;
+    let timer = 0;
+    const onSelection = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => captureSpot(storage.current?.(), useCosmos.getState().view), SPOT_DELAY_MS);
+    };
+    document.addEventListener("selectionchange", onSelection);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("selectionchange", onSelection);
+    };
+  }, [screen]);
 
   // Note sur l'App Store (iPhone et iPad, src/storeReview.ts) : jours d'utilisation comptés à l'ouverture d'un
   // projet ; la fenêtre d'iOS n'est demandée qu'au retour à l'accueil, une fois l'accueil affiché.

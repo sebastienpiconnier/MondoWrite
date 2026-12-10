@@ -337,6 +337,15 @@ async fn cloud_restore(app: tauri::AppHandle, bookmark: String) -> Option<CloudF
   }
 }
 
+/// La page a-t-elle déjà été chargée depuis le lancement de l'app ? Faux au premier appel, vrai ensuite : vrai
+/// signifie que la page vient d'être rechargée, par exemple par Tauri après un plantage du processus de WebKit
+/// (#215, « Vérifier le document maintenant » sur Mac). src/crashResume.ts rouvre alors le projet ouvert.
+#[tauri::command]
+fn page_reloaded() -> bool {
+  static LOADED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+  LOADED.swap(true, std::sync::atomic::Ordering::SeqCst)
+}
+
 /// La demande de note de l'App Store existe-t-elle ici ? Vrai sur iPhone et iPad seulement : l'app de bureau est
 /// distribuée hors du Mac App Store, ses auteurs n'ont pas de page où noter.
 #[tauri::command]
@@ -460,6 +469,7 @@ pub fn run() {
       cloud_restore,
       allow_scriv,
       open_web_url,
+      page_reloaded,
       store_review_supported,
       store_review,
       #[cfg(desktop)]
