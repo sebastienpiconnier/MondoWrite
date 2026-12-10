@@ -45,6 +45,7 @@ src/
   commandList.ts        Commandes de l'app en une seule liste (#26) : nom, raccourci, quand elles sont possibles, action ; lues par la barre des menus du Mac (appMenu.ts) et la palette (`paletteEntries`, `matchCommands`, `openPalette`, `runFromPalette`)
   projectList.ts        Page des projets (#27) : recherche, tri et filtre roman / scénario (`listProjects`, dès `LIST_TOOLS_MIN` projets), réglage de l'appareil (fonctions pures)
   resume.ts             « Reprendre là où j'en étais » (#27) : vue, scène et curseur de chaque projet, sur l'appareil (`captureSpot`, `readSpot`, `setCaretSource`)
+  crashResume.ts        reprise après un plantage de WebKit (#215) : projet ouvert noté sur l'appareil, rouvert là où l'on en était quand la page se recharge (`page_reloaded` de lib.rs), une reprise automatique au plus par `RESUME_LOOP_MS`
   pitch.ts              Couverture du projet (tête de la Bible) : champs, lecture de cosmos.json, suggestions des pastilles (fonctions pures)
   relations.ts          Carte des relations (disposition des portraits, fils entre personnages) et images du tableau d'ambiance (fonctions pures)
   bibleSections.ts      Rubriques de la Bible : ordre et rubriques masquées (réglage de l'appareil)

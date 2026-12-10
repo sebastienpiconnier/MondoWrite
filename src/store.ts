@@ -14,6 +14,7 @@ import { manuscriptImages } from "./sceneImages";
 import { cleanQuote, cleanSuggestion, isCommentId, removeCommentFromElements, removeCommentMark, markedText, replaceCommented, sameButComments, withoutCommentMarks, type Comments, type SceneComment } from "./comments";
 import { joinSynopses, mergeComments, mergeEdges, mergeScreenplayScenes, nextInStory } from "./sceneMerge";
 import { captureSpot, currentCaret, forgetSpot, readSpot } from "./resume";
+import { takeProjectToResume } from "./crashResume";
 import { backupDate, backupKey, backupDue, backupName, backupsToRemove, mediaNamesOf, sortBackups } from "./backups";
 import { localIso, parseVersionPath, readVersionFile, versionFile, versionName, versionPath } from "./versions";
 import { ExampleError, downloadExample, useExamples, type ExampleEntry } from "./examples";
@@ -3668,6 +3669,9 @@ export const useCosmos = create<CosmosState>((set, get) => {
     start: async () => {
       await refreshProjects();
       set({ loaded: true, screen: "home" });
+      // Page rechargée après un plantage de WebKit (#215) : le projet ouvert est rouvert là où l'on en était.
+      const id = await takeProjectToResume();
+      if (id && [...get().projects, ...get().hiddenProjects].some((p) => p.id === id)) await get().resumeProject(id);
     },
 
     openProject: async (id) => {
