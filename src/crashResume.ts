@@ -57,22 +57,16 @@ export function noteOpenProject(id: string | null | undefined) {
 }
 
 /**
- * La page vient-elle d'être rechargée ? L'app de bureau et mobile le demande à Rust, qui sait si la page a déjà été
- * chargée depuis le lancement : le type de navigation du navigateur ne dit pas « reload » quand Tauri recharge la
- * page après un plantage de WebKit. Hors de Tauri (navigateur, tests), le type de navigation.
+ * La page vient-elle d'être rechargée par Tauri après un plantage de WebKit ? L'app de bureau et mobile le demande
+ * à Rust, qui sait si la page a déjà été chargée depuis le lancement (le type de navigation du navigateur ne dit pas
+ * « reload » après ce rechargement). Hors de Tauri (navigateur, tests de bout en bout), jamais : recharger la page y
+ * est un geste de l'auteur, qui retrouve l'accueil comme avant.
  */
 async function pageReloaded(): Promise<boolean> {
-  if (isTauri()) {
-    try {
-      const { invoke } = await import("@tauri-apps/api/core");
-      return await invoke<boolean>("page_reloaded");
-    } catch {
-      return false;
-    }
-  }
+  if (!isTauri()) return false;
   try {
-    const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
-    return nav?.type === "reload";
+    const { invoke } = await import("@tauri-apps/api/core");
+    return await invoke<boolean>("page_reloaded");
   } catch {
     return false;
   }
