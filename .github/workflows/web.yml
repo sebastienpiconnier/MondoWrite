@@ -1,0 +1,64 @@
+# Version web (#225) : construite et envoyée sur l'hébergement OVH, sous https://mondowrite.app/app/, quand une version
+# est publiée (le brouillon de Release relu puis publié), ou à la main (onglet Actions, « Run workflow »).
+#
+# À poser une fois dans le dépôt (Settings > Secrets and variables > Actions) :
+#   secrets   OVH_FTP_HOST      serveur FTP de l'hébergement (ftp.clusterXXX.hosting.ovh.net)
+#             OVH_FTP_USER      identifiant FTP
+#             OVH_FTP_PASSWORD  mot de passe FTP
+#   variable  OVH_WEB_DIR       dossier de la version web sur l'hébergement (par défaut www/app)
+# Sans ces secrets, la version web est construite et vérifiée, mais rien n'est envoyé.
+name: Web
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: web
+  cancel-in-progress: false
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build:web
+      - name: Vérifier la construction
+        run: |
+          test -f dist/index.html && test -f dist/sw.js && test -f dist/manifest.webmanifest && test -f dist/.htaccess
+          grep -q 'src="/app/assets/' dist/index.html
+      - name: Envoyer sur OVH
+        env:
+          HOST: ${{ secrets.OVH_FTP_HOST }}
+          USER: ${{ secrets.OVH_FTP_USER }}
+          PASSWORD: ${{ secrets.OVH_FTP_PASSWORD }}
+          DIR: ${{ vars.OVH_WEB_DIR || 'www/app' }}
+        run: |
+          if [ -z "$HOST" ] || [ -z "$USER" ] || [ -z "$PASSWORD" ]; then
+            echo "::notice::Secrets OVH_FTP_* absents : version web construite, rien d'envoyé."
+            exit 0
+          fi
+          sudo apt-get install -y -qq lftp > /dev/null
+          # Deux temps : d'abord les fichiers à empreinte (assets/, icônes), puis la page, le service worker et le
+          # manifeste. Une page envoyée avant son code chargerait des fichiers absents. Les anciens fichiers de assets/
+          # restent : un onglet encore sur la version précédente peut en avoir besoin.
+          lftp -u "$USER","$PASSWORD" "$HOST" <<LFTP
+          set ftp:ssl-allow true
+          set ssl:verify-certificate true
+          set net:max-retries 3
+          mkdir -p -f $DIR
+          mirror --reverse --only-newer --verbose --parallel=4 --exclude-glob index.html --exclude-glob sw.js --exclude-glob manifest.webmanifest dist $DIR
+          put -O $DIR dist/manifest.webmanifest
+          put -O $DIR dist/sw.js
+          put -O $DIR dist/index.html
+          bye
+          LFTP

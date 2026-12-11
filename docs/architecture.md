@@ -311,7 +311,8 @@ src/
   styles.css            Jetons de couleur (clair, sombre), base, accueil, barre du haut ; puis styles/ : canvas.css, bible.css, screenplay.css, writing.css, importés dans cet ordre par main.tsx
   assets/fonts/         Courier Prime (PDF manuscrit et scénario) et Crimson Text (livre broché) en TTF, licences OFL jointes
   assets/demo/          Trois gravures de Gustave Doré (1862, domaine public), en JPEG réduit, pour le projet d'exemple
-scripts/pwa/            Version web installable (#224) : plugin.mjs (manifeste, icônes, listes du cache, seulement avec --mode web) et sw.js (service worker)
+scripts/pwa/            Version web installable (#224) : plugin.mjs (manifeste, icônes, listes du cache, .htaccess d'OVH, seulement avec --mode web), sw.js (service worker), icons.mjs (icônes depuis icon.svg)
+.github/workflows/web.yml  Version web (#225) : construite et envoyée par FTP sur OVH (mondowrite.app/app/) à la publication d'une version
 src-tauri/              Coquille Rust (peu de code : plugins + permissions)
 src-tauri/src/secrets.rs   Commandes `secret_get`, `secret_set`, `secret_delete` (crate keyring : une seule entrée, service `app.cosmos.ecriture`, compte `api-keys` ; Android : « non pris en charge »)
 src-tauri/src/mcp.rs       Assistant externe (#62) : serveur MCP de `--mcp` (main.rs, avant Tauri ; JSON-RPC sur stdio, lecture seule des instantanés de `$APPDATA/mcp/`) et commandes `mcp_publish`, `mcp_keep`, `mcp_live`, `mcp_take`, `mcp_answer`, `mcp_client_config`, `mcp_claude_state`, `mcp_connect_claude` ; outils d'écriture transmis à l'app ouverte
