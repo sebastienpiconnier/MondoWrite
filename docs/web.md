@@ -13,7 +13,7 @@ Dans l'app installée, les appels réseau passent par le client de Tauri (`@taur
 | `ai/providers.ts` | Ollama, LM Studio | réglage du serveur | `OLLAMA_ORIGINS` = adresse de la page ; LM Studio : « Enable CORS ». Phrase dans les Réglages (`t.ai.webOrigin`). Chrome peut aussi demander l'accès au réseau local |
 | `ai/chatgpt.ts`, `ai/apple.ts` | Abonnement ChatGPT, Apple Intelligence | absents | demandent l'app (`offersChatGPT`, `appleStatus`) |
 | `languagetool/api.ts` | LanguageTool gratuit et Premium | Chrome et Safari : oui | serveur personnel : `--allow-origin` (phrase dans les Réglages, `t.languageTool.webOrigin`) |
-| `imageSources.ts` | Openverse, Pixabay, Unsplash | Chrome et Safari : Openverse et Unsplash oui ; Pixabay bloqué sur une clé fausse (réponse 400 sans en-tête CORS), à refaire avec une vraie clé | téléchargement : si l'hôte de la grande image refuse, la vignette suit (`downloads`) |
+| `imageSources.ts` | Openverse, Pixabay, Unsplash | Chrome et Safari : oui (Pixabay avec une vraie clé ; sa réponse d'erreur à une clé fausse n'a pas l'en-tête CORS, le message d'erreur de l'app s'affiche alors) | téléchargement : si l'hôte de la grande image refuse, la vignette suit (`downloads`) |
 | `thesaurus.ts`, `upscaler.ts`, `examples.ts` | mondowrite.app | Chrome et Safari : oui (même site) | publiée sous `/app/`, aucun en-tête à poser |
 | `web.ts` | Lecture d'une page (carte Lien) | absente | `canReadPages` (#226) |
 | `export/*` | PDF, Word, EPUB, HTML jouable, couverture KDP | à relever | « Enregistrer sous » du navigateur (Chrome, Edge), téléchargement ailleurs |
