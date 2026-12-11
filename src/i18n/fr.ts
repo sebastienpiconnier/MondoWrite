@@ -286,6 +286,7 @@ export const fr = {
     },
     importFountain: "Importer…",
     importHint: "Un manuscrit Word (.docx), Markdown ou texte devient un roman, avec ses chapitres et ses scènes. Fountain ou Final Draft (.fdx), un scénario avec ses cartes. Un PDF, l’un ou l’autre selon ce qu’il contient. Un projet Scrivener (.scriv, ou compressé en .zip) devient un roman avec sa Bible. Un projet MondoWrite exporté en .zip (Exporter, Projet complet) se rouvre tel quel, images et PDF compris.",
+    importHintWeb: "Un manuscrit Word (.docx), Markdown ou texte devient un roman, avec ses chapitres et ses scènes. Fountain ou Final Draft (.fdx), un scénario avec ses cartes. Un PDF, l’un ou l’autre selon ce qu’il contient. Un projet Scrivener compressé en .zip devient un roman avec sa Bible. Un projet MondoWrite exporté en .zip (Exporter, Projet complet) se rouvre tel quel, images et PDF compris.",
     fountainFiles: "Manuscrit, scénario ou projet",
     importTaken: "Ce dossier contient déjà un projet. Pour importer un fichier, choisis un dossier vide.",
     importEmpty: "Ce fichier ne contient pas de texte lisible (ni manuscrit, ni scénario).",
@@ -3179,6 +3180,8 @@ export const fr = {
   // Assistant externe par MCP (#62, docs/plan-mcp.md) : l'assistant de l'auteur (Claude Desktop…) lit ses projets.
   mcp: {
     title: "Assistant externe (MCP)",
+    webOnly: "L’assistant IA (Claude Desktop) se branche sur l’app pour Mac, Windows et Linux, pas sur la version dans le navigateur. Le même dossier de projet s’ouvre dans les deux.",
+    download: "Télécharger l’app",
     badge: "Assistant",
     justNow: "à l’instant",
     seenBy: "{client} a lu ce projet {when}",
@@ -3495,6 +3498,7 @@ export const fr = {
     oldTitles: ["Sources"],
     open: "Ouvrir {host}",
     fetch: "Compléter depuis la page",
+    fetchInApp: "Dans le navigateur, la page ne peut pas être lue pour toi : remplis la référence à la main. L’app pour Mac, Windows et Linux la complète d’elle-même.",
     fetching: "Lecture de la page…",
     fetched: "Titre et références repris de la page.",
     fetchFailed: "La page n’a pas pu être lue. Vérifie l’adresse, ou remplis la référence à la main.",

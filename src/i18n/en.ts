@@ -277,6 +277,7 @@ export const en: Messages = {
     },
     importFountain: "Import…",
     importHint: "A Word (.docx), Markdown or text manuscript becomes a novel, with its chapters and scenes. Fountain or Final Draft (.fdx), a screenplay with its cards. A PDF, one or the other depending on what it holds. A Scrivener project (.scriv, or compressed as a .zip) becomes a novel with its Bible. A MondoWrite project exported as a .zip (Export, Full project) reopens as it was, images and PDFs included.",
+    importHintWeb: "A Word (.docx), Markdown or text manuscript becomes a novel, with its chapters and scenes. Fountain or Final Draft (.fdx), a screenplay with its cards. A PDF, one or the other depending on what it holds. A Scrivener project compressed as a .zip becomes a novel with its Bible. A MondoWrite project exported as a .zip (Export, Full project) reopens as it was, images and PDFs included.",
     fountainFiles: "Manuscript, screenplay or project",
     importTaken: "This folder already contains a project. To import a file, choose an empty folder.",
     importEmpty: "This file doesn’t contain readable text (neither a manuscript nor a screenplay).",
@@ -820,6 +821,8 @@ export const en: Messages = {
   // Markdown copies of the project (markdown/ folder): project setting and warning at the top of each copy.
   mcp: {
     title: "External assistant (MCP)",
+    webOnly: "The AI assistant (Claude Desktop) connects to the app for Mac, Windows and Linux, not to the browser version. The same project folder opens in both.",
+    download: "Download the app",
     badge: "Assistant",
     justNow: "just now",
     seenBy: "{client} read this project {when}",
@@ -3433,6 +3436,7 @@ export const en: Messages = {
     frameTitle: "Research",
     oldTitles: ["Sources"],
     open: "Open {host}",
+    fetchInApp: "In the browser, the page can’t be read for you: fill in the reference by hand. The app for Mac, Windows and Linux fills it in on its own.",
     fetch: "Fill in from the page",
     fetching: "Reading the page…",
     fetched: "Title and reference taken from the page.",

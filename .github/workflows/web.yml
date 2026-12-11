@@ -40,10 +40,11 @@ jobs:
         env:
           HOST: ${{ secrets.OVH_FTP_HOST }}
           USER: ${{ secrets.OVH_FTP_USER }}
-          PASSWORD: ${{ secrets.OVH_FTP_PASSWORD }}
+          # Lu par lftp (--env-password) : un mot de passe avec une virgule ou un caractère spécial passe tel quel.
+          LFTP_PASSWORD: ${{ secrets.OVH_FTP_PASSWORD }}
           DIR: ${{ vars.OVH_WEB_DIR || 'www/app' }}
         run: |
-          if [ -z "$HOST" ] || [ -z "$USER" ] || [ -z "$PASSWORD" ]; then
+          if [ -z "$HOST" ] || [ -z "$USER" ] || [ -z "$LFTP_PASSWORD" ]; then
             echo "::notice::Secrets OVH_FTP_* absents : version web construite, rien d'envoyé."
             exit 0
           fi
@@ -51,7 +52,7 @@ jobs:
           # Deux temps : d'abord les fichiers à empreinte (assets/, icônes), puis la page, le service worker et le
           # manifeste. Une page envoyée avant son code chargerait des fichiers absents. Les anciens fichiers de assets/
           # restent : un onglet encore sur la version précédente peut en avoir besoin.
-          lftp -u "$USER","$PASSWORD" "$HOST" <<LFTP
+          lftp -u "$USER" --env-password "$HOST" <<LFTP
           set ftp:ssl-allow true
           set ssl:verify-certificate true
           set net:max-retries 3

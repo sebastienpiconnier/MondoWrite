@@ -89,6 +89,7 @@ import { assignSceneNumbers } from "./screenplay/lockedPages";
 import { EMPTY_REVISIONS, clearScreenplayMarks, closeRevision as closeRevisionPass, markChanged, openRevision as openRevisionPass, type LockedPage, type RevColor, type Revisions } from "./screenplay/revisions";
 import { hostOf, today } from "./research";
 import { fetchImage, readPage } from "./web";
+import { canReadPages } from "./capabilities";
 import type { Photo } from "./imageSources";
 import { readFiche, sourceUrl } from "./character";
 import { cardFromTextFile, clipFromText } from "./clip";
@@ -2678,7 +2679,8 @@ export const useCosmos = create<CosmosState>((set, get) => {
     completeSource: async (id) => {
       const card = get().nodes.find((n) => n.id === id)?.data;
       const url = card ? sourceUrl(card) : null;
-      if (!card || !url) return false;
+      // Version web (#226) : le navigateur ne lit pas un autre site ; l'adresse reste, l'auteur complète à la main.
+      if (!card || !url || !canReadPages()) return false;
       try {
         const info = await readPage(url);
         let image: string | undefined;

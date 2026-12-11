@@ -1,6 +1,6 @@
 # Version web (lot « Version web », #222 à #228)
 
-> **Statut : #222 à #225 faits (décembre 2026) ; #226 à #228 à faire.**
+> **Statut : #222 à #226 faits (décembre 2026) ; #227 et #228 à faire.**
 
 Utiliser MondoWrite dans un navigateur, notamment sur Chromebook, **en complément** des versions installées (jamais en remplacement). Le détail de chaque étape est dans son issue.
 
@@ -10,7 +10,7 @@ Utiliser MondoWrite dans un navigateur, notamment sur Chromebook, **en compléme
 | #223 | Stockage interne (IndexedDB) pour Safari et Firefox (`storage/webLocal.ts`) | fait |
 | #224 | Application installable (PWA), hors ligne, mises à jour (`scripts/pwa/`, `src/pwa.ts`) | fait |
 | #225 | Hébergement sur OVH (mondowrite.app/app/), publication avec chaque version (`web.yml`) | fait |
-| #226 | Fonctions selon la plateforme (`capabilities.ts`) | à faire |
+| #226 | Fonctions selon la plateforme (`capabilities.ts`) | fait |
 | #227 | Services en ligne (CORS) et dossier Google Drive sur ChromeOS | à faire |
 | #228 | Site et guide | à faire |
 
@@ -57,3 +57,12 @@ Utiliser MondoWrite dans un navigateur, notamment sur Chromebook, **en compléme
 - [x] `web.yml` : construite à la publication d'une version (ou à la main), envoyée par FTP en deux temps ; sans secrets, construite et vérifiée seulement
 - [ ] À faire par l'auteur : secrets `OVH_FTP_HOST`, `OVH_FTP_USER`, `OVH_FTP_PASSWORD` (et `OVH_WEB_DIR` si le dossier n'est pas `www/app`), puis « Run workflow »
 - [ ] Politique de sécurité : `connect-src` à resserrer avec la liste des services de #227 ; mention dans la politique de confidentialité du site (#228)
+
+## #226 : fonctions selon la plateforme
+
+- [x] `capabilities.ts` : `canUseAssistant` (MCP), `canReadPages` (lecture d'une page), `inBrowser`, `DOWNLOAD_URL`
+- [x] Assistant IA : Réglages de la version web disent qu'il demande l'app, avec « Télécharger l'app »
+- [x] Carte Lien : pas de lecture de la page dans le navigateur (aucune requête), phrase à la place de « Compléter depuis la page »
+- [x] Import : aide sans le dossier .scriv quand il ne peut pas être choisi
+- [x] Déjà en place : mises à jour (service worker, #224), dossier cloud et iCloud absents, menus natifs remplacés par la palette, commandes de l'app pour ordinateur marquées `desktop` dans `commandList.ts`
+- [x] Tests (`capabilities.test.ts`) ; essai dans Chromium sur `dev:web`
