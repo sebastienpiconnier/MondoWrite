@@ -8,6 +8,8 @@ import { fileURLToPath } from "node:url";
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const read = (path) => readFileSync(root + path);
 
+const ICONS = ["icon-192.png", "icon-512.png", "icon-maskable-512.png"];
+
 /** Gros fichiers des exemples intégrés (images en base64) : mis en cache seulement si l'auteur ouvre l'exemple. */
 const ON_DEMAND = /(exampleMedia|demoMedia)-/;
 
@@ -35,6 +37,7 @@ export function manifest(version) {
     icons: [
       { src: "icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
       { src: "icons/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+      { src: "icons/icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
     file_handlers: FILE_HANDLERS,
     launch_handler: { client_mode: "focus-existing" },
@@ -47,7 +50,7 @@ export function manifest(version) {
  */
 export function cacheLists(bundle) {
   const chunks = Object.values(bundle).filter((f) => f.type === "chunk");
-  const shell = new Set(["index.html", "manifest.webmanifest", "favicon.svg", "icons/icon-192.png", "icons/icon-512.png"]);
+  const shell = new Set(["index.html", "manifest.webmanifest", "favicon.svg", ...ICONS.map((name) => `icons/${name}`)]);
   const visit = (name) => {
     const chunk = bundle[name];
     if (!chunk || shell.has(name)) return;
@@ -83,8 +86,8 @@ export default function pwa() {
     generateBundle(_options, bundle) {
       if (!web) return;
       const version = JSON.parse(read("package.json")).version;
-      this.emitFile({ type: "asset", fileName: "icons/icon-192.png", source: read("src-tauri/icons/android/mipmap-xxxhdpi/ic_launcher.png") });
-      this.emitFile({ type: "asset", fileName: "icons/icon-512.png", source: read("src-tauri/icons/icon.png") });
+      // Dessinées depuis icon.svg par scripts/pwa/icons.mjs (icon.png de src-tauri est coupé en bas).
+      for (const name of ICONS) this.emitFile({ type: "asset", fileName: `icons/${name}`, source: read(`scripts/pwa/${name}`) });
       this.emitFile({ type: "asset", fileName: "manifest.webmanifest", source: JSON.stringify(manifest(version), null, 2) });
       const { shell, later } = cacheLists(bundle);
       // Le cache change dès qu'un fichier change (leurs noms portent l'empreinte de leur contenu), même à numéro égal.
