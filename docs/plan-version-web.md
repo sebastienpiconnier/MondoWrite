@@ -11,7 +11,7 @@ Utiliser MondoWrite dans un navigateur, notamment sur Chromebook, **en compléme
 | #224 | Application installable (PWA), hors ligne, mises à jour (`scripts/pwa/`, `src/pwa.ts`) | fait |
 | #225 | Hébergement sur OVH (mondowrite.app/app/), publication avec chaque version (`web.yml`) | fait |
 | #226 | Fonctions selon la plateforme (`capabilities.ts`) | fait |
-| #227 | Services en ligne (CORS) et dossier Google Drive sur ChromeOS | à faire |
+| #227 | Services en ligne (CORS) et dossier Google Drive sur ChromeOS (`docs/web.md`) | code prêt, résultats à relever |
 | #228 | Site et guide | à faire |
 
 ## Décisions
@@ -66,3 +66,10 @@ Utiliser MondoWrite dans un navigateur, notamment sur Chromebook, **en compléme
 - [x] Import : aide sans le dossier .scriv quand il ne peut pas être choisi
 - [x] Déjà en place : mises à jour (service worker, #224), dossier cloud et iCloud absents, menus natifs remplacés par la palette, commandes de l'app pour ordinateur marquées `desktop` dans `commandList.ts`
 - [x] Tests (`capabilities.test.ts`) ; essai dans Chromium sur `dev:web`
+
+## #227 : services et Google Drive
+
+- [x] Inventaire des services et de leur chemin dans le navigateur : `docs/web.md`
+- [x] Réglages de la version web : Ollama (`OLLAMA_ORIGINS`), LM Studio (« Enable CORS »), serveur LanguageTool personnel (`--allow-origin`), avec l'adresse de la page
+- [x] Envoi sur OVH : SFTP d'abord, connexion essayée seule, arrêt immédiat si refusée (`web.yml`)
+- [ ] Résultats à relever par l'auteur sur mondowrite.app/app/ (code à coller dans la console, `docs/web.md`) dans Chrome, Safari et Firefox, puis Google Drive sur un Chromebook ; corriger ce qui est bloqué

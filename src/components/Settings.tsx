@@ -4,6 +4,7 @@
 // le seul chemin vers ces fenêtres sur PC, iPad et iPhone, qui n'ont pas de barre des menus. Les onglets des
 // Réglages ne gardent que des réglages.
 
+import { inBrowser } from "../capabilities";
 import { ReviewerSettings, SharingList } from "./Reviewer";
 import { SPELLCHECK_MODES, isSpellcheckMode } from "../writingAids";
 import { openGuide, openVideos } from "../help";
@@ -729,6 +730,8 @@ export function Settings({ project = true }: { project?: boolean }) {
                     onChange={(e) => setLanguageTool({ url: e.target.value })}
                   />
                   <p className="settings-hint" id={ids.ltUrlHint}>{t.languageTool.urlHint}</p>
+                  {/* Version web (#227) : un serveur personnel doit accepter les appels de cette page. */}
+                  {inBrowser() && <p className="settings-hint">{fmt(t.languageTool.webOrigin, { origin: location.origin })}</p>}
                 </>
               )}
             </SettingsDisclosure>
@@ -786,6 +789,10 @@ export function Settings({ project = true }: { project?: boolean }) {
           <p className="settings-hint" id={ids.aiHint}>
             {!provider ? t.ai.hintNone : provider === "chatgpt" ? t.ai.chatgpt.hint : PROVIDERS[provider].device ? t.apple.hint : !PROVIDERS[provider].local ? t.ai.hintCloud : isLoopback(config?.url ?? "") ? t.ai.hintLocal : t.ai.hintRemote}
           </p>
+          {/* Version web (#227) : Ollama et LM Studio refusent par défaut les appels d'une page web. */}
+          {inBrowser() && (provider === "ollama" || provider === "lmstudio") && (
+            <p className="settings-hint">{fmt(t.ai.webOrigin[provider], { origin: location.origin })}</p>
+          )}
           {/* Apple Intelligence proposé grisé : la raison, et de quoi vérifier de nouveau. */}
           {provider !== "apple" && apple !== null && isOffered(apple) && apple !== "available" && (
             <>
