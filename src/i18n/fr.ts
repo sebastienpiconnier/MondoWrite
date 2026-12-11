@@ -187,6 +187,7 @@ export const fr = {
     openFailedWhy: {
       icloud: "Ce projet n’a pas pu être ouvert : certains de ses fichiers arrivent encore d’iCloud. Attends quelques secondes, puis réessaie. Tes fichiers n’ont pas été modifiés.",
       cloud: "Ce projet n’a pas pu être ouvert : certains de ses fichiers ne sont qu’en ligne (OneDrive, Google Drive ou Dropbox). Dans l’explorateur ou le Finder, fais un clic droit sur le dossier du projet et choisis « Toujours conserver sur cet appareil » (ou « Disponible hors connexion »), puis réessaie. Tes fichiers n’ont pas été modifiés.",
+      access: "Ton navigateur doit te redemander l’accès au dossier de ce projet. Clique sur « Réessayer », puis autorise MondoWrite à le modifier. Tes fichiers n’ont pas été modifiés.",
       missing: "Ce projet n’a pas pu être ouvert : son dossier est introuvable (déplacé, renommé ou sur un disque débranché). Tes fichiers n’ont pas été modifiés.",
       permission: "Ce projet n’a pas pu être ouvert : le système refuse l’accès à son dossier. Tes fichiers n’ont pas été modifiés.",
       other: "Ce projet n’a pas pu être ouvert. Réessaie dans un instant ; si ça recommence, « Signaler un bug » (À propos de MondoWrite) joint l’erreur au signalement. Tes fichiers n’ont pas été modifiés.",

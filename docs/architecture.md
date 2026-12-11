@@ -304,6 +304,7 @@ src/
     markdown.ts         Carte ↔ fichier .md (frontmatter), nettoyage HTML
     browser.ts          Dossiers simulés dans localStorage, une clé par projet
     tauri.ts            Vrais dossiers sur disque : un par projet (choisi sur ordinateur, privé sur mobile)
+    webFolder.ts        Version web (#222, `--mode web`) : vrais dossiers choisis dans Chrome, Edge, ChromeOS (poignées gardées dans IndexedDB)
   styles.css            Jetons de couleur (clair, sombre), base, accueil, barre du haut ; puis styles/ : canvas.css, bible.css, screenplay.css, writing.css, importés dans cet ordre par main.tsx
   assets/fonts/         Courier Prime (PDF manuscrit et scénario) et Crimson Text (livre broché) en TTF, licences OFL jointes
   assets/demo/          Trois gravures de Gustave Doré (1862, domaine public), en JPEG réduit, pour le projet d'exemple

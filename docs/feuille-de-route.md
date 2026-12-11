@@ -15,7 +15,7 @@ Règles :
 - on ne cite pas le logiciel qui a inspiré une idée ; un nom de logiciel n'apparaît que pour la compatibilité
   (import Scrivener, fichiers Final Draft, Fountain) ou pour du code repris (licence, `THIRD-PARTY-NOTICES.md`).
 
-Dernière mise à jour : 9 décembre 2026 (lot 22 : styles d'image #207 à #210, Bible en Word #211).
+Dernière mise à jour : 11 décembre 2026 (lot 23 : version web, #222 à #228).
 
 ## Ordre / Order
 
@@ -31,7 +31,9 @@ are grouped in batches (GitHub milestones), easiest first, by theme. Done: batch
    until tested on device
 3. Lot 18 · Retours de la 1.48 / Feedback on 1.48 : #158 (ordre des intrigues d'une scène), #162 (personnages
    groupés par rôle)
-4. En attente / On hold : #187 (import de termes du glossaire en Markdown ou YAML)
-5. Lot 6 · Import : #28 finitions de l'import Scrivener
-6. Lot 7 · Mobile sur appareil / Mobile on device : #32 (iPad réel, Android)
-7. Lot 8 · Grand chantier / Major project : #19 univers partagé (en dernier, après une étude)
+4. Lot 23 · Version web / Web version (`docs/plan-version-web.md`) : #223 stockage interne, #224 PWA, #225 hébergement,
+   #226 fonctions selon la plateforme, #227 services et Google Drive sur ChromeOS, #228 site et guide (#222 fait / done)
+5. En attente / On hold : #187 (import de termes du glossaire en Markdown ou YAML)
+6. Lot 6 · Import : #28 finitions de l'import Scrivener
+7. Lot 7 · Mobile sur appareil / Mobile on device : #32 (iPad réel, Android)
+8. Lot 8 · Grand chantier / Major project : #19 univers partagé (en dernier, après une étude)
