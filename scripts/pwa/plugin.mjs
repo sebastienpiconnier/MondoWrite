@@ -66,21 +66,50 @@ export function cacheLists(bundle) {
   return { shell: [...shell], later };
 }
 
+/**
+ * Apache (hébergement OVH, #225) : la page, le service worker et le manifeste sont toujours revérifiés (sinon une
+ * nouvelle version n'est pas vue) ; en-têtes de sécurité. La politique de sécurité ne limite pas encore les connexions
+ * (`connect-src`) : les services appelés depuis le navigateur sont recensés dans #227.
+ */
+export const HTACCESS = `# Version web de MondoWrite, fabriquée par scripts/pwa/plugin.mjs (npm run build:web). Apache.
+<IfModule mod_headers.c>
+  <FilesMatch "^(index\\.html|sw\\.js|manifest\\.webmanifest)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+  Header set X-Content-Type-Options "nosniff"
+  Header set Referrer-Policy "strict-origin-when-cross-origin"
+  Header set Content-Security-Policy "script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'"
+</IfModule>
+<IfModule mod_mime.c>
+  AddType application/manifest+json .webmanifest
+  AddType text/javascript .mjs
+</IfModule>
+DirectoryIndex index.html
+`;
+
+/** assets/ : le nom de chaque fichier porte l'empreinte de son contenu, il peut être gardé un an. */
+export const ASSETS_HTACCESS = `<IfModule mod_headers.c>
+  Header set Cache-Control "public, max-age=31536000, immutable"
+</IfModule>
+`;
+
 export default function pwa() {
   let web = false;
+  let base = "/";
   return {
     name: "mondowrite-pwa",
     enforce: "post",
     configResolved(config) {
       web = config.mode === "web" && config.command === "build";
+      base = config.base;
     },
     transformIndexHtml() {
       if (!web) return;
       return [
-        { tag: "link", attrs: { rel: "manifest", href: "manifest.webmanifest" }, injectTo: "head" },
+        { tag: "link", attrs: { rel: "manifest", href: `${base}manifest.webmanifest` }, injectTo: "head" },
         { tag: "meta", attrs: { name: "theme-color", content: "#ffffff", media: "(prefers-color-scheme: light)" }, injectTo: "head" },
         { tag: "meta", attrs: { name: "theme-color", content: "#1d2030", media: "(prefers-color-scheme: dark)" }, injectTo: "head" },
-        { tag: "link", attrs: { rel: "apple-touch-icon", href: "icons/icon-192.png" }, injectTo: "head" },
+        { tag: "link", attrs: { rel: "apple-touch-icon", href: `${base}icons/icon-192.png` }, injectTo: "head" },
       ];
     },
     generateBundle(_options, bundle) {
@@ -89,6 +118,8 @@ export default function pwa() {
       // Dessinées depuis icon.svg par scripts/pwa/icons.mjs (icon.png de src-tauri est coupé en bas).
       for (const name of ICONS) this.emitFile({ type: "asset", fileName: `icons/${name}`, source: read(`scripts/pwa/${name}`) });
       this.emitFile({ type: "asset", fileName: "manifest.webmanifest", source: JSON.stringify(manifest(version), null, 2) });
+      this.emitFile({ type: "asset", fileName: ".htaccess", source: HTACCESS });
+      this.emitFile({ type: "asset", fileName: "assets/.htaccess", source: ASSETS_HTACCESS });
       const { shell, later } = cacheLists(bundle);
       // Le cache change dès qu'un fichier change (leurs noms portent l'empreinte de leur contenu), même à numéro égal.
       const index = bundle["index.html"];

@@ -8,7 +8,13 @@ import pwa from "./scripts/pwa/plugin.mjs";
 const host = process.env.TAURI_DEV_HOST;
 
 // Configuration compatible avec Tauri : port fixe, pas d'écran effacé.
-export default defineConfig({
+// Version web publiée sous https://mondowrite.app/app/ (#225) : même site que les exemples et le modèle d'agrandissement,
+// donc sans en-tête CORS à poser. `npm run dev:web` reste servi à la racine.
+export const WEB_BASE = "/app/";
+
+export default defineConfig(({ command, mode, isPreview }) => ({
+  // `vite preview --mode web` sert la version construite : même adresse qu'une fois publiée.
+  base: mode === "web" && (command === "build" || isPreview) ? WEB_BASE : "/",
   plugins: [react(), pwa()],
   resolve: {
     alias: {
@@ -41,4 +47,4 @@ export default defineConfig({
       thresholds: { lines: 90, branches: 90, functions: 90, statements: 90 },
     },
   },
-});
+}));

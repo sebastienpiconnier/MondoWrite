@@ -119,6 +119,8 @@ Apparence : **Comme le système** (par défaut), **Claire** ou **Sombre**, dans 
 ```bash
 npm install
 npm run dev          # navigateur seul, stockage localStorage (démo)
+npm run dev:web      # version web (dossier du projet dans Chrome, IndexedDB ailleurs), docs/plan-version-web.md
+npm run build:web    # version web publiée sous mondowrite.app/app/ (service worker, manifeste) ; preview:web pour l'essayer
 npm run tauri dev    # app desktop, vrais fichiers sur disque
 npm run build        # tsc --noEmit + vite build (à lancer avant chaque commit)
 npm test             # tests Vitest
