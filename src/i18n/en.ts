@@ -708,6 +708,10 @@ export const en: Messages = {
     hintNone: "MondoWrite works without AI. If you plug one in, it asks questions and makes suggestions: it doesn’t write for you.",
     hintCloud: "Your cards are sent to this service only when you run an AI action.",
     hintLocal: "The model runs on your machine: as long as the server address is this computer’s, your texts never leave it.",
+    webOrigin: {
+      ollama: "In the browser, Ollama must accept MondoWrite’s calls: set the OLLAMA_ORIGINS environment variable to {origin} (on a Mac: launchctl setenv OLLAMA_ORIGINS {origin} in Terminal), then restart Ollama.",
+      lmstudio: "In the browser, LM Studio must accept MondoWrite’s calls: in its local server settings (Developer tab), turn on “Enable CORS”.",
+    },
     hintRemote: "This server isn’t on this computer: your cards are sent to this address when you run an AI action.",
     key: "API key",
     keyHint: "Kept on this device, never in the project.",
@@ -4777,6 +4781,7 @@ export const en: Messages = {
     keyHint: "Create it in your LanguageTool account settings (Access tokens). It is kept in this device’s keychain.",
     url: "Server address",
     urlHint: "For example http://localhost:8081 for a server installed on this computer.",
+    webOrigin: "In the browser, your server must accept MondoWrite’s calls: start it with --allow-origin {origin}.",
     menu: "Check scene with LanguageTool",
     menuBook: "Check whole book with LanguageTool",
     menuScript: "Check whole screenplay with LanguageTool",
