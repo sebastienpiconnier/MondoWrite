@@ -31,7 +31,7 @@ are grouped in batches (GitHub milestones), easiest first, by theme. Done: batch
    until tested on device
 3. Lot 18 · Retours de la 1.48 / Feedback on 1.48 : #158 (ordre des intrigues d'une scène), #162 (personnages
    groupés par rôle)
-4. Lot 23 · Version web / Web version (`docs/plan-version-web.md`) : #227 services et Google Drive sur ChromeOS, #228 site et guide (#222 à #226 faits / done)
+4. Lot 23 · Version web / Web version (`docs/plan-version-web.md`) : #227 Google Drive sur ChromeOS à essayer (#222 à #226, #228 faits / done)
 5. En attente / On hold : #187 (import de termes du glossaire en Markdown ou YAML)
 6. Lot 6 · Import : #28 finitions de l'import Scrivener
 7. Lot 7 · Mobile sur appareil / Mobile on device : #32 (iPad réel, Android)

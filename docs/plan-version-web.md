@@ -1,6 +1,6 @@
 # Version web (lot « Version web », #222 à #228)
 
-> **Statut : #222 à #226 faits (décembre 2026) ; #227 et #228 à faire.**
+> **Statut : #222 à #226 et #228 faits (décembre 2026) ; #227 : Google Drive sur un Chromebook reste à essayer.**
 
 Utiliser MondoWrite dans un navigateur, notamment sur Chromebook, **en complément** des versions installées (jamais en remplacement). Le détail de chaque étape est dans son issue.
 
@@ -12,7 +12,7 @@ Utiliser MondoWrite dans un navigateur, notamment sur Chromebook, **en compléme
 | #225 | Hébergement sur OVH (mondowrite.app/app/), publication avec chaque version (`web.yml`) | fait |
 | #226 | Fonctions selon la plateforme (`capabilities.ts`) | fait |
 | #227 | Services en ligne (CORS) et dossier Google Drive sur ChromeOS (`docs/web.md`) | code prêt, résultats à relever |
-| #228 | Site et guide | à faire |
+| #228 | Site et guide | fait |
 
 ## Décisions
 
@@ -56,7 +56,7 @@ Utiliser MondoWrite dans un navigateur, notamment sur Chromebook, **en compléme
 - [x] `base` `/app/` pour `build:web` et `preview:web` ; `.htaccess` (page, service worker et manifeste revérifiés, `assets/` gardés un an, en-têtes de sécurité)
 - [x] `web.yml` : construite à la publication d'une version (ou à la main), envoyée par FTP en deux temps ; sans secrets, construite et vérifiée seulement
 - [ ] À faire par l'auteur : secrets `OVH_FTP_HOST`, `OVH_FTP_USER`, `OVH_FTP_PASSWORD` (et `OVH_WEB_DIR` si le dossier n'est pas `www/app`), puis « Run workflow »
-- [ ] Politique de sécurité : `connect-src` à resserrer avec la liste des services de #227 ; mention dans la politique de confidentialité du site (#228)
+- [x] Politique de sécurité : `connect-src` laissé ouvert (serveurs locaux, `docs/web.md`) ; section « MondoWrite dans le navigateur » de la politique de confidentialité du site (fr, en)
 
 ## #226 : fonctions selon la plateforme
 
@@ -73,3 +73,8 @@ Utiliser MondoWrite dans un navigateur, notamment sur Chromebook, **en compléme
 - [x] Réglages de la version web : Ollama (`OLLAMA_ORIGINS`), LM Studio (« Enable CORS »), serveur LanguageTool personnel (`--allow-origin`), avec l'adresse de la page
 - [x] Envoi sur OVH : SFTP d'abord, connexion essayée seule, arrêt immédiat si refusée (`web.yml`)
 - [ ] Résultats à relever par l'auteur sur mondowrite.app/app/ (code à coller dans la console, `docs/web.md`) dans Chrome, Safari et Firefox, puis Google Drive sur un Chromebook ; corriger ce qui est bloqué
+## #228 : site et guide
+
+- [x] Guide (fr, en, es), chapitre 2 « Dans le navigateur » : adresse, dossier ou navigateur selon le navigateur, installation, nouvelle version, fonctions réservées à l'app, raccourcis gardés par Chrome ; PDF refaits
+- [x] README (fr, en) : ligne Navigateur des plateformes
+- [x] Site mondowrite.app (sources hors du dépôt, `~/www` sur le Mac de l'auteur) : carte « Dans le navigateur » des téléchargements (fr, en), bouton principal vers `/app/` sur Chromebook et Android
