@@ -3377,6 +3377,16 @@ export const fr = {
   },
 
   // Mises à jour de l’app de bureau : vérification auprès de GitHub, installation d’un clic.
+  pwa: {
+    updateAria: "Nouvelle version de MondoWrite",
+    updateReady: "Une nouvelle version de MondoWrite est prête. Ton projet est enregistré avant de recharger.",
+    reload: "Recharger",
+    later: "Plus tard",
+    openedAria: "Fichier ouvert avec MondoWrite",
+    opened: "Importer « {name} » dans MondoWrite ?",
+    import: "Importer",
+    ignore: "Ignorer",
+  },
   updates: {
     aria: "Mise à jour de MondoWrite",
     section: "Mises à jour",

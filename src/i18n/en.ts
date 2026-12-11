@@ -1015,6 +1015,16 @@ export const en: Messages = {
   },
 
   // Desktop app updates: checked against GitHub, installed in one click.
+  pwa: {
+    updateAria: "New version of MondoWrite",
+    updateReady: "A new version of MondoWrite is ready. Your project is saved before reloading.",
+    reload: "Reload",
+    later: "Later",
+    openedAria: "File opened with MondoWrite",
+    opened: "Import “{name}” into MondoWrite?",
+    import: "Import",
+    ignore: "Ignore",
+  },
   updates: {
     aria: "MondoWrite update",
     section: "Updates",
