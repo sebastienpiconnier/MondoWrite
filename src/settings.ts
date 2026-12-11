@@ -113,6 +113,8 @@ export interface WritingSettings {
   pageFont: PageFont;
   /** Interligne de la page du Manuscrit à l'écran (#24) ; les coupures de page suivent, les exports non. */
   lineSpacing: LineSpacing;
+  /** Taille du texte du Manuscrit à l'écran, sans toucher à la largeur de la page (#216) ; 1 = taille normale. */
+  textSize: number;
   /** Police de l'ordinateur choisie par son nom (`pageFont` « system », discussion #61) ; vide = police par défaut. */
   customFont: string;
   /** « Juste écrire » (discussion #61) : les projets s'ouvrent sur le Manuscrit et les autres vues se cachent. */
@@ -162,6 +164,13 @@ export function nextZoom(zoom: number, step: -1 | 0 | 1): number {
   return PAGE_ZOOMS[Math.max(0, Math.min(PAGE_ZOOMS.length - 1, at + step))];
 }
 
+/** Crans de la taille du texte du Manuscrit (#216) : la page garde sa taille, le texte seul change. */
+export const TEXT_SIZES = [0.8, 0.85, 0.9, 0.95, 1, 1.1, 1.2] as const;
+
+/** Taille du texte relue : un nombre hors des bornes est ramené au cran extrême, une valeur illisible à la taille normale. */
+export const readTextSize = (v: unknown) =>
+  typeof v === "number" && Number.isFinite(v) ? Math.max(TEXT_SIZES[0], Math.min(TEXT_SIZES[TEXT_SIZES.length - 1], v)) : 1;
+
 const readZoom = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? Math.max(PAGE_ZOOMS[0], Math.min(PAGE_ZOOMS[PAGE_ZOOMS.length - 1], v)) : 1);
 
 function readWriting(raw: unknown): WritingSettings {
@@ -181,6 +190,7 @@ function readWriting(raw: unknown): WritingSettings {
     fullscreen: w.fullscreen === true,
     pageFont: isPageFont(w.pageFont) ? w.pageFont : "plex",
     lineSpacing: isLineSpacing(w.lineSpacing) ? w.lineSpacing : "normal",
+    textSize: readTextSize(w.textSize),
     customFont: cleanFontName(w.customFont),
   };
 }
@@ -435,6 +445,8 @@ export function initSettings() {
     // Police et interligne de la page du Manuscrit (#24) : deux variables CSS, lues seulement par .ms-page.
     root.style.setProperty("--page-font", pageFontStack(writing.pageFont, writing.customFont));
     root.style.setProperty("--page-leading", String(LINE_HEIGHTS[writing.lineSpacing]));
+    // Taille du texte du Manuscrit (#216) : lue par l'éditeur de la page, qui garde ses marges et sa hauteur.
+    root.style.setProperty("--page-text", String(writing.textSize));
     applyWritingAids(writing.spellcheck, writing.suggestions);
     if (writing.zoom > 1) root.dataset.pageZoomed = "";
     else delete root.dataset.pageZoomed;

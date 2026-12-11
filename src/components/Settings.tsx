@@ -24,7 +24,7 @@ import { canUpdate, REPO } from "../updates";
 
 /** Guide des traducteurs sur GitHub. */
 const TRANSLATE_URL = `https://github.com/${REPO}/blob/main/TRANSLATING.md`;
-import { useSettings, PAGE_ZOOMS, PAGE_FONTS, LINE_SPACINGS, PALETTES, type LineSpacing, type PageFont, type ThemePref, type WheelMode, type PlotPalette } from "../settings";
+import { useSettings, PAGE_ZOOMS, TEXT_SIZES, PAGE_FONTS, LINE_SPACINGS, PALETTES, type LineSpacing, type PageFont, type ThemePref, type WheelMode, type PlotPalette } from "../settings";
 import { FOCUS_HIGHLIGHTS } from "../focusText";
 import { useCosmos } from "../store";
 import { PROJECT_KINDS, isProjectKind } from "../types";
@@ -166,7 +166,7 @@ export function Settings({ project = true }: { project?: boolean }) {
     return () => q.removeEventListener("change", on);
   }, []);
   const rootRef = useRef<HTMLDivElement>(null);
-  const ids = { panel: useId(), lang: useId(), theme: useId(), palette: useId(), kind: useId(), kindHint: useId(), paper: useId(), paperHint: useId(), numbers: useId(), numbersHint: useId(), author: useId(), pixabay: useId(), unsplash: useId(), photosHint: useId(), ai: useId(), aiModel: useId(), aiHint: useId(), aiEmbed: useId(), aiEmbedHint: useId(), updates: useId(), copies: useId(), copiesHint: useId(), shared: useId(), sharedHint: useId(), typography: useId(), typographyHint: useId(), spell: useId(), spellHint: useId(), suggestions: useId(), suggestionsHint: useId(), glossary: useId(), glossaryHint: useId(), focusHl: useId(), focusTw: useId(), icloud: useId(), icloudHint: useId(), wheel: useId(), plotPalette: useId(), plotPaletteHint: useId(), pageZoom: useId(), pageFont: useId(), lineSpacing: useId(), pageLookHint: useId(), atelierHint: useId(), lt: useId(), ltHint: useId(), ltUser: useId(), ltKey: useId(), ltKeyHint: useId(), ltUrl: useId(), ltUrlHint: useId(), ltLive: useId(), ltLiveHint: useId(), informalHint: useId() };
+  const ids = { panel: useId(), lang: useId(), theme: useId(), palette: useId(), kind: useId(), kindHint: useId(), paper: useId(), paperHint: useId(), numbers: useId(), numbersHint: useId(), author: useId(), pixabay: useId(), unsplash: useId(), photosHint: useId(), ai: useId(), aiModel: useId(), aiHint: useId(), aiEmbed: useId(), aiEmbedHint: useId(), updates: useId(), copies: useId(), copiesHint: useId(), shared: useId(), sharedHint: useId(), typography: useId(), typographyHint: useId(), spell: useId(), spellHint: useId(), suggestions: useId(), suggestionsHint: useId(), glossary: useId(), glossaryHint: useId(), focusHl: useId(), focusTw: useId(), icloud: useId(), icloudHint: useId(), wheel: useId(), plotPalette: useId(), plotPaletteHint: useId(), pageZoom: useId(), textSize: useId(), pageFont: useId(), lineSpacing: useId(), pageLookHint: useId(), atelierHint: useId(), lt: useId(), ltHint: useId(), ltUser: useId(), ltKey: useId(), ltKeyHint: useId(), ltUrl: useId(), ltUrlHint: useId(), ltLive: useId(), ltLiveHint: useId(), informalHint: useId() };
 
   // Fermeture : Échap (retour du focus sur le bouton) ou clic/appui à l'extérieur.
   useEffect(() => {
@@ -580,12 +580,23 @@ export function Settings({ project = true }: { project?: boolean }) {
           </section>
 
           <section className="settings-col" role="tabpanel" id={`${ids.panel}-writing`} aria-labelledby={`${ids.panel}-tab-writing`} hidden={tab !== "writing"}>
-          <SettingsDisclosure title={t.settings.pageAppearance} summary={[new Intl.NumberFormat(lang, { style: "percent" }).format(writing.zoom), t.settings.pageFonts[writing.pageFont], t.settings.lineSpacings[writing.lineSpacing]].join(" · ")} name={ids.panel + "-writing-sections"} initiallyOpen>
+          <SettingsDisclosure title={t.settings.pageAppearance} summary={[new Intl.NumberFormat(lang, { style: "percent" }).format(writing.zoom), writing.textSize !== 1 ? fmt(t.settings.textSizeSummary, { size: new Intl.NumberFormat(lang, { style: "percent" }).format(writing.textSize) }) : "", t.settings.pageFonts[writing.pageFont], t.settings.lineSpacings[writing.lineSpacing]].filter(Boolean).join(" · ")} name={ids.panel + "-writing-sections"} initiallyOpen>
             <div className="settings-field-row">
               <label htmlFor={ids.pageZoom}>{t.settings.pageZoom}</label>
               <select id={ids.pageZoom} value={String(writing.zoom)} onChange={(e) => setWriting({ ...writing, zoom: Number(e.target.value) })}>
                 {/* Une valeur relue hors des crans reste proposée, sinon la liste afficherait autre chose. */}
                 {(PAGE_ZOOMS.includes(writing.zoom as (typeof PAGE_ZOOMS)[number]) ? PAGE_ZOOMS : [...PAGE_ZOOMS, writing.zoom].sort((a, b) => a - b)).map((z) => (
+                  <option key={z} value={String(z)}>
+                    {new Intl.NumberFormat(lang, { style: "percent" }).format(z)}
+                  </option>
+                ))}
+              </select>
+            </div>
+            {/* Taille du texte du Manuscrit (#216) : le texte seul change, la page garde sa taille. */}
+            <div className="settings-field-row">
+              <label htmlFor={ids.textSize}>{t.settings.textSize}</label>
+              <select id={ids.textSize} value={String(writing.textSize)} aria-describedby={ids.pageLookHint} onChange={(e) => setWriting({ ...writing, textSize: Number(e.target.value) })}>
+                {(TEXT_SIZES.includes(writing.textSize as (typeof TEXT_SIZES)[number]) ? TEXT_SIZES : [...TEXT_SIZES, writing.textSize].sort((a, b) => a - b)).map((z) => (
                   <option key={z} value={String(z)}>
                     {new Intl.NumberFormat(lang, { style: "percent" }).format(z)}
                   </option>

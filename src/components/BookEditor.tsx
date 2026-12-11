@@ -217,9 +217,11 @@ export function BookEditor({
       }),
       // Vraies pages, comme dans un livre : la hauteur des blocs est mesurée à l'écran, le chapitre ouvre une page.
       Pages.configure({
+        // Mesurée en em du texte : un texte plus petit (#216) tient plus de lignes sur une page de même taille.
         geometry: () => {
+          const scale = useSettings.getState().writing.textSize || 1;
           const lines = (PAGE.height - PAGE.marginTop - PAGE.marginBottom) / PAGE.lineHeight;
-          return { lines: lines * PAGE.lineHeight, pageLines: PAGE.height, marginTop: PAGE.marginTop };
+          return { lines: (lines * PAGE.lineHeight) / scale, pageLines: PAGE.height / scale, marginTop: PAGE.marginTop / scale };
         },
         // Pendant un filtre par fil (#117), la feuille passe en continu : les scènes cachées fausseraient les pages.
         enabled: (dom) => !useCosmos.getState().focusMode && !useCosmos.getState().threadFilter && (dom.closest(".ms-main")?.clientWidth ?? 0) - 32 > PAGE_MIN_WIDTH,

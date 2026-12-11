@@ -382,6 +382,8 @@ export const ca = {
     wheelPan: "Desplaça la façana (pessiga per fer zoom)",
     wheelZoom: "Zoom (com abans)",
     pageZoom: "Zoom de pàgina",
+    textSize: "Mida del text",
+    textSizeSummary: "text {size}",
     pageFont: "Tipus de lletra del manuscrit",
     pageFonts: {
       plex: "IBM Plex Serif (per defecte)",
@@ -403,7 +405,7 @@ export const ca = {
     customFontLoading: "S’estan llegint els tipus de lletra d’aquest ordinador…",
     customFontPick: "Tria un tipus de lletra…",
     customFontListHint: "Els tipus de lletra instal·lats en aquest dispositiu. Si n’esborres un que havies triat, la pàgina manté el tipus de lletra per defecte.",
-    pageLookHint: "El zoom s’aplica al Manuscrit i al Guió. El tipus de lletra i l’interlineat només afecten el manuscrit en pantalla.",
+    pageLookHint: "El zoom s’aplica al Manuscrit i al Guió. La mida del text, el tipus de lletra i l’interlineat només afecten el manuscrit en pantalla: un text més petit ocupa menys pàgines, les exportacions no canvien.",
     paletteSystemContrast: "L’opció «Augmenta el contrast» està activada en aquest dispositiu: s’aplica la paleta de contrast alt mentre estigui activa.",
     author: "Nom de l’autor",
     authorHint: "Prové del teu perfil d’autor: nom, dades de contacte, trajectòria.",
