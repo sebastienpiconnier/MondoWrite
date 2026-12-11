@@ -39,23 +39,49 @@ jobs:
       - name: Envoyer sur OVH
         env:
           HOST: ${{ secrets.OVH_FTP_HOST }}
-          USER: ${{ secrets.OVH_FTP_USER }}
+          FTP_USER: ${{ secrets.OVH_FTP_USER }}
           # Lu par lftp (--env-password) : un mot de passe avec une virgule ou un caractère spécial passe tel quel.
           LFTP_PASSWORD: ${{ secrets.OVH_FTP_PASSWORD }}
           DIR: ${{ vars.OVH_WEB_DIR || 'www/app' }}
         run: |
-          if [ -z "$HOST" ] || [ -z "$USER" ] || [ -z "$LFTP_PASSWORD" ]; then
+          if [ -z "$HOST" ] || [ -z "$FTP_USER" ] || [ -z "$LFTP_PASSWORD" ]; then
             echo "::notice::Secrets OVH_FTP_* absents : version web construite, rien d'envoyé."
             exit 0
           fi
+          # Un secret collé garde parfois un retour à la ligne ou une espace : retirés du serveur et de l'identifiant,
+          # seulement le retour à la ligne final du mot de passe.
+          HOST=$(printf '%s' "$HOST" | tr -d '\r\n' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' -e 's#^s\?ftps\?://##' -e 's#/.*$##')
+          FTP_USER=$(printf '%s' "$FTP_USER" | tr -d '\r\n' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')
+          export LFTP_PASSWORD=$(printf '%s' "$LFTP_PASSWORD" | tr -d '\r\n')
+          # Diagnostic sans rien révéler : longueurs et forme des valeurs.
+          echo "Serveur : ${#HOST} caractères, forme ftp.clusterNNN.hosting.ovh.net : $(printf '%s' "$HOST" | grep -Eq '^ftp\.cluster[0-9]+\.hosting\.ovh\.net$' && echo oui || echo non)"
+          echo "Identifiant : ${#FTP_USER} caractères ; mot de passe : ${#LFTP_PASSWORD} caractères"
+          getent hosts "$HOST" > /dev/null && echo "Serveur trouvé (DNS)" || echo "::warning::Serveur introuvable (DNS)"
           sudo apt-get install -y -qq lftp > /dev/null
+          # Connexion seule d'abord, en FTP chiffré (TLS) puis en FTP simple : on sait laquelle passe, et on s'arrête net
+          # si aucune ne passe (au lieu de dix minutes de nouvelles tentatives).
+          login() {
+            lftp -u "$FTP_USER" --env-password -e "set ftp:ssl-allow $1; set ftp:ssl-force $1; set net:max-retries 1; set net:timeout 20; cls -1 > /dev/null; bye" "$HOST" 2>&1
+          }
+          TLS=true
+          if out=$(login true); then echo "Connexion FTP chiffrée (TLS) : réussie"
+          else
+            echo "Connexion FTP chiffrée (TLS) : $out"
+            TLS=false
+            if out=$(login false); then echo "Connexion FTP simple : réussie"
+            else
+              echo "::error::Connexion refusée par le serveur : $out"
+              exit 1
+            fi
+          fi
           # Deux temps : d'abord les fichiers à empreinte (assets/, icônes), puis la page, le service worker et le
           # manifeste. Une page envoyée avant son code chargerait des fichiers absents. Les anciens fichiers de assets/
           # restent : un onglet encore sur la version précédente peut en avoir besoin.
-          lftp -u "$USER" --env-password "$HOST" <<LFTP
-          set ftp:ssl-allow true
-          set ssl:verify-certificate true
-          set net:max-retries 3
+          lftp -u "$FTP_USER" --env-password "$HOST" <<LFTP
+          set cmd:fail-exit yes
+          set ftp:ssl-allow $TLS
+          set ftp:ssl-force $TLS
+          set net:max-retries 2
           mkdir -p -f $DIR
           mirror --reverse --only-newer --verbose --parallel=4 --exclude-glob index.html --exclude-glob sw.js --exclude-glob manifest.webmanifest dist $DIR
           put -O $DIR dist/manifest.webmanifest
