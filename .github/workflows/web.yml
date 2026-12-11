@@ -1,8 +1,9 @@
 # Version web (#225) : construite et envoyée sur l'hébergement OVH, sous https://mondowrite.app/app/, quand une version
 # est publiée (le brouillon de Release relu puis publié), ou à la main (onglet Actions, « Run workflow »).
+# Envoi en SFTP (à activer dans l'onglet FTP-SSH de l'hébergement), sinon en FTP.
 #
 # À poser une fois dans le dépôt (Settings > Secrets and variables > Actions) :
-#   secrets   OVH_FTP_HOST      serveur FTP de l'hébergement (ftp.clusterXXX.hosting.ovh.net)
+#   secrets   OVH_FTP_HOST      serveur FTP et SFTP de l'hébergement (ftp.clusterXXX.hosting.ovh.net)
 #             OVH_FTP_USER      identifiant FTP
 #             OVH_FTP_PASSWORD  mot de passe FTP
 #   variable  OVH_WEB_DIR       dossier de la version web sur l'hébergement (par défaut www/app)
@@ -58,27 +59,34 @@ jobs:
           echo "Identifiant : ${#FTP_USER} caractères ; mot de passe : ${#LFTP_PASSWORD} caractères"
           getent hosts "$HOST" > /dev/null && echo "Serveur trouvé (DNS)" || echo "::warning::Serveur introuvable (DNS)"
           sudo apt-get install -y -qq lftp > /dev/null
-          # Connexion seule d'abord, en FTP chiffré (TLS) puis en FTP simple : on sait laquelle passe, et on s'arrête net
-          # si aucune ne passe (au lieu de dix minutes de nouvelles tentatives).
+          # Connexion seule d'abord : SFTP (port 22, à activer dans l'onglet FTP-SSH d'OVH), puis FTP chiffré, puis FTP
+          # simple. Le journal dit laquelle passe ; aucune : arrêt net (au lieu de dix minutes de nouvelles tentatives).
+          # sftp:auto-confirm accepte la clé du serveur à la première connexion (chaque lancement part d'une machine neuve).
           login() {
-            lftp -u "$FTP_USER" --env-password -e "set ftp:ssl-allow $1; set ftp:ssl-force $1; set net:max-retries 1; set net:timeout 20; cls -1 > /dev/null; bye" "$HOST" 2>&1
+            lftp -u "$FTP_USER" --env-password -e "set sftp:auto-confirm yes; set ftp:ssl-allow $2; set ftp:ssl-force $2; set net:max-retries 1; set net:timeout 20; cls -1 > /dev/null; bye" "$1://$HOST" 2>&1
           }
-          TLS=true
-          if out=$(login true); then echo "Connexion FTP chiffrée (TLS) : réussie"
-          else
-            echo "Connexion FTP chiffrée (TLS) : $out"
-            TLS=false
-            if out=$(login false); then echo "Connexion FTP simple : réussie"
-            else
-              echo "::error::Connexion refusée par le serveur : $out"
-              exit 1
+          URL=""
+          for try in "sftp false" "ftp true" "ftp false"; do
+            set -- $try
+            label="$1"; [ "$1" = ftp ] && { [ "$2" = true ] && label="FTP chiffré (TLS)" || label="FTP simple"; }
+            [ "$1" = sftp ] && label="SFTP"
+            if out=$(login "$1" "$2"); then
+              echo "Connexion $label : réussie"
+              URL="$1://$HOST"; TLS="$2"
+              break
             fi
+            echo "Connexion $label : $out"
+          done
+          if [ -z "$URL" ]; then
+            echo "::error::Connexion refusée par le serveur, en SFTP comme en FTP."
+            exit 1
           fi
           # Deux temps : d'abord les fichiers à empreinte (assets/, icônes), puis la page, le service worker et le
           # manifeste. Une page envoyée avant son code chargerait des fichiers absents. Les anciens fichiers de assets/
           # restent : un onglet encore sur la version précédente peut en avoir besoin.
-          lftp -u "$FTP_USER" --env-password "$HOST" <<LFTP
+          lftp -u "$FTP_USER" --env-password "$URL" <<LFTP
           set cmd:fail-exit yes
+          set sftp:auto-confirm yes
           set ftp:ssl-allow $TLS
           set ftp:ssl-force $TLS
           set net:max-retries 2
