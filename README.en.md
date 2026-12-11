@@ -399,7 +399,7 @@ Stand-in keeper. Can’t stand **silence**.
 | macOS (Apple Silicon and Intel), Windows, Linux | Ready: installers built by GitHub Actions |
 | iPadOS, iOS | On the [App Store](https://apps.apple.com/us/app/mondowrite/id6825299934) (early versions on [TestFlight](https://testflight.apple.com/join/thVwR1Ag)); the same app on iPhone and iPad, canvas included; projects shared with the Mac through iCloud |
 | Android | Code is ready (touch, storage), not yet released |
-| Browser | For development only (storage in the browser) |
+| Browser | [mondowrite.app/app](https://mondowrite.app/app/), nothing to install; projects in a folder with Chrome, Edge and Chromebooks, in the browser with Safari and Firefox; installable and usable offline |
 
 ---
 

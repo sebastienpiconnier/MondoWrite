@@ -398,7 +398,7 @@ Gardienne remplaçante. Ne supporte pas le **silence**.
 | macOS (Apple Silicon et Intel), Windows, Linux | Prêt : installeurs fabriqués par GitHub Actions |
 | iPadOS, iOS | Sur l'[App Store](https://apps.apple.com/fr/app/mondowrite/id6825299934) (versions en avance sur [TestFlight](https://testflight.apple.com/join/thVwR1Ag)) ; même app sur iPhone et iPad, canevas compris ; projets partagés avec le Mac par iCloud |
 | Android | Code prêt (tactile, stockage), pas encore publié |
-| Navigateur | Pour le développement uniquement (stockage dans le navigateur) |
+| Navigateur | [mondowrite.app/app](https://mondowrite.app/app/), sans installation ; projets dans un dossier avec Chrome, Edge et les Chromebooks, dans le navigateur avec Safari et Firefox ; installable et utilisable hors connexion |
 
 ---
 
