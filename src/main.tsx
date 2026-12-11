@@ -37,7 +37,7 @@ import { initSettings, langDetected, useSettings } from "./settings";
 import { confirmDetected, loadLang, type Lang } from "./i18n/langs";
 import { mcpAllows, mcpAvailable, startMcpBridge, syncMcpAccess } from "./mcp";
 import { publishOpenProject, useCosmos } from "./store";
-import { storage } from "./storage";
+import { storage, webBuild } from "./storage";
 import { initKeychain } from "./secrets";
 import { isAppleKeyboard, isMobileOS, isTauri, markScrollbars } from "./platform";
 import { initAppMenu } from "./appMenu";
@@ -46,6 +46,9 @@ import { watchTextScale } from "./textScale";
 import { watchFullscreen } from "./fullscreen";
 import { watchClosing } from "./closing";
 import { watchErrors } from "./bugReport";
+
+// Version web publiée (#224) : hors ligne, nouvelle version à recharger, fichiers ouverts depuis le système.
+if (webBuild && import.meta.env.PROD) void import("./pwa").then((m) => m.startPwa());
 
 // Dernières erreurs gardées pour « Signaler un bug » (À propos).
 watchErrors();

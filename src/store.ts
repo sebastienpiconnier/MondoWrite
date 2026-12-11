@@ -721,7 +721,8 @@ export interface CosmosState {
   createProject: (options: { title: string; kind: ProjectKind; interactive?: boolean }) => Promise<void>;
   /** Un fichier Fountain existant devient un nouveau projet scénario, avec ses cartes. */
   /** Accueil : un manuscrit (.docx, .md, .txt) ou un scénario (.fountain, .fdx) devient un nouveau projet. */
-  importFile: () => Promise<void>;
+  /** Importer : l'auteur choisit le fichier, ou `given` est déjà là (fichier ouvert avec MondoWrite depuis le système, #224). */
+  importFile: (given?: { name: string; data: Uint8Array }) => Promise<void>;
   /** Mobile : ouvre un projet exporté en .zip (« Exporter une copie ») depuis Fichiers, en le copiant dans l'app. */
   /** Exemple du site (examples.ts) : téléchargé, vérifié, importé comme un .zip, puis ouvert. */
   openExample: (entry: ExampleEntry) => Promise<void>;
@@ -3804,32 +3805,35 @@ export const useCosmos = create<CosmosState>((set, get) => {
       }
     },
 
-    importFile: async () => {
+    importFile: async (given) => {
       set({ importNotice: null, homeNotice: false, openFailed: false, openError: null });
       const t = getT();
-      let file: { name: string; data: Uint8Array } | null = null;
-      try {
-        // Un seul bouton : manuscrit, scénario, projet MondoWrite (.zip) ou projet Scrivener (.scriv sur le disque).
-        // pickFile rend null quand l'auteur annule ; pickImport, undefined (null : format inconnu).
-        const interactive = interactiveOffered(useSettings.getState().experimental);
-        const extensions = importExtensions(interactive);
-        const picked = storage.pickImport ? await storage.pickImport(t.home.fountainFiles, extensions) : ((await storage.pickFile(t.home.fountainFiles, extensions)) ?? undefined);
-        if (picked === undefined) return;
-        if (picked && "scrivener" in picked) {
-          const { scrivenerFolders } = await import("./import/scrivener");
-          set({ scrivenerChoice: { source: picked.scrivener, folders: scrivenerFolders(picked.scrivener.binder) } });
+      let file: { name: string; data: Uint8Array } | null = given ?? null;
+      if (!file) {
+        try {
+          // Un seul bouton : manuscrit, scénario, projet MondoWrite (.zip) ou projet Scrivener (.scriv sur le disque).
+          // pickFile rend null quand l'auteur annule ; pickImport, undefined (null : format inconnu).
+          const interactive = interactiveOffered(useSettings.getState().experimental);
+          const extensions = importExtensions(interactive);
+          const picked = storage.pickImport ? await storage.pickImport(t.home.fountainFiles, extensions) : ((await storage.pickFile(t.home.fountainFiles, extensions)) ?? undefined);
+          if (picked === undefined) return;
+          if (picked && "scrivener" in picked) {
+            const { scrivenerFolders } = await import("./import/scrivener");
+            set({ scrivenerChoice: { source: picked.scrivener, folders: scrivenerFolders(picked.scrivener.binder) } });
+            return;
+          }
+          if (!picked) {
+            set({ importNotice: "empty" });
+            return;
+          }
+          file = picked;
+        } catch (err) {
+          console.error(err);
+          set({ importNotice: noticeFor(err) });
           return;
         }
-        if (!picked) {
-          set({ importNotice: "empty" });
-          return;
-        }
-        file = picked;
-      } catch (err) {
-        console.error(err);
-        set({ importNotice: noticeFor(err) });
-        return;
       }
+      if (!file) return;
       let failure: unknown = null;
       const outcome = await importFromFile(file, {
         fileName: file.name,

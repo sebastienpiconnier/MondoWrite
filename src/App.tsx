@@ -33,6 +33,7 @@ import { AssistantNotice } from "./components/AssistantNotice";
 import { AskNotice } from "./components/AskNotice";
 import { AssistantImages } from "./components/AssistantImages";
 import { UpdateNotice, useLaunchUpdateCheck } from "./components/Updates";
+import { PwaNotice } from "./components/PwaNotice";
 import { fmt, useT } from "./i18n";
 import { storage } from "./storage";
 import { forgetMediaUrls } from "./components/useMediaUrl";
@@ -312,6 +313,7 @@ export function App() {
       <>
         <Home />
         <UpdateNotice />
+        <PwaNotice />
         <Dialogs />
       <ConfirmChapter />
       </>
@@ -382,6 +384,7 @@ export function App() {
       <AssistantImages />
       {/* Le mode focus n'est pas dérangé : le bandeau attend qu'on en sorte. */}
       {!focusMode && <UpdateNotice />}
+      {!focusMode && <PwaNotice />}
       <Dialogs />
       <ConfirmChapter />
     </ReactFlowProvider>

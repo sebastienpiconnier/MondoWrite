@@ -1,13 +1,15 @@
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
 import { fileURLToPath } from "node:url";
+// Version web installable (#224) : manifeste, icônes et service worker, seulement avec `--mode web`.
+import pwa from "./scripts/pwa/plugin.mjs";
 
 // Défini par `tauri ios dev` / `tauri android dev` pour un appareil réel.
 const host = process.env.TAURI_DEV_HOST;
 
 // Configuration compatible avec Tauri : port fixe, pas d'écran effacé.
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), pwa()],
   resolve: {
     alias: {
       // Agrandisseur (#78, lot 4) : onnxruntime-web sans son moteur WebAssembly (29 Mo), téléchargé à la demande

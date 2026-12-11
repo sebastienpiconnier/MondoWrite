@@ -1,6 +1,6 @@
 # Version web (lot « Version web », #222 à #228)
 
-> **Statut : #222 et #223 faits (décembre 2026) ; #224 à #228 à faire.**
+> **Statut : #222 à #224 faits (décembre 2026) ; #225 à #228 à faire.**
 
 Utiliser MondoWrite dans un navigateur, notamment sur Chromebook, **en complément** des versions installées (jamais en remplacement). Le détail de chaque étape est dans son issue.
 
@@ -8,7 +8,7 @@ Utiliser MondoWrite dans un navigateur, notamment sur Chromebook, **en compléme
 |---|---|---|
 | #222 | Vrai dossier de projet dans Chrome, Edge, ChromeOS (`storage/webFolder.ts`) | fait |
 | #223 | Stockage interne (IndexedDB) pour Safari et Firefox (`storage/webLocal.ts`) | fait |
-| #224 | Application installable (PWA), hors ligne, mises à jour | à faire |
+| #224 | Application installable (PWA), hors ligne, mises à jour (`scripts/pwa/`, `src/pwa.ts`) | fait |
 | #225 | Hébergement statique et publication avec chaque version | à faire |
 | #226 | Fonctions selon la plateforme (`capabilities.ts`) | à faire |
 | #227 | Services en ligne (CORS) et dossier Google Drive sur ChromeOS | à faire |
@@ -39,3 +39,13 @@ Utiliser MondoWrite dans un navigateur, notamment sur Chromebook, **en compléme
 - [x] Tests (`storage-web-local.test.ts`) ; essai dans Chromium privé de l'accès aux dossiers : reprise d'un ancien projet, création, carte, rechargement, réouverture
 - [ ] À essayer à la main : Safari (macOS, iPad) et Firefox ; la mention « Dans ce navigateur » dans la liste a été remplacée par le bandeau de l'accueil (tous les projets sont au même endroit)
 - [ ] Grands exemples à télécharger : l'appel au site depuis le navigateur est à vérifier (#227)
+
+## #224 : application installable
+
+- [x] Manifeste (nom, icônes 192 et 512 tirées de `src-tauri/icons`, `standalone`, `file_handlers` des formats de l'import), couleur du thème clair et sombre, fabriqués par `scripts/pwa/plugin.mjs` seulement avec `--mode web`
+- [x] Service worker : démarrage hors ligne (page, code de lancement, CSS, polices WOFF2), reste du code mis en cache au calme, exemples intégrés seulement à l'ouverture, jamais les services en ligne ni les projets
+- [x] Nouvelle version : installée en arrière-plan, bandeau « Recharger » (projet enregistré avant), jamais de rechargement seul ; vérification toutes les heures
+- [x] Fichiers ouverts depuis le système (app Fichiers de ChromeOS) : bandeau « Importer » (un clic, nécessaire pour créer le projet), `importFile(given)`
+- [x] Raccourcis : notés dans les pièges (Ctrl+1…4 gardés par Chrome dans un onglet, libres dans la fenêtre installée) ; à dire dans le guide (#228)
+- [x] Essai dans Chromium sur `build:web` servi par `vite preview` : 226 fichiers en cache, rechargement hors ligne, nouvelle version détectée puis appliquée, ancien cache effacé
+- [ ] À essayer à la main : installation depuis Chrome et sur un Chromebook, ouverture d'un .zip depuis l'app Fichiers
