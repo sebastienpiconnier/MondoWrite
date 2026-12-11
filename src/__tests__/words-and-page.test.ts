@@ -91,4 +91,18 @@ describe("page du manuscrit", () => {
     expect(readWritingForTest({ pageFont: "comic", lineSpacing: "triple" })).toMatchObject({ pageFont: "plex", lineSpacing: "normal" });
     expect(PAGE_FONTS.every((f) => fr.settings.pageFonts[f] && en.settings.pageFonts[f])).toBe(true);
   });
+
+  it("taille du texte (#216) : bornée, normale par défaut, posée en variable CSS", async () => {
+    const { readWritingForTest, TEXT_SIZES } = await import("../settings");
+    expect(TEXT_SIZES).toContain(1);
+    expect(readWritingForTest({}).textSize).toBe(1);
+    expect(readWritingForTest({ textSize: "petit" }).textSize).toBe(1);
+    expect(readWritingForTest({ textSize: 0.1 }).textSize).toBe(TEXT_SIZES[0]);
+    expect(readWritingForTest({ textSize: 9 }).textSize).toBe(TEXT_SIZES[TEXT_SIZES.length - 1]);
+    expect(readWritingForTest({ textSize: 0.9 }).textSize).toBe(0.9);
+    initSettings();
+    useSettings.setState({ writing: { ...useSettings.getState().writing, textSize: 0.85 } });
+    expect(document.documentElement.style.getPropertyValue("--page-text")).toBe("0.85");
+    expect(JSON.parse(localStorage.getItem("cosmos:reglages")!).writing).toMatchObject({ textSize: 0.85 });
+  });
 });

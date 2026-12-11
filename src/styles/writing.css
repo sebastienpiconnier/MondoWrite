@@ -129,7 +129,9 @@ html[data-scrollbars] .edge-handle.is-left { margin-left: 6px; }
 }
 /* Marge haute (--ms-top, en lignes) comprise dans la hauteur : une page fait toujours une page, même quand
    son texte descend plus bas (page de titre, dédicace, mentions légales…). */
-.ms-page .ms-editor, .ms-page .ms-editor:focus-visible { --ms-top: 5; min-height: calc((var(--ms-height) - var(--ms-top)) * 1em); padding: calc(var(--ms-top) * 1em) 4em 0; font: inherit; color: inherit; }
+/* Taille du texte (#216, --page-text) : l'éditeur seul change de taille ; marges et hauteur, divisées d'autant,
+   gardent la taille de la page (em de .ms-page). */
+.ms-page .ms-editor, .ms-page .ms-editor:focus-visible { --ms-top: 5; min-height: calc((var(--ms-height) - var(--ms-top)) * 1em / var(--page-text, 1)); padding: calc(var(--ms-top) * 1em / var(--page-text, 1)) calc(4em / var(--page-text, 1)) 0; font: inherit; font-size: calc(1em * var(--page-text, 1)); color: inherit; }
 .ms-page .ms-editor p { margin: 0; text-indent: 1.5em; text-align: justify; hyphens: auto; }
 /* TipTap pose `white-space: break-spaces` : l'espace qui ne tient plus en bout de ligne passait au début de la
    suivante et décalait le bord gauche du texte justifié. En `pre-wrap`, il reste suspendu dans la marge de droite,
@@ -141,7 +143,7 @@ html[data-scrollbars] .edge-handle.is-left { margin-left: 6px; }
 .ms-main { overflow-x: hidden; }
 /* Saut de page dans un paragraphe coupé (#75) : un bloc en ligne de toute la largeur, seul sur sa ligne. */
 .sp-pagebreak.is-inline { display: inline-block; width: 100%; vertical-align: top; text-indent: 0; line-height: normal; }
-.ms-page .sp-pagebreak-gap { left: calc(-4em - 60px); right: calc(-4em - 60px); border-block: 0; }
+.ms-page .sp-pagebreak-gap { left: calc(-4em / var(--page-text, 1) - 60px); right: calc(-4em / var(--page-text, 1) - 60px); border-block: 0; }
 .ms-page .sp-pagebreak-number { right: 0; font-size: 0.85em; color: var(--ink-2); }
 /* Livre : le numéro est dans la page, centré en bas. */
 .ms-page .sp-pagebreak-number.is-bottom { left: 0; right: 0; text-align: center; line-height: 1; color: var(--page-ink); opacity: 0.6; }

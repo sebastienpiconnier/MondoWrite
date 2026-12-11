@@ -4368,6 +4368,44 @@ const scenarios = [
     },
   },
   {
+    name: "taille du texte (#216) : le texte rapetisse, la page garde sa largeur et tient plus de lignes",
+    async run(h) {
+      const { page } = h;
+      await h.create("Taille");
+      await h.view(4);
+      await page.getByPlaceholder("Titre de la première scène…").fill("Longue");
+      await page.getByPlaceholder("Titre de la première scène…").press("Enter");
+      const editor = page.locator(".ms-page .ProseMirror[contenteditable=true]").first();
+      await editor.waitFor();
+      // Assez de texte pour plusieurs pages, posé d'un coup (taper serait trop long).
+      const para = "Le vent soufflait sur la lande et la mer grondait au pied du phare, sans relâche, toute la nuit. ".repeat(6);
+      await editor.click();
+      await page.evaluate((text) => document.execCommand("insertText", false, text), Array.from({ length: 40 }, () => para).join("\n"));
+      await h.saved((f) => Object.entries(f).some(([k, v]) => k.startsWith("manuscrit/") && typeof v === "string" && v.length > 20000), "le texte n'est pas enregistré");
+      const measure = () =>
+        page.evaluate(() => {
+          const sheet = document.querySelector(".ms-page");
+          const ed = sheet.querySelector(".ms-editor");
+          return {
+            width: sheet.getBoundingClientRect().width,
+            ratio: parseFloat(getComputedStyle(ed).fontSize) / parseFloat(getComputedStyle(sheet).fontSize),
+            pages: sheet.querySelectorAll(".sp-pagebreak").length,
+          };
+        });
+      await until(async () => (await measure()).pages > 2, "pas de sauts de page dans le texte");
+      const before = await measure();
+      await openSettings(page);
+      await page.getByRole("tab", { name: "Écriture" }).click();
+      await page.getByLabel("Taille du texte", { exact: true }).selectOption("0.85");
+      await page.keyboard.press("Escape");
+      await until(async () => Math.abs((await measure()).ratio - 0.85) < 0.01, "le texte n'a pas changé de taille");
+      await until(async () => (await measure()).pages < before.pages, `pas moins de pages (${before.pages} avant)`);
+      const after = await measure();
+      assert(Math.abs(before.ratio - 1) < 0.01, `texte à ${before.ratio} au départ`);
+      assert(Math.abs(after.width - before.width) < 1, `largeur de la page ${before.width} puis ${after.width}`);
+    },
+  },
+  {
     name: "lot 3 (1.19.0) : palette de commandes, reprendre là où j'en étais",
     async run(h) {
       const { page } = h;
