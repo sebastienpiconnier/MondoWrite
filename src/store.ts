@@ -49,6 +49,7 @@ import { mergeProjectFile } from "./merge3";
 import { heldByOthers, withAsked, withoutAsk, withReserved, withReturned } from "./reservations";
 import { nodesMoved, restorePositions, structureHolder, withClaim, withRelease } from "./structureLock";
 import { NO_FILTER, filterActive, hiddenCards, type CanvasFilter } from "./canvasFilter";
+import { noteProjectCopy } from "./webCopyReminder";
 import { classifyOpenError, classifySaveError, type OpenErrorKind, type SaveErrorKind } from "./saveErrors";
 import type { Screenplay, ScreenplayElement } from "./screenplay/model";
 import { listScenes, sceneSynopsis, setSceneSynopsis } from "./screenplay/scenes";
@@ -4774,7 +4775,9 @@ export const useCosmos = create<CosmosState>((set, get) => {
     exportProjectCopy: async () => {
       try {
         const file = await get().projectZip();
-        return file ? await storage.saveAs(file, "ZIP") : false;
+        const saved = file ? await storage.saveAs(file, "ZIP") : false;
+        if (saved) noteProjectCopy();
+        return saved;
       } catch (err) {
         console.error(err);
         return false;

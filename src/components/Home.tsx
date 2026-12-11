@@ -1,6 +1,7 @@
 // Écran d'accueil : on choisit le projet sur lequel travailler, ou on en crée un.
 // Affiché à chaque lancement et depuis le bouton « Projets » de la barre du haut.
 
+import { copyNotice, lastProjectCopy, webSince, type CopyNotice } from "../webCopyReminder";
 import { openGuide, openVideos } from "../help";
 import { LoadingProject } from "./LoadingProject";
 import type React from "react";
@@ -51,6 +52,22 @@ export function Home() {
   const [cloudIssue, setCloudIssue] = useState<"icloud" | "folder" | "waiting" | null>(null);
   // Projets restés dans un doublon « projets 2 » créé par iCloud : on propose de les remettre avec les autres.
   const [stray, setStray] = useState(0);
+  // Version web sans dossier (#223) : projets gardés dans ce navigateur seulement, copie à exporter, place restante.
+  const [webCopy, setWebCopy] = useState<CopyNotice | null>(null);
+  const projectCount = projects.length + hiddenProjects.length;
+  useEffect(() => {
+    const local = storage.local;
+    if (!local) return;
+    let alive = true;
+    void (async () => {
+      await local.persist();
+      const usage = await local.estimate();
+      if (alive) setWebCopy(copyNotice({ now: Date.now(), last: lastProjectCopy(), since: webSince(), projects: projectCount, usage }));
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [projectCount]);
   useEffect(() => {
     let alive = true;
     void storage.cloudIssue?.().then((issue) => alive && setCloudIssue(issue));
@@ -371,6 +388,12 @@ export function Home() {
                   </button>
                 </>
               )}
+            </p>
+          )}
+
+          {webCopy && (
+            <p className={webCopy === "info" ? "home-alert is-info" : "home-alert"} role="status">
+              {h.webCopy[webCopy]}
             </p>
           )}
 

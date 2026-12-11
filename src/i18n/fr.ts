@@ -163,6 +163,11 @@ export const fr = {
     icloudGonePc: "Le dossier iCloud de MondoWrite est introuvable sur ce Mac : tes projets iCloud ne s’affichent pas ici. Ils ne sont pas perdus, ils restent dans iCloud et sur tes autres appareils. Vérifie qu’iCloud Drive est activé (Réglages Système › ton nom › iCloud).",
     icloudWaitingPc: "Les projets iCloud ne sont pas encore arrivés sur ce Mac. Si cela dure, indique leur dossier : « Retrouver le dossier… » s’ouvre dans le dossier iCloud de MondoWrite, choisis-y « projets ».",
     cloudFind: "Retrouver le dossier…",
+    webCopy: {
+      info: "Tes projets sont gardés dans ce navigateur seulement. Exporte de temps en temps une copie de chacun : dans le projet, Exporter…, puis « Projet complet pour un autre ordinateur ».",
+      copy: "Ta dernière copie de tes projets date de plus d’une semaine, ou tu n’en as jamais fait. Ils ne sont que dans ce navigateur : dans chaque projet, Exporter…, puis « Projet complet pour un autre ordinateur ».",
+      quota: "La place que ton navigateur accorde à MondoWrite est presque pleine. Exporte une copie de tes projets, puis supprime ici ceux dont tu n’as plus besoin.",
+    },
     strayOne: "1 projet est rangé dans un doublon du dossier des projets (« projets 2 »), créé par iCloud : il ne s’affiche pas ici.",
     strayMany: "{n} projets sont rangés dans un doublon du dossier des projets (« projets 2 »), créé par iCloud : ils ne s’affichent pas ici.",
     strayGather: "Les remettre avec les autres",

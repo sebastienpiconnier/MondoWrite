@@ -7,7 +7,8 @@
 // - Tauri sur ordinateur (macOS, Windows, Linux) : un dossier par projet, choisi par l'auteur.
 // - Tauri sur mobile (iOS, Android) : un dossier par projet dans l'espace privé de l'app.
 // - Version web (`--mode web`, #222) dans Chrome, Edge, ChromeOS : un vrai dossier choisi par l'auteur (webFolder.ts).
-// - Navigateur sinon (npm run dev, Safari, Firefox) : les mêmes fichiers simulés dans localStorage, une clé par projet.
+// - Version web dans Safari, Firefox (#223) : les mêmes fichiers dans IndexedDB (webLocal.ts), seulement dans ce navigateur.
+// - npm run dev : les mêmes fichiers simulés dans localStorage, une clé par projet (tests de bout en bout).
 // Plusieurs projets : le stockage en liste les connus (écran d'accueil) et travaille sur celui qu'on sélectionne.
 
 import type { SyncService } from "../serviceCopies";
@@ -18,6 +19,7 @@ import { isCardId } from "../mentions";
 import { browserStorage } from "./browser";
 import { tauriStorage } from "./tauri";
 import { canUseWebFolder, webFolderStorage } from "./webFolder";
+import { canUseWebLocal, webLocalStorage } from "./webLocal";
 import { commentsFile, readCommentsFile, type Comments } from "../comments";
 import { isDeviceId } from "../authors";
 import { AUTHORS_DIR, RESERVATIONS_DIR, SCENE_JOURNAL_DIR, STRUCTURE_DIR, CARDS_DIR, COMMENTS_DIR, JOURNAL_FILE, MANUSCRIPT_DIR, META_FILE, SCREENPLAY_FILE, TRASH_DIR, authorFilePath, cardPath, commentsFilePath, isConflictCopy, manuscriptPath, trashPath, type FileMap } from "./paths";
@@ -139,6 +141,11 @@ export interface Storage {
   saveAs(file: SavedFile, label: string): Promise<boolean>;
   /** Verrous du projet sélectionné (un petit fichier par appareil, dans verrous/) : app de bureau et mobile. */
   locks?: LockStore;
+  /**
+   * Version web sans accès aux dossiers (#223, webLocal.ts) : les projets ne sont que dans ce navigateur. Demande de
+   * garder les données (sinon le navigateur peut les effacer quand la place manque) et place occupée.
+   */
+  local?: { persist(): Promise<boolean>; estimate(): Promise<{ usage: number; quota: number } | null> };
   /** Copies Markdown du dossier projet (markdown/) : absent dans le navigateur, où il n'y a pas de dossier à lire. */
   copies?: CopyStore;
   /**
@@ -210,7 +217,15 @@ export { isTauri };
  */
 export const webBuild = import.meta.env.VITE_WEB === "1";
 
-export const storage: Storage = isTauri() ? tauriStorage : webBuild && canUseWebFolder() ? webFolderStorage : browserStorage;
+function pickStorage(): Storage {
+  if (isTauri()) return tauriStorage;
+  if (!webBuild) return browserStorage;
+  // Chrome, Edge, ChromeOS : un vrai dossier (#222) ; Safari, Firefox : IndexedDB (#223).
+  if (canUseWebFolder()) return webFolderStorage;
+  return canUseWebLocal() ? webLocalStorage : browserStorage;
+}
+
+export const storage: Storage = pickStorage();
 
 export function serialize(project: Project): FileMap {
   const files: FileMap = { [META_FILE]: JSON.stringify(project.meta, null, 2) };
