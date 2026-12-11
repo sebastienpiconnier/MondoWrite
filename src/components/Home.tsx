@@ -325,7 +325,7 @@ export function Home() {
             {hiddenProjects.length > 0 && navSection("hidden", <HiddenIcon />, h.navHidden, hiddenProjects.length)}
           </ul>
           <ul className="home-nav-list">
-            {navAction(<ImportIcon />, h.importFountain, () => run(importFile), h.importHint)}
+            {navAction(<ImportIcon />, h.importFountain, () => run(importFile), storage.pickImport ? h.importHint : h.importHintWeb)}
             {storage.canPickFolder && navAction(<FolderIcon />, h.openFolder, () => run(openFolder))}
             {storage.cloud && navAction(<CloudIcon />, storage.cloud.name() ? h.cloudChange : h.cloudChoose, () => run(chooseCloudFolder), storage.canPickFolder ? h.cloudHintPc : h.cloudHint)}
             {storage.cloud?.name() &&

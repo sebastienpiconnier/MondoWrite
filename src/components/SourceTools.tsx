@@ -6,6 +6,7 @@ import { useCosmos } from "../store";
 import { fmt, useT } from "../i18n";
 import { sourceUrl } from "../character";
 import { openExternal } from "../platform";
+import { canReadPages } from "../capabilities";
 import { hostOf } from "../research";
 import type { CardData } from "../types";
 
@@ -31,12 +32,19 @@ export function SourceTools({ card }: { card: CardData }) {
       <button type="button" className="ghost-button" onClick={() => void openExternal(url)}>
         ↗ {fmt(t.open, { host: hostOf(url) })}
       </button>
-      <button type="button" className="ghost-button" disabled={busy} onClick={() => void complete()}>
-        {busy ? t.fetching : t.fetch}
-      </button>
-      <p className="settings-hint" role="status">
-        {said}
-      </p>
+      {canReadPages() ? (
+        <>
+          <button type="button" className="ghost-button" disabled={busy} onClick={() => void complete()}>
+            {busy ? t.fetching : t.fetch}
+          </button>
+          <p className="settings-hint" role="status">
+            {said}
+          </p>
+        </>
+      ) : (
+        // Version web (#226) : le navigateur ne lit pas la page d'un autre site.
+        <p className="settings-hint">{t.fetchInApp}</p>
+      )}
     </div>
   );
 }

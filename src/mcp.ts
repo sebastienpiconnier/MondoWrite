@@ -2,8 +2,8 @@
 // serveur `--mcp`. Module léger (lu par les réglages) : l'instantané lui-même est fabriqué par mcpSnapshot.ts,
 // chargé à la demande.
 
+import { canUseAssistant } from "./capabilities";
 import { invoke } from "@tauri-apps/api/core";
-import { isTauri, isMobileOS } from "./platform";
 import { backupKey } from "./backups";
 import { getT } from "./i18n";
 
@@ -34,7 +34,7 @@ export const mcpAllows = (mcp: McpSettings, projectId: string | null | undefined
 export const mcpWritable = (mcp: McpSettings, projectId: string | null | undefined): boolean => mcpAllows(mcp, projectId) && mcp.projects[projectId!] === "write";
 
 /** L'assistant externe n'existe que dans l'app de bureau (le serveur est l'exécutable de MondoWrite). */
-export const mcpAvailable = () => isTauri() && !isMobileOS();
+export const mcpAvailable = canUseAssistant;
 
 /** Au plus un instantané toutes les quelques secondes par projet : la sauvegarde auto part 800 ms après chaque frappe. */
 export const MCP_WRITE_EVERY_MS = 5000;

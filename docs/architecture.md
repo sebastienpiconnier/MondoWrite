@@ -298,6 +298,7 @@ src/
     projectDocs.ts      Documents du projet ouvert (manuscritOf, bibleOf, canvasOf), communs au menu Exporter et aux copies Markdown
     index.ts            exportDocument() : formats, noms de fichier, imports dynamiques
   webCopyReminder.ts    Version web sans dossier (#223) : rappel de copie (.zip) et place presque pleine à l'accueil (copyNotice, pur)
+  capabilities.ts       Ce que la plateforme permet (#226) : assistant IA (canUseAssistant), lecture des pages (canReadPages), version web (inBrowser)
   pwa.ts                Version web installable (#224) : service worker, nouvelle version à recharger, fichiers ouverts depuis le système (launchQueue)
   storage/
     paths.ts            Format du dossier projet

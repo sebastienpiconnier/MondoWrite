@@ -1,6 +1,8 @@
 // Assistant externe par MCP (#62, docs/plan-mcp.md) : réglages de l'appareil (onglet IA) et accès du projet ouvert
 // (onglet Ce projet). Rien n'est ouvert à l'assistant sans ces deux accords. App de bureau seulement.
 
+import { openExternal } from "../platform";
+import { DOWNLOAD_URL, inBrowser } from "../capabilities";
 import { useEffect, useId, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { fmt, useT } from "../i18n";
@@ -31,7 +33,19 @@ export function McpAppSettings() {
     };
   }, [mcp.enabled]);
 
-  if (!mcpAvailable()) return null;
+  // Version web (#226) : l'assistant demande l'app pour ordinateur ; on le dit, avec le lien de téléchargement.
+  if (!mcpAvailable()) {
+    if (!inBrowser()) return null;
+    return (
+      <>
+        <div className="settings-label">{t.mcp.title}</div>
+        <p className="settings-hint">{t.mcp.webOnly}</p>
+        <button type="button" className="ghost-button" onClick={() => void openExternal(DOWNLOAD_URL)}>
+          {t.mcp.download}
+        </button>
+      </>
+    );
+  }
   const shared = Object.keys(mcp.projects).length;
 
   const connect = async () => {
