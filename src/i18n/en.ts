@@ -155,6 +155,11 @@ export const en: Messages = {
     icloudGonePc: "The MondoWrite iCloud folder can’t be found on this Mac: your iCloud projects don’t show up here. They aren’t lost, they stay in iCloud and on your other devices. Check that iCloud Drive is turned on (System Settings › your name › iCloud).",
     icloudWaitingPc: "Your iCloud projects haven’t reached this Mac yet. If this lasts, show where they are: “Find the folder…” opens in the MondoWrite iCloud folder, choose “projets” there.",
     cloudFind: "Find the folder…",
+    webCopy: {
+      info: "Your projects are kept in this browser only. Export a copy of each from time to time: in the project, Export…, then “Full project for another computer”.",
+      copy: "Your last copy of your projects is more than a week old, or you’ve never made one. They are only in this browser: in each project, Export…, then “Full project for another computer”.",
+      quota: "The space your browser gives MondoWrite is almost full. Export a copy of your projects, then delete the ones you no longer need here.",
+    },
     strayOne: "1 project is in a duplicate of the projects folder (“projets 2”), created by iCloud: it doesn’t show up here.",
     strayMany: "{n} projects are in a duplicate of the projects folder (“projets 2”), created by iCloud: they don’t show up here.",
     strayGather: "Put them back with the others",

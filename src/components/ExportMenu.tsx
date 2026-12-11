@@ -25,6 +25,7 @@ import { fileName } from "../screenplay/export";
 import { usePhone } from "./usePhone";
 import { bibleOrder } from "../bibleParts";
 import { bibleOf } from "../export/projectDocs";
+import { noteProjectCopy } from "../webCopyReminder";
 
 /** Formats du canevas : image, PDF standard ou grand format, texte des cartes. */
 const CANVAS_FORMATS = ["png", "pdf", "pdfLarge", "docx", "md"] as const;
@@ -88,7 +89,7 @@ export function ExportMenu() {
   }, [open]);
 
   /** Fabrique le fichier, puis le fait enregistrer par le système. `empty` : message si rien à exporter. */
-  const run = async (label: string, build: () => Promise<ExportedFile | null>, empty = x.emptyManuscript) => {
+  const run = async (label: string, build: () => Promise<ExportedFile | null>, empty = x.emptyManuscript, key?: string) => {
     if (busy) return;
     setBusy(true);
     setMessage(t.working);
@@ -99,6 +100,8 @@ export function ExportMenu() {
         return;
       }
       const saved = await storage.saveAs(file, label);
+      // Version web sans dossier (#223) : une copie du projet est enregistrée, l'accueil ne la rappelle plus.
+      if (saved && key === "project-zip") noteProjectCopy();
       setMessage(saved ? t.done : "");
       if (saved) setOpen(false);
     } catch (err) {
@@ -333,7 +336,7 @@ export function ExportMenu() {
                     if (item.open) {
                       setOpen(false);
                       item.open();
-                    } else if (item.build) void run(`${group.title}, ${item.label}`, item.build, group.empty);
+                    } else if (item.build) void run(`${group.title}, ${item.label}`, item.build, group.empty, item.key);
                   }}>
                   <span>{item.label}</span>
                   {item.extension && <small>{item.extension.toUpperCase()}</small>}

@@ -297,6 +297,7 @@ src/
     canvasImage.ts      Image du canevas (html-to-image) et PDF A4 ou A1 qui la porte (chargé à la demande)
     projectDocs.ts      Documents du projet ouvert (manuscritOf, bibleOf, canvasOf), communs au menu Exporter et aux copies Markdown
     index.ts            exportDocument() : formats, noms de fichier, imports dynamiques
+  webCopyReminder.ts    Version web sans dossier (#223) : rappel de copie (.zip) et place presque pleine à l'accueil (copyNotice, pur)
   storage/
     paths.ts            Format du dossier projet
     index.ts            Choix du stockage, serialize / deserialize
@@ -305,6 +306,7 @@ src/
     browser.ts          Dossiers simulés dans localStorage, une clé par projet
     tauri.ts            Vrais dossiers sur disque : un par projet (choisi sur ordinateur, privé sur mobile)
     webFolder.ts        Version web (#222, `--mode web`) : vrais dossiers choisis dans Chrome, Edge, ChromeOS (poignées gardées dans IndexedDB)
+    webLocal.ts         Version web sans accès aux dossiers (#223, Safari, Firefox) : projets dans IndexedDB, reprise des projets de localStorage
   styles.css            Jetons de couleur (clair, sombre), base, accueil, barre du haut ; puis styles/ : canvas.css, bible.css, screenplay.css, writing.css, importés dans cet ordre par main.tsx
   assets/fonts/         Courier Prime (PDF manuscrit et scénario) et Crimson Text (livre broché) en TTF, licences OFL jointes
   assets/demo/          Trois gravures de Gustave Doré (1862, domaine public), en JPEG réduit, pour le projet d'exemple
