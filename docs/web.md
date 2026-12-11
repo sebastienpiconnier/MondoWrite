@@ -1,6 +1,6 @@
 # Version web : services en ligne et appareils (#227)
 
-> **Statut : code prêt (décembre 2026) ; résultats à relever dans le navigateur, sur https://mondowrite.app/app/.**
+> **Statut : code prêt (décembre 2026) ; Chrome relevé le 11 décembre 2026, Safari et Firefox à relever.**
 
 Dans l'app installée, les appels réseau passent par le client de Tauri (`@tauri-apps/plugin-http`), qui ignore les règles des navigateurs. Dans la version web, chaque service doit accepter les appels d'une page d'un autre site (CORS). Chaque module choisit déjà le `fetch` du navigateur hors de Tauri : rien ne casse à la construction, mais un service qui refuse les pages web échoue à l'usage.
 
@@ -8,13 +8,13 @@ Dans l'app installée, les appels réseau passent par le client de Tauri (`@taur
 
 | Module | Service | Dans le navigateur | Remarque |
 |---|---|---|---|
-| `ai/providers.ts` | Claude (Anthropic) | à relever | en-tête `anthropic-dangerous-direct-browser-access` déjà envoyé |
-| `ai/providers.ts` | OpenAI, OpenRouter | à relever | |
+| `ai/providers.ts` | Claude (Anthropic) | Chrome : oui | en-tête `anthropic-dangerous-direct-browser-access` déjà envoyé |
+| `ai/providers.ts` | OpenAI, OpenRouter | Chrome : oui | |
 | `ai/providers.ts` | Ollama, LM Studio | réglage du serveur | `OLLAMA_ORIGINS` = adresse de la page ; LM Studio : « Enable CORS ». Phrase dans les Réglages (`t.ai.webOrigin`). Chrome peut aussi demander l'accès au réseau local |
 | `ai/chatgpt.ts`, `ai/apple.ts` | Abonnement ChatGPT, Apple Intelligence | absents | demandent l'app (`offersChatGPT`, `appleStatus`) |
-| `languagetool/api.ts` | LanguageTool gratuit et Premium | à relever | serveur personnel : `--allow-origin` (phrase dans les Réglages, `t.languageTool.webOrigin`) |
-| `imageSources.ts` | Openverse, Pixabay, Unsplash | à relever | téléchargement : si l'hôte de la grande image refuse, la vignette suit (`downloads`) |
-| `thesaurus.ts`, `upscaler.ts`, `examples.ts` | mondowrite.app | même site | publiée sous `/app/`, aucun en-tête à poser |
+| `languagetool/api.ts` | LanguageTool gratuit et Premium | Chrome : oui | serveur personnel : `--allow-origin` (phrase dans les Réglages, `t.languageTool.webOrigin`) |
+| `imageSources.ts` | Openverse, Pixabay, Unsplash | Chrome : Openverse et Unsplash oui ; Pixabay bloqué sur une clé fausse (réponse 400 sans en-tête CORS), à refaire avec une vraie clé | téléchargement : si l'hôte de la grande image refuse, la vignette suit (`downloads`) |
+| `thesaurus.ts`, `upscaler.ts`, `examples.ts` | mondowrite.app | Chrome : oui (même site) | publiée sous `/app/`, aucun en-tête à poser |
 | `web.ts` | Lecture d'une page (carte Lien) | absente | `canReadPages` (#226) |
 | `export/*` | PDF, Word, EPUB, HTML jouable, couverture KDP | à relever | « Enregistrer sous » du navigateur (Chrome, Edge), téléchargement ailleurs |
 
