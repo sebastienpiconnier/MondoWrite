@@ -179,6 +179,7 @@ export const en: Messages = {
     openFailedWhy: {
       icloud: "This project couldn’t be opened: some of its files are still arriving from iCloud. Wait a few seconds, then try again. Your files have not been changed.",
       cloud: "This project couldn’t be opened: some of its files are online only (OneDrive, Google Drive or Dropbox). In File Explorer or the Finder, right-click the project folder and choose “Always keep on this device” (or “Available offline”), then try again. Your files have not been changed.",
+      access: "Your browser needs to ask again for access to this project’s folder. Click “Try again”, then allow MondoWrite to edit it. Your files have not been changed.",
       missing: "This project couldn’t be opened: its folder can’t be found (moved, renamed or on an unplugged drive). Your files have not been changed.",
       permission: "This project couldn’t be opened: the system denies access to its folder. Your files have not been changed.",
       other: "This project couldn’t be opened. Try again in a moment; if it happens again, “Report a Bug” (About MondoWrite) attaches the error to the report. Your files have not been changed.",

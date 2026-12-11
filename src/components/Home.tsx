@@ -341,7 +341,7 @@ export function Home() {
                     : importNotice === "scrivenerOld"
                       ? h.importScrivenerOld
                       : openFailed
-                        ? openError && !(storage.canPickFolder && openError.kind !== "icloud" && openError.kind !== "other")
+                        ? openError && !(storage.canPickFolder && openError.kind !== "icloud" && openError.kind !== "access" && openError.kind !== "other")
                           ? h.openFailedWhy[openError.kind]
                           : storage.canPickFolder
                             ? t.app.openFailed
@@ -511,7 +511,7 @@ export function Home() {
         {askingProject && (
           <>
             <h2 id={ids.kind + "c"}>{h.removeTitle}</h2>
-            <p>{storage.canPickFolder ? fmt(h.removeAskPc, { title: nameOf(askingProject), folder: askingProject.id }) : fmt(h.removeAsk, { title: nameOf(askingProject) })}</p>
+            <p>{storage.canPickFolder ? fmt(h.removeAskPc, { title: nameOf(askingProject), folder: storage.kind === "tauri" ? askingProject.id : askingProject.name }) : fmt(h.removeAsk, { title: nameOf(askingProject) })}</p>
             <div className="home-buttons app-dialog-actions">
               <button type="button" className="ghost-button" autoFocus onClick={() => setAsking(null)}>
                 {h.removeNo}
