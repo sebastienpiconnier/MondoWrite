@@ -36,3 +36,23 @@ export function insertScreenplayText(elements: ScreenplayElement[], sceneId: str
   const body = sceneBody(elements, at);
   return setSceneBody(elements, at, where === "start" ? [...added, ...body] : [...body, ...added]);
 }
+
+/**
+ * Les éléments déjà reliés à `anchor` par un fil (dans un sens ou l'autre) d'abord, chacun dans l'ordre reçu : la
+ * scène pressentie pour un fragment, les fragments pressentis pour une scène.
+ */
+export function linkedFirst(ids: readonly string[], anchor: string, edges: readonly { source: string; target: string }[]): { id: string; linked: boolean }[] {
+  const near = new Set(edges.flatMap((e) => (e.source === anchor ? [e.target] : e.target === anchor ? [e.source] : [])));
+  const rows = ids.filter((id) => id !== anchor).map((id) => ({ id, linked: near.has(id) }));
+  return [...rows.filter((r) => r.linked), ...rows.filter((r) => !r.linked)];
+}
+
+/**
+ * Manuscrit d'un roman : la vue ouverte inscrit ici de quoi insérer une carte au curseur (`setCaretInserter`), la
+ * fenêtre « Insérer une carte ici… » l'appelle. Rend faux si rien n'est entré (plus de curseur dans une scène).
+ */
+let caretInserter: ((cardId: string) => boolean) | null = null;
+export const setCaretInserter = (fn: ((cardId: string) => boolean) | null) => {
+  caretInserter = fn;
+};
+export const insertAtCaret = (cardId: string) => caretInserter?.(cardId) ?? false;

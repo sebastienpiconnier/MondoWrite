@@ -9,6 +9,7 @@
 // scène encore vide, en fait l'ouverture d'un nouveau chapitre. Retour arrière dans la scène vide annule
 // la coupure. Une scène peut aussi devenir une page du livre (page de titre, dédicace, prologue…, voir book.ts).
 
+import { canInsertIntoScene, setCaretInserter } from "../insertCard";
 import { HolderFilterSelect, SceneReservation, SceneShareMark } from "./SceneReservation";
 import { deviceId } from "../projectLock";
 import { keptByHolder, sceneHolders, type HolderFilter } from "../reservations";
@@ -301,6 +302,24 @@ export function Manuscript() {
   const mergeNextRef = useRef<() => void>(() => {});
   useCommand("merge-next", () => mergeNextRef.current());
   useCommand("insert-image", () => insertImage());
+  // « Insérer une carte ici… » (#240) : la fenêtre liste Fragments et Idées, le texte de la carte entre au curseur.
+  const openInsertCard = () => {
+    const scene = bookApi.current?.caret()?.id ?? currentRef.current;
+    if (scene && useCosmos.getState().canInsertInto(scene)) useCosmos.getState().openInsertAtCaret(scene);
+  };
+  useCommand("insert-card", () => openInsertCard());
+  useEffect(() => {
+    setCaretInserter((cardId) => {
+      const st = useCosmos.getState();
+      const card = st.nodes.find((n) => n.id === cardId)?.data;
+      const scene = bookApi.current?.caret()?.id;
+      if (!card || !scene || !canInsertIntoScene(card.type) || !st.canInsertInto(scene)) return false;
+      const before = st.manuscript[scene] ?? "";
+      if (bookApi.current?.insertHtml(card.html ?? "") !== scene) return false;
+      return st.absorbCard(cardId, scene, before);
+    });
+    return () => setCaretInserter(null);
+  }, []);
 
   // Commentaires ancrés (1.13.0) : l'onglet du volet, le surlignage des passages ouverts, le passage choisi.
   const comments = useCosmos((s) => s.comments);
@@ -1064,6 +1083,8 @@ export function Manuscript() {
                     // Fusionner (#23) : la scène suivante du même chapitre rejoint celle-ci ; sa carte part à la corbeille.
                     !interactive && !pageKind && !!useCosmos.getState().nextMergeable(current) && { label: t.merge.menu, onSelect: () => mergeNext() },
                     { label: t.textImage.insert, onSelect: () => insertImage() },
+                    // Un Fragment ou une Idée au curseur (#240).
+                    useCosmos.getState().canInsertInto(current) && { label: t.insertCard.here, onSelect: () => openInsertCard() },
                     { label: t.versions.keepMenu, hint: key("Mod", "Alt", "S"), onSelect: () => useCosmos.getState().openVersions(current, true) },
                     { label: t.versions.listMenu, onSelect: () => useCosmos.getState().openVersions(current) },
                   ],

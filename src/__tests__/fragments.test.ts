@@ -8,7 +8,7 @@ import { useSettings } from "../settings";
 import { EMPTY_PLAN, planOrder } from "../plan";
 import { bookOrder, storyScenes } from "../book";
 import { cardToFile, fileToCard } from "../storage/markdown";
-import { canInsertIntoScene, insertNovelText, insertScreenplayText } from "../insertCard";
+import { canInsertIntoScene, insertNovelText, insertScreenplayText, linkedFirst } from "../insertCard";
 import { parse } from "../screenplay/parse";
 import { serialize } from "../screenplay/serialize";
 import { headingOf, sceneBody } from "../screenplay/sceneText";
@@ -98,6 +98,15 @@ describe("insérer : fonctions pures", () => {
     expect(insertScreenplayText(sp.elements, "s1", "", "end")).toBeNull();
   });
 
+  it("ce qui est déjà relié par un fil vient en tête, dans l'ordre reçu ; jamais l'élément lui-même", () => {
+    const edges = [{ source: "f", target: "s3" }, { source: "s1", target: "f" }];
+    expect(linkedFirst(["s1", "s2", "s3", "f"], "f", edges)).toEqual([
+      { id: "s1", linked: true },
+      { id: "s3", linked: true },
+      { id: "s2", linked: false },
+    ]);
+  });
+
   it("seuls un Fragment et une Idée peuvent rejoindre une scène", () => {
     expect(canInsertIntoScene("fragment")).toBe(true);
     expect(canInsertIntoScene("idee")).toBe(true);
@@ -164,5 +173,32 @@ describe("insérer dans une scène (store)", () => {
     const back = state().screenplay!;
     expect(sceneBody(back.elements, headingOf(back.elements, scene))).toEqual([]);
     expect(card(f)).toBeDefined();
+  });
+
+  it("au curseur du Manuscrit : la carte rejoint la scène (fils, corbeille) ; Annuler remet le texte d'avant", async () => {
+    await project("roman");
+    const scene = state().addCard({ x: 0, y: 0 }, "scene");
+    const ines = state().addCard({ x: 300, y: 0 }, "personnage");
+    const f = fragment("<p>Qui est là ?</p>");
+    state().linkCards(f, ines, "");
+    // La vue a déjà mis le texte au curseur (comme une frappe) : il ne reste que la carte à ranger.
+    state().setManuscriptText(scene, "<p>Elle entre.</p><p>Qui est là ?</p>");
+    expect(state().absorbCard(f, scene, "<p>Elle entre.</p>")).toBe(true);
+    expect(card(f)).toBeUndefined();
+    expect(state().edges.some((e) => e.source === scene && e.target === ines)).toBe(true);
+    await Promise.resolve();
+    state().undoMerge(state().trashNotice!.merged!.undo);
+    expect(state().manuscript[scene]).toBe("<p>Elle entre.</p>");
+    expect(card(f)).toBeDefined();
+  });
+
+  it("le mode Relecteur refuse toute insertion", async () => {
+    await project("roman");
+    const scene = state().addCard({ x: 0, y: 0 }, "scene");
+    const f = fragment("<p>Texte.</p>");
+    useCosmos.setState({ reviewer: true });
+    expect(state().canInsertInto(scene)).toBe(false);
+    expect(state().insertCardIntoScene(f, scene, "end")).toBeNull();
+    useCosmos.setState({ reviewer: false });
   });
 });
