@@ -82,6 +82,7 @@ async function buildMenu() {
       await item("synonyms"),
       await item("comment"),
       await item("insert-image"),
+      await item("insert-card"),
       await item("merge-next"),
       await item("omit-scene"),
       await item("insert-act"),

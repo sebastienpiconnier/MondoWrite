@@ -65,6 +65,8 @@ export interface BookApi {
   editor: () => Editor | null;
   /** Scène du curseur et sa place depuis le début de la scène (« Reprendre là où j'en étais », #27). */
   caret: () => { id: string; offset: number } | null;
+  /** Insère un HTML au curseur, s'il est dans le texte d'une scène (#240) : rend la scène, ou null. */
+  insertHtml: (html: string) => string | null;
   /** Marque la sélection comme passage commenté (une scène à la fois) : le nouveau commentaire, ou la raison du refus. */
   commentSelection: () => { id: string; scene: string; quote: string } | { error: "empty" | "scene" };
   /** Sélectionne le passage d'un commentaire et le fait défiler ; faux si sa marque n'est plus dans le texte. */
@@ -427,6 +429,14 @@ export function BookEditor({
   useEffect(() => {
     api.current = {
       editor: () => (editorRef.current && !editorRef.current.isDestroyed ? editorRef.current : null),
+      insertHtml: (html) => {
+        const ed = editorRef.current;
+        if (!ed || ed.isDestroyed || !ed.isEditable) return null;
+        const g = sceneAt(sceneGroups(ed.state.doc), ed.state.selection.head);
+        if (!g) return null;
+        // Le texte inséré passe par onUpdate, comme une frappe : il rejoint le manuscrit de la scène.
+        return ed.chain().focus().insertContent(html).scrollIntoView().run() ? g.id : null;
+      },
       caret: () => {
         const ed = editorRef.current;
         if (!ed || ed.isDestroyed) return null;

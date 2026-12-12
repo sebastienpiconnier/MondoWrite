@@ -68,6 +68,7 @@ import { clampCardWidth, documentExtension, imageExtension, isDocumentName, isMe
 import { documentFiche, documentTitle } from "./documents";
 import { mapTexts, relabelMentions, removeMentions, renameMentions } from "./mentions";
 import { countWords, isBlank, type Manuscript } from "./manuscript";
+import { canInsertIntoScene, insertNovelText, insertScreenplayText, type InsertWhere } from "./insertCard";
 import { dayKey, readGoals, recordProgress, type Goals, type Progress } from "./stats";
 import { interviewKey, isParked, placeAnswer } from "./assistant";
 import { ISSUES_FOR, addQuestion, removeQuestion, setFicheField, withIssueFor, type BreakdownField, type SheetField } from "./character";
@@ -234,6 +235,32 @@ export interface CosmosState {
   mergeWithNext: (id: string) => string | null;
   /** Défait une fusion : l'étape d'historique si c'est encore la dernière (sinon la carte revient de la corbeille), puis les textes et les commentaires d'avant. */
   undoMerge: (undo: MergeUndo) => void;
+  /**
+   * « Insérer dans une scène… » (#240) : le texte d'une carte Idée rejoint la scène `sceneId` (début ou fin ;
+   * roman : son manuscrit, scénario : des blocs d'action), ses fils passent à la scène et la carte part à la corbeille,
+   * sans message. Une étape d'historique. Rend de quoi l'annuler (`undoMerge`), ou null si ce n'est pas possible
+   * (carte vide ou d'un autre type, scène réservée par un coauteur, mode Relecteur).
+   */
+  insertCardIntoScene: (cardId: string, sceneId: string, where: InsertWhere) => MergeUndo | null;
+  /** `insertCardIntoScene` et le message « Inséré dans « … » · Annuler ». Rend true si le texte est entré. */
+  insertIntoScene: (cardId: string, sceneId: string, where: InsertWhere) => boolean;
+  /** Carte dont on choisit la scène où insérer le texte (fenêtre « Insérer dans une scène… »). État d'affichage. */
+  insertCardId: string | null;
+  openInsertIntoScene: (cardId: string | null) => void;
+  /**
+   * Manuscrit d'un roman : scène du curseur où insérer une carte (fenêtre « Insérer une carte ici… », même dialogue
+   * `insert`, qui liste alors les Idées écrites). État d'affichage.
+   */
+  insertCaretScene: string | null;
+  openInsertAtCaret: (sceneId: string) => void;
+  /** Le texte de la scène peut-il recevoir une carte ici (ni mode Relecteur, ni scène réservée par un coauteur) ? */
+  canInsertInto: (sceneId: string) => boolean;
+  /**
+   * Après une insertion au curseur du Manuscrit (le texte est déjà dans la scène, `before` est son texte d'avant) :
+   * fils de la carte rattachés à la scène, carte à la corbeille, message « Inséré dans « … » · Annuler » (qui remet
+   * aussi `before`). Une étape d'historique. Faux si la carte ou la scène n'existent plus.
+   */
+  absorbCard: (cardId: string, sceneId: string, before: string) => boolean;
   /** Range une scène dans un chapitre, ou l'en sort (null). */
   setSceneChapter: (sceneId: string, chapterId: string | null) => void;
   renamePlanChapter: (id: string, title: string) => void;
@@ -424,8 +451,8 @@ export interface CosmosState {
   focusFrame: string | null;
   clearFocusFrame: () => void;
   /** Fenêtre ouverte par-dessus l'app : raccourcis clavier ou « À propos ». */
-  dialog: "shortcuts" | "about" | "trash" | "document" | "photos" | "card" | "replace" | "paperback" | "stats" | "scriptPdf" | "bibleExport" | "goto" | "profile" | "vrac" | "versions" | "backups" | "commands" | "synonyms" | "names" | "revisions" | "play" | "webPage" | "synopsis" | "cast" | "changes" | "copies" | null;
-  setDialog: (dialog: "shortcuts" | "about" | "trash" | "document" | "photos" | "card" | "replace" | "paperback" | "stats" | "scriptPdf" | "bibleExport" | "goto" | "profile" | "vrac" | "versions" | "backups" | "commands" | "synonyms" | "names" | "revisions" | "play" | "webPage" | "synopsis" | "cast" | "changes" | "copies" | null) => void;
+  dialog: "shortcuts" | "about" | "trash" | "document" | "photos" | "card" | "replace" | "paperback" | "stats" | "scriptPdf" | "bibleExport" | "goto" | "profile" | "vrac" | "versions" | "backups" | "commands" | "synonyms" | "names" | "revisions" | "play" | "webPage" | "synopsis" | "cast" | "changes" | "copies" | "insert" | null;
+  setDialog: (dialog: "shortcuts" | "about" | "trash" | "document" | "photos" | "card" | "replace" | "paperback" | "stats" | "scriptPdf" | "bibleExport" | "goto" | "profile" | "vrac" | "versions" | "backups" | "commands" | "synonyms" | "names" | "revisions" | "play" | "webPage" | "synopsis" | "cast" | "changes" | "copies" | "insert" | null) => void;
   /** Fenêtre « Rechercher et remplacer » : texte de départ, scène en cours, carte à renommer. */
   replaceInit: ReplaceInit | null;
   openReplace: (init?: Partial<ReplaceInit>) => void;
@@ -556,8 +583,8 @@ export interface CosmosState {
   /** Corbeille : cartes supprimées, restaurables (corbeille/<id>.md). */
   trash: TrashedCard[];
   /** Cartes qui viennent de partir à la corbeille (message « Annuler · Voir la corbeille »). */
-  /** Message après une suppression ; `merged` : après une fusion de scènes (#23), « Annuler » passe par `undoMerge`. */
-  trashNotice: { count: number; title: string; at: number; merged?: { into: string; undo: MergeUndo } } | null;
+  /** Message après une suppression ; `merged` : après une fusion de scènes (#23) ou une carte insérée dans une scène (#240, `inserted`), « Annuler » passe par `undoMerge`. */
+  trashNotice: { count: number; title: string; at: number; merged?: { into: string; undo: MergeUndo; inserted?: boolean } } | null;
   clearTrashNotice: () => void;
   /** Chapitre dont l'auteur demande la suppression : une fenêtre demande confirmation (rien n'est changé avant). */
   confirmChapter: string | null;
@@ -3390,6 +3417,59 @@ export const useCosmos = create<CosmosState>((set, get) => {
       }
       set({ comments, trashNotice: null });
       touch();
+    },
+    insertCardIntoScene: (cardId, sceneId, where) => {
+      const { nodes, manuscript, comments, kind, screenplay } = get();
+      const card = nodes.find((n) => n.id === cardId)?.data;
+      const scene = nodes.find((n) => n.id === sceneId)?.data;
+      if (!card || !scene || cardId === sceneId || !canInsertIntoScene(card.type) || scene.type !== "scene" || isBlank(card.html)) return null;
+      // Mode Relecteur (#130) : le texte ne change pas. Projet partagé (#131) : une scène réservée par un coauteur non plus.
+      if (!get().canInsertInto(sceneId)) return null;
+      const elements = kind === "scenario" && screenplay ? insertScreenplayText(screenplay.elements, sceneId, card.html, where) : null;
+      if (kind === "scenario" && !elements) return null;
+      const undo: Omit<MergeUndo, "step"> = {
+        from: cardId,
+        into: sceneId,
+        manuscript: { from: "", into: manuscript[sceneId] ?? "" },
+        comments: { from: undefined, into: comments[sceneId] },
+      };
+      record();
+      if (elements && screenplay) set({ screenplay: { ...screenplay, elements } });
+      else get().setManuscriptText(sceneId, insertNovelText(manuscript[sceneId], card.html, where));
+      // Les fils de la carte passent à la scène (sans doublon) ; la carte part à la corbeille (on peut la remettre).
+      set({ edges: mergeEdges(get().edges, cardId, sceneId) });
+      set(toTrash([cardId], get()));
+      set({ trashNotice: null });
+      touch();
+      return { ...undo, step: null };
+    },
+    insertIntoScene: (cardId, sceneId, where) => {
+      const into = get().nodes.find((n) => n.id === sceneId)?.data.title.trim() ?? "";
+      const from = get().nodes.find((n) => n.id === cardId)?.data.title.trim() ?? "";
+      const undo = get().insertCardIntoScene(cardId, sceneId, where);
+      if (!undo) return false;
+      queueMicrotask(() => (undo.step = get().past.at(-1) ?? null));
+      set({ trashNotice: { count: 1, title: from, at: Date.now(), merged: { into, undo, inserted: true } } });
+      return true;
+    },
+    insertCardId: null,
+    openInsertIntoScene: (cardId) => set({ insertCardId: cardId, insertCaretScene: null, dialog: cardId ? "insert" : null, ...(cardId ? { expandedId: null, cardMenu: null } : {}) }),
+    insertCaretScene: null,
+    openInsertAtCaret: (sceneId) => set({ insertCaretScene: sceneId, insertCardId: null, dialog: "insert" }),
+    canInsertInto: (sceneId) => !get().reviewer && !(get().shared && heldByOthers(get().reservations, deviceId()).has(sceneId)),
+    absorbCard: (cardId, sceneId, before) => {
+      const { nodes, comments } = get();
+      const card = nodes.find((n) => n.id === cardId)?.data;
+      const scene = nodes.find((n) => n.id === sceneId)?.data;
+      if (!card || !scene || cardId === sceneId || scene.type !== "scene") return false;
+      const undo: MergeUndo = { from: cardId, into: sceneId, step: null, manuscript: { from: "", into: before }, comments: { from: undefined, into: comments[sceneId] } };
+      record();
+      set({ edges: mergeEdges(get().edges, cardId, sceneId) });
+      set(toTrash([cardId], get()));
+      queueMicrotask(() => (undo.step = get().past.at(-1) ?? null));
+      set({ trashNotice: { count: 1, title: card.title.trim(), at: Date.now(), merged: { into: scene.title.trim(), undo, inserted: true } } });
+      touch();
+      return true;
     },
     startChapterAt: (sceneId) => {
       const id = newId();

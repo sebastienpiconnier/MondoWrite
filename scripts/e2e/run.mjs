@@ -3407,6 +3407,77 @@ const scenarios = [
     },
   },
   {
+    name: "Insérer une idée dans une scène (#240) : depuis le canevas (fin, Annuler) et au curseur du Manuscrit",
+    async run(h) {
+      const { page } = h;
+      await h.create("Insertion");
+      // Une scène, puis une idée écrite.
+      for (const [type, title] of [["Scène", "Arrivée"], ["Idée", "Réplique"]]) {
+        await page.locator(".add-card-main").click();
+        await page.getByRole("menuitem", { name: new RegExp(`^${type}`) }).click();
+        await until(() => page.evaluate(() => document.activeElement?.classList.contains("card-title") && !document.activeElement.value), `le titre de la carte ${type} n'a pas le focus`);
+        await page.keyboard.type(title);
+        if (type === "Idée") {
+          await page.keyboard.press("Enter");
+          await page.keyboard.type("Qui est là ?");
+        }
+        await page.keyboard.press("Escape");
+        await h.pane();
+      }
+      const fragment = page.locator(".react-flow__node-card", { has: page.locator(".card.type-idee") });
+      await until(() => fragment.count().then((n) => n === 1), "pas de carte Idée sur le canevas");
+      await h.saved((f) => Object.values(f).some((v) => typeof v === "string" && v.includes("type: idee") && v.includes("Qui est là")), "l'idée n'est pas enregistrée");
+      // Menu ⋯ de l’idée, puis la scène.
+      await fragment.getByRole("button", { name: "Plus d’actions" }).click();
+      await page.getByRole("menuitem", { name: "Insérer dans une scène…" }).click();
+      const option = page.getByRole("option", { name: /Arrivée/ });
+      await until(() => option.isVisible(), "la fenêtre ne propose pas la scène");
+      await option.locator("button").click();
+      await until(() => page.getByRole("status").filter({ hasText: "Inséré dans" }).count(), "pas de message « Inséré dans »");
+      await until(() => fragment.count().then((n) => n === 0), "la carte Idée est encore sur le canevas");
+      await h.saved(
+        (f) => Object.entries(f).some(([k, v]) => k.startsWith("manuscrit/") && String(v).includes("Qui est là")) && Object.keys(f).some((k) => k.startsWith("corbeille/")),
+        "le texte n'est pas dans la scène, ou la carte n'est pas à la corbeille",
+      );
+      // Annuler remet la carte.
+      await page.getByRole("status").getByRole("button", { name: "Annuler" }).click();
+      await until(() => fragment.count().then((n) => n === 1), "Annuler ne remet pas la carte Idée");
+      await h.pane();
+      // Dans le Manuscrit : « Insérer une idée ici… » met le texte du fragment au curseur.
+      await h.view(4);
+      const editor = page.locator(".ProseMirror[contenteditable=true]").first();
+      await editor.waitFor();
+      await editor.click();
+      await page.keyboard.type("Elle entre. Puis elle repart.");
+      for (let i = 0; i < "Puis elle repart.".length; i++) await page.keyboard.press("ArrowLeft");
+      await page.locator(".ms-meta").getByRole("button", { name: "Plus d’actions" }).click();
+      await page.getByRole("menuitem", { name: "Insérer une idée ici…" }).click();
+      const card = page.getByRole("option", { name: /Réplique/ });
+      await until(() => card.isVisible(), "la fenêtre ne propose pas l'idée");
+      await card.locator("button").click();
+      await h.saved((f) => {
+        const text = Object.entries(f).find(([k]) => k.startsWith("manuscrit/"))?.[1] ?? "";
+        return text.indexOf("Elle entre.") >= 0 && text.indexOf("Qui est là") > text.indexOf("Elle entre.") && text.indexOf("Qui est là") < text.indexOf("Puis elle repart.");
+      }, "le texte du fragment n'est pas au curseur");
+      // « Annuler » retire le texte de la scène, à l'écran comme dans le fichier.
+      await page.locator(".trash-notice").getByRole("button", { name: "Annuler" }).click();
+      await until(() => editor.getByText("Qui est là", { exact: false }).count().then((n) => n === 0), "Annuler laisse le texte du fragment à l'écran");
+      await h.saved((f) => !Object.entries(f).some(([k, v]) => k.startsWith("manuscrit/") && String(v).includes("Qui est là")), "Annuler laisse le texte du fragment dans le fichier");
+      await h.view(1);
+      await until(() => fragment.count().then((n) => n === 1), "Annuler ne remet pas la carte Idée");
+      // Et de nouveau, pour de bon.
+      await h.view(4);
+      await editor.getByText("Elle entre.", { exact: false }).click();
+      await page.locator(".ms-meta").getByRole("button", { name: "Plus d’actions" }).click();
+      await page.getByRole("menuitem", { name: "Insérer une idée ici…" }).click();
+      await until(() => card.isVisible(), "la fenêtre ne repropose pas l'idée");
+      await card.locator("button").click();
+      await h.saved((f) => Object.entries(f).some(([k, v]) => k.startsWith("manuscrit/") && String(v).includes("Qui est là")), "le texte du fragment n'est pas revenu");
+      await h.view(1);
+      await until(() => fragment.count().then((n) => n === 0), "après l'insertion au curseur, la carte Idée est encore sur le canevas");
+    },
+  },
+  {
     name: "Terme et Glossaire (#175) : la rubrique n'apparaît qu'avec un premier terme, par ordre alphabétique",
     async run(h) {
       const { page } = h;

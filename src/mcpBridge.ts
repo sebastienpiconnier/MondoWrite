@@ -105,6 +105,7 @@ function mcpStore(): McpStore {
     setPlanTemplate: (template) => s().setPlanTemplate(template),
     nextMergeable: (id) => s().nextMergeable(id),
     joinScenes: (from, into) => s().joinScenes(from, into) !== null,
+    insertCardIntoScene: (card, scene, where) => s().insertCardIntoScene(card, scene, where) !== null,
     splitScene: (afterId, html) => s().splitScene(afterId, html),
     trash: (ids) => s().deleteCards(ids),
     removeLink: (id) => s().removeLink(id),

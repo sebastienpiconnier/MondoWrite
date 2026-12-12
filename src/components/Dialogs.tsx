@@ -23,6 +23,7 @@ import { ReplacePanel } from "./ReplacePanel";
 import { PaperbackPanel } from "./PaperbackPanel";
 import { StatsPanel } from "./StatsPanel";
 import { GoToPanel } from "./GoToPanel";
+import { InsertIntoSceneDialog } from "./InsertIntoScene";
 import { CommandPalette } from "./CommandPalette";
 import { ScriptPdfPanel } from "./ScriptPdfPanel";
 import { BibleExportDialog } from "./BibleExportDialog";
@@ -84,7 +85,7 @@ export function Dialogs() {
   return (
     <dialog
       ref={ref}
-      className={`app-dialog${dialog === "document" ? " is-document" : dialog === "photos" ? " is-photos" : dialog === "card" ? " is-card" : dialog === "replace" ? " is-replace" : dialog === "paperback" ? " is-replace is-paperback" : dialog === "stats" ? " is-stats" : dialog === "goto" || dialog === "commands" ? " is-goto" : dialog === "synonyms" || dialog === "names" ? " is-replace is-names" : dialog === "scriptPdf" ? " is-stats is-script-pdf" : dialog === "bibleExport" ? " is-stats is-script-pdf is-bible-export" : dialog === "profile" ? " is-replace is-profile" : dialog === "vrac" ? " is-replace is-vrac" : dialog === "cast" ? " is-replace is-vrac is-cast" : dialog === "versions" || dialog === "changes" || dialog === "copies" ? " is-stats is-versions" : dialog === "backups" ? " is-replace is-backups" : dialog === "revisions" ? " is-replace is-revisions" : dialog === "play" ? " is-play" : dialog === "webPage" ? " is-replace is-web-page" : dialog === "synopsis" ? " is-stats is-synopsis" : ""}`}
+      className={`app-dialog${dialog === "document" ? " is-document" : dialog === "photos" ? " is-photos" : dialog === "card" ? " is-card" : dialog === "replace" ? " is-replace" : dialog === "paperback" ? " is-replace is-paperback" : dialog === "stats" ? " is-stats" : dialog === "goto" || dialog === "commands" || dialog === "insert" ? " is-goto" : dialog === "synonyms" || dialog === "names" ? " is-replace is-names" : dialog === "scriptPdf" ? " is-stats is-script-pdf" : dialog === "bibleExport" ? " is-stats is-script-pdf is-bible-export" : dialog === "profile" ? " is-replace is-profile" : dialog === "vrac" ? " is-replace is-vrac" : dialog === "cast" ? " is-replace is-vrac is-cast" : dialog === "versions" || dialog === "changes" || dialog === "copies" ? " is-stats is-versions" : dialog === "backups" ? " is-replace is-backups" : dialog === "revisions" ? " is-replace is-revisions" : dialog === "play" ? " is-play" : dialog === "webPage" ? " is-replace is-web-page" : dialog === "synopsis" ? " is-stats is-synopsis" : ""}`}
       aria-labelledby="app-dialog-title"
       onClose={() => setDialog(null)}
       // Carte agrandie : un clic à côté de la fenêtre (sur le fond) la ferme. Seulement si le bouton a aussi été
@@ -112,6 +113,7 @@ export function Dialogs() {
       {dialog === "synopsis" && <SynopsisDialog />}
       {dialog === "backups" && <BackupsDialog />}
       {dialog === "goto" && <GoToPanel />}
+      {dialog === "insert" && <InsertIntoSceneDialog />}
       {dialog === "commands" && <CommandPalette />}
       {dialog === "synonyms" && <SynonymsPanel />}
       {dialog === "names" && <NamePicker />}
