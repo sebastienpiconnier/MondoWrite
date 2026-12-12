@@ -125,6 +125,8 @@ export const COMMANDS: AppCommandItem[] = [
   // Fusionner la scène en cours avec la suivante (#23) : la vue sait quelle scène.
   // Image dans le texte d'une scène (#87) : roman seulement, la vue Manuscrit sait où est le curseur.
   { id: "insert-image", group: "edit", label: (t) => t.appMenu.insertImage, enabled: (c) => writing(c) && c.kind !== "scenario", run: () => sendCommand("insert-image") },
+  // Une carte Fragment ou Idée au curseur (#240) : roman seulement, la vue Manuscrit sait où est le curseur.
+  { id: "insert-card", group: "edit", label: (t) => t.appMenu.insertCard, enabled: (c) => writing(c) && c.kind !== "scenario", run: () => sendCommand("insert-card") },
   { id: "merge-next", group: "edit", label: (t) => t.appMenu.mergeNext, enabled: writing, run: () => sendCommand("merge-next") },
   // Omettre la scène en cours (#46) : scénario aux pages verrouillées seulement, la vue sait quelle scène.
   { id: "omit-scene", group: "edit", label: (t) => t.appMenu.omitScene, enabled: (c) => writing(c) && c.kind === "scenario" && !!s().revisions.locked, run: () => sendCommand("omit-scene") },

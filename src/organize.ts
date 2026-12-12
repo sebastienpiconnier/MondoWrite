@@ -365,6 +365,8 @@ function build({ cards, plan, sceneIds, labels, series }: OrganizeInput, perRow:
     storyLayout,
     // Idées en vrac, puis les images et les liens collés sur le canevas.
     shelves([
+      // Fragments (#239) : du texte écrit qui attend sa place, juste avant les idées en vrac.
+      ...typeFrame("fragment"),
       ...typeFrame("idee"),
       ...typeFrame("image"),
       ...typeFrame("lien"),

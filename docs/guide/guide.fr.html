@@ -192,6 +192,7 @@
   <li>La <a href="#bible">Bible</a> se remplit seule : sous chaque fiche, les scènes où il ou elle paraît.</li>
   <li>Plus tard, le <a href="#plan">Plan</a> sans structure montre l’ordre de tes scènes ; une structure, ensuite, aide à vérifier le rythme.</li>
   <li>Ce que tu coupes va au <span class="ui">Chutier</span>, pour ne rien perdre.</li>
+  <li>Un bout de texte qui n’a pas encore de place : une carte <span class="ui">Fragment</span> sur le canevas, que tu inséreras plus tard dans une scène (voir « Les fragments »).</li>
 </ol>
 <div class="tip" data-label="À laisser de côté"><p>Les fiches à remplir et l’assistant personnage, qui serviront à la réécriture.</p></div>
 
@@ -259,7 +260,7 @@
   <li>la touche <kbd>N</kbd>, quand tu n’écris pas dans une carte.</li>
 </ul>
 <p>La carte naît là où tu as cliqué, jamais par-dessus une autre. Le curseur est dans son <strong>titre</strong> ; <kbd>Entrée</kbd> passe au <strong>texte</strong> de la carte.</p>
-<p>La flèche à droite de <span class="ui">Nouvelle carte</span> ouvre la liste de tous les types : une carte vide, un personnage, un lieu, une scène, une intrigue, un groupe, un objet, un événement, une règle, un secret, un thème, une question, une image (photo libre ou image de l’appareil), un lien ou un document PDF.</p>
+<p>La flèche à droite de <span class="ui">Nouvelle carte</span> ouvre la liste de tous les types : une carte vide, un personnage, un lieu, une scène, un fragment, une intrigue, un groupe, un objet, un événement, une règle, un secret, un thème, une question, une image (photo libre ou image de l’appareil), un lien ou un document PDF.</p>
 <figure class="small"><img src="images/fr/nouvelle-carte-menu.jpg"><figcaption>Le menu de « Nouvelle carte ».</figcaption></figure>
 
 <h3>Les types de carte</h3>
@@ -269,6 +270,7 @@
   <tr><td><span class="ui">Personnage</span></td><td>Une personne de l’histoire, avec sa fiche d’identité, son moteur et son arc dans la Bible.</td></tr>
   <tr><td><span class="ui">Lieu</span> (<span class="ui">Décor</span> en scénario)</td><td>Un endroit, avec son époque, son ambiance, ce qui s’y passe.</td></tr>
   <tr><td><span class="ui">Scène</span></td><td>Une scène du récit. Son texte est celui du Manuscrit ou du Scénario.</td></tr>
+  <tr><td><span class="ui">Fragment</span></td><td>Du texte déjà écrit (une réplique, une description, une scène à moitié faite) qui attend sa place. Il reste sur le canevas, hors du Plan, du Manuscrit et de la Bible, jusqu’à ce qu’il devienne une scène ou rejoigne une scène existante.</td></tr>
   <tr><td><span class="ui">Intrigue</span></td><td>Une ligne d’histoire (principale, secondaire, sentimentale…) avec sa question dramatique.</td></tr>
   <tr><td><span class="ui">Groupe</span></td><td>Une famille, un clan, une entreprise, un équipage : ce qu’il veut, comment il fonctionne, ses moyens. Ses membres sont les personnages reliés par un fil.</td></tr>
   <tr><td><span class="ui">Objet</span></td><td>Une chose qui compte dans l’histoire : d’où elle vient, à quoi elle sert, ce qu’elle représente, où elle se trouve.</td></tr>
@@ -329,10 +331,21 @@
   <li><span class="ui">Ajouter une image</span> ou <span class="ui">Changer l’image</span> ;</li>
   <li><span class="ui">Filtrer sur cette carte</span> : n’afficher que cette carte et ses voisines (reliées par un fil ou une mention) ;</li>
   <li><span class="ui">Copier la carte</span> et <span class="ui">Dupliquer la carte</span> ;</li>
+  <li><span class="ui">Insérer dans une scène…</span> (carte Fragment ou Idée écrite) : voir « Les fragments » ;</li>
   <li><span class="ui">Renommer partout…</span> : changer le nom de la carte et le remplacer aussi dans tout le texte (voir le Manuscrit, « Rechercher et remplacer »).</li>
 </ul>
 <figure class="small"><img src="images/fr/carte-menu.jpg"><figcaption>Le menu ⋯ d’une carte.</figcaption></figure>
 <p>Le bouton de fiche (la petite page) d’une carte typée ouvre sa fiche dans la Bible.</p>
+
+<h3>Les fragments : du texte qui attend sa place</h3>
+<p>Une histoire commence souvent par des bouts de texte : une réplique, un échange entre deux personnages, une description, une scène à moitié écrite, dont tu ne sais pas encore où ils iront. C’est plus qu’une idée, puisque le texte est déjà écrit, mais pas encore une scène : il deviendra peut-être un passage d’une scène. Pose-le dans une carte <span class="ui">Fragment</span> (menu <span class="ui">Nouvelle carte</span>, groupe <span class="ui">Récit</span>, ou <kbd>/</kbd> dans une carte).</p>
+<p>Un fragment s’écrit comme une scène, en grand avec <span class="ui">Agrandir la carte</span>, qui montre aussi son nombre de mots. Il reste sur le canevas : il n’entre ni dans le Plan, ni dans le Manuscrit, ni dans la Bible, ni dans les exports. Les fils et les mentions <kbd>@</kbd> le relient aux personnages, aux lieux, aux scènes ou à d’autres fragments, comme toute carte. <span class="ui">Organiser</span> les range dans un cadre <span class="ui">Fragments</span>.</p>
+<p>Quand sa place se dessine, deux chemins :</p>
+<ul>
+  <li><strong>Il devient une scène</strong> : <kbd>/</kbd> puis <span class="ui">Scène</span>. Son texte devient le texte de la scène, même s’il est court.</li>
+  <li><strong>Il rejoint une scène existante</strong> : <span class="ui">Insérer dans une scène…</span>, dans son menu <span class="ui">⋯</span> ou dans la carte agrandie. Choisis <span class="ui">À la fin de la scène</span> ou <span class="ui">Au début de la scène</span>, puis la scène. Son texte y entre sans son titre (dans un scénario, un bloc d’action par paragraphe), ses fils passent à la scène et la carte part à la corbeille. Le message <span class="ui">Inséré dans</span> propose <span class="ui">Annuler</span>, qui remet tout comme avant. Pour l’insérer à un endroit précis du texte, passe par le Manuscrit (« Insérer une carte au curseur »).</li>
+</ul>
+<div class="tip" data-label="Astuce"><p>Tu sais déjà dans quelle scène ira un fragment, sans vouloir l’y mettre tout de suite ? Relie-le à cette scène par un fil, ou avec le <span class="ui">+</span> de l’encadré <span class="ui">Scènes</span> de la carte agrandie. Au moment d’insérer, cette scène vient en tête de la liste, marquée <span class="ui">Par un fil</span>. Une carte Idée écrite peut, elle aussi, rejoindre une scène de la même façon.</p></div>
 
 <h3>Images, liens et documents</h3>
 <p>Le canevas sert aussi à garder tes sources sous la main :</p>
@@ -598,6 +611,9 @@
 
 <h3>Le chutier</h3>
 <p>Un passage dont tu n’es pas sûr n’a pas à être supprimé. Sélectionne-le et appuie sur <kbd>Ctrl</kbd> <kbd>Maj</kbd> <kbd>K</kbd> (ou touche le bouton du chutier dans la barre de sélection, au doigt) : il quitte le texte et rejoint le <span class="ui">Chutier</span>, dans la colonne de droite, avec la scène d’où il vient. <span class="ui">Remettre à sa place</span> le replace exactement là où il était ; si le texte a changé entre-temps, il revient à l’endroit le plus proche, et à la fin de la scène en cours si la scène d’origine n’existe plus. Le chutier est gardé dans le projet. Un passage doit se trouver dans une seule scène.</p>
+
+<h3>Insérer une carte au curseur</h3>
+<p>Place le curseur là où doit aller le texte, puis menu <span class="ui">⋯</span> › <span class="ui">Insérer une carte ici…</span> (aussi dans la palette de commandes et, sur Mac, dans le menu Édition). La fenêtre liste tes fragments, puis tes idées écrites, ceux qui sont reliés à la scène par un fil en tête ; tape quelques mots pour chercher. Le texte de la carte entre au curseur, sans son titre, et la carte part à la corbeille ; <span class="ui">Annuler</span> retire le texte et remet la carte. Dans un scénario, passe par le canevas (<span class="ui">Insérer dans une scène…</span>, au début ou à la fin de la scène).</p>
 
 <h3>Les volets</h3>
 <p>L’onglet <span class="ui">Scène</span> de la colonne de droite est fait de rubriques (statut et point de vue, personnages, intrigues et lieux, préparations, synopsis, place de la scène, cités dans le texte, chutier, statistiques). Touche le titre d’une rubrique pour la replier ou la déplier. <span class="ui">Personnaliser le volet</span>, en bas de l’onglet, coche les rubriques à montrer et change leur ordre avec les flèches ; <span class="ui">Ordre par défaut</span> remet tout comme au départ. Ce réglage vaut pour l’appareil, pour le Manuscrit comme pour le Scénario.</p>

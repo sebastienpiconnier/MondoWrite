@@ -192,6 +192,7 @@
   <li>The <a href="#bible">Bible</a> fills itself: under each entry, the scenes where they appear.</li>
   <li>Later, the <a href="#outline">Outline</a> without a structure shows the order of your scenes; a structure then helps you check the pace.</li>
   <li>What you cut goes to the <span class="ui">Graveyard</span>, so nothing is lost.</li>
+  <li>A piece of text that has no place yet: a <span class="ui">Snippet</span> card on the canvas, which you will insert into a scene later (see “Snippets”).</li>
 </ol>
 <div class="tip" data-label="Leave aside"><p>The sheets to fill in and the character assistant: they will help with the rewrite.</p></div>
 
@@ -259,7 +260,7 @@
   <li>the <kbd>N</kbd> key, when you are not typing in a card.</li>
 </ul>
 <p>The card is born where you clicked, never on top of another one. The cursor is in its <strong>title</strong>; <kbd>Enter</kbd> moves to the card’s <strong>text</strong>.</p>
-<p>The arrow to the right of <span class="ui">New card</span> opens the list of all types: an empty card, a character, a place, a scene, a plot, a group, an object, an event, a rule, a secret, a theme, a question, an image (free photo or image from your device), a link or a PDF document.</p>
+<p>The arrow to the right of <span class="ui">New card</span> opens the list of all types: an empty card, a character, a place, a scene, a snippet, a plot, a group, an object, an event, a rule, a secret, a theme, a question, an image (free photo or image from your device), a link or a PDF document.</p>
 <figure class="small"><img src="images/en/nouvelle-carte-menu.jpg"><figcaption>The “New card” menu.</figcaption></figure>
 
 <h3>Card types</h3>
@@ -269,6 +270,7 @@
   <tr><td><span class="ui">Character</span></td><td>A person in the story, with their character sheet, motor and arc in the Bible.</td></tr>
   <tr><td><span class="ui">Place</span> (<span class="ui">Location</span> in a screenplay)</td><td>A setting, with its period, atmosphere, what happens there.</td></tr>
   <tr><td><span class="ui">Scene</span></td><td>A scene of the story. Its text is the Manuscript’s or the Screenplay’s.</td></tr>
+  <tr><td><span class="ui">Snippet</span></td><td>Text already written (a line of dialogue, a description, a half-written scene) waiting for its place. It stays on the canvas, outside the Outline, the Manuscript and the Bible, until it becomes a scene or joins an existing scene.</td></tr>
   <tr><td><span class="ui">Plot</span></td><td>A storyline (main, secondary, romantic…) with its dramatic question.</td></tr>
   <tr><td><span class="ui">Group</span></td><td>A family, a clan, a company, a crew: what it wants, how it works, its means. Its members are the characters linked to it by a thread.</td></tr>
   <tr><td><span class="ui">Object</span></td><td>A thing that matters in the story: where it comes from, what it does, what it stands for, where it is.</td></tr>
@@ -329,10 +331,21 @@
   <li><span class="ui">Add an image</span> or <span class="ui">Change the image</span>;</li>
   <li><span class="ui">Filter on this card</span>: show only this card and its neighbours (connected by a thread or a mention);</li>
   <li><span class="ui">Copy card</span> and <span class="ui">Duplicate card</span>;</li>
+  <li><span class="ui">Insert into a scene…</span> (Snippet card or written Idea): see “Snippets”;</li>
   <li><span class="ui">Rename everywhere…</span>: change the card’s name and replace it throughout the text too (see the Manuscript, “Find and replace”).</li>
 </ul>
 <figure class="small"><img src="images/en/carte-menu.jpg"><figcaption>A card’s ⋯ menu.</figcaption></figure>
 <p>The sheet button (the small page) of a typed card opens its entry in the Bible.</p>
+
+<h3>Snippets: text waiting for its place</h3>
+<p>A story often starts with pieces of text: a line of dialogue, an exchange between two characters, a description, a half-written scene, and you don’t know yet where they will go. It is more than an idea, since the text is already written, but not yet a scene: it may end up as a passage of a scene. Put it in a <span class="ui">Snippet</span> card (<span class="ui">New card</span> menu, <span class="ui">Story</span> group, or <kbd>/</kbd> in a card).</p>
+<p>You write a snippet like a scene, full size with <span class="ui">Expand card</span>, which also shows its word count. It stays on the canvas: it goes into neither the Outline, nor the Manuscript, nor the Bible, nor the exports. Threads and <kbd>@</kbd> mentions link it to characters, places, scenes or other snippets, like any card. <span class="ui">Organize</span> puts them in a <span class="ui">Snippets</span> frame.</p>
+<p>When its place becomes clear, two paths:</p>
+<ul>
+  <li><strong>It becomes a scene</strong>: <kbd>/</kbd> then <span class="ui">Scene</span>. Its text becomes the scene’s text, even when it is short.</li>
+  <li><strong>It joins an existing scene</strong>: <span class="ui">Insert into a scene…</span>, in its <span class="ui">⋯</span> menu or in the expanded card. Choose <span class="ui">At the end of the scene</span> or <span class="ui">At the start of the scene</span>, then the scene. Its text goes in without its title (in a screenplay, one action block per paragraph), its threads move to the scene and the card goes to the trash. The <span class="ui">Inserted into</span> message offers <span class="ui">Undo</span>, which puts everything back. To insert it at a precise spot in the text, go through the Manuscript (“Insert a card at the cursor”).</li>
+</ul>
+<div class="tip" data-label="Tip"><p>Already know which scene a snippet will go into, without wanting to put it there yet? Link it to that scene with a thread, or with the <span class="ui">+</span> of the expanded card’s <span class="ui">Scenes</span> box. When you insert it, that scene comes first in the list, marked <span class="ui">Linked</span>. A written Idea card can join a scene the same way.</p></div>
 
 <h3>Images, links and documents</h3>
 <p>The canvas also keeps your sources at hand:</p>
@@ -597,6 +610,9 @@
 
 <h3>The Graveyard</h3>
 <p>A passage you are unsure about does not have to be deleted. Select it and press <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>K</kbd> (or, on a touch screen, tap the Graveyard button in the selection bar): it leaves the text and joins the <span class="ui">Graveyard</span> in the right column, with the scene it came from. <span class="ui">Put back</span> returns it exactly where it was; if the text has changed since, it goes to the closest spot, and to the end of the current scene if the original scene no longer exists. The Graveyard is kept in the project. A passage must lie within a single scene.</p>
+
+<h3>Insert a card at the cursor</h3>
+<p>Put the cursor where the text should go, then <span class="ui">⋯</span> menu › <span class="ui">Insert a card here…</span> (also in the command palette and, on a Mac, in the Edit menu). The window lists your snippets, then your written ideas, with those linked to the scene by a thread first; type a few words to search. The card’s text goes in at the cursor, without its title, and the card goes to the trash; <span class="ui">Undo</span> removes the text and puts the card back. In a screenplay, go through the canvas (<span class="ui">Insert into a scene…</span>, at the start or end of the scene).</p>
 
 <h3>The panels</h3>
 <p>The <span class="ui">Scene</span> tab of the right column is made of sections (status and point of view, characters, plots and place, setups, synopsis, where the scene sits, mentioned in the text, graveyard, statistics). Touch a section’s title to fold or unfold it. <span class="ui">Customize this panel</span>, at the bottom of the tab, ticks the sections to show and changes their order with the arrows; <span class="ui">Default order</span> puts everything back. The setting is for the device, for the Manuscript as for the Screenplay.</p>

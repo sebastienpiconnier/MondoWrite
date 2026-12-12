@@ -16,7 +16,7 @@ import { typesFor, type CardType } from "../types";
 const ASKS: CardType[] = ["image", "document"];
 
 const groups = {
-  story: ["idee", "scene", "intrigue", "episode", "theme", "question"],
+  story: ["idee", "scene", "fragment", "intrigue", "episode", "theme", "question"],
   world: ["personnage", "lieu", "groupe", "objet", "evenement", "regle", "terme", "secret"],
   references: ["image", "lien", "document"],
 } as const satisfies Record<string, readonly CardType[]>;

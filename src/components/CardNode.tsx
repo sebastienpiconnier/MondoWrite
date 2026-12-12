@@ -32,6 +32,8 @@ import { fmt, getT } from "../i18n";
 import { useVocab } from "../vocab";
 import { useSettings } from "../settings";
 import { CardActions } from "./CardActions";
+import { canInsertIntoScene } from "../insertCard";
+import { isBlank } from "../manuscript";
 import { CardLinks } from "./CardLinks";
 import { CauseBadge, SetupBadge } from "./SceneSetups";
 import { StoryMarks, StorySection } from "./StoryChoices";
@@ -513,8 +515,8 @@ function CardNodeImpl({ id, data, selected, width }: NodeProps<CardNodeT>) {
             {sceneNumber}
           </span>
         )}
-        {/* Fiche dans la Bible : toutes les cartes typées en ont une (les idées en vrac n'y sont qu'une liste). */}
-        {data.type !== "idee" && (
+        {/* Fiche dans la Bible : toutes les cartes typées en ont une (les idées en vrac n'y sont qu'une liste, le Fragment n'y est pas). */}
+        {data.type !== "idee" && data.type !== "fragment" && (
           <button
             type="button"
             className="card-delete card-bible nodrag"
@@ -543,7 +545,7 @@ function CardNodeImpl({ id, data, selected, width }: NodeProps<CardNodeT>) {
         </button>
         {/* Mettre à la corbeille : dans le menu ⋯ (1.11.1), en rouge et en dernier ; un × se lisait comme « fermer ».
             Suppr au clavier reste le chemin rapide. */}
-        <CardActions id={id} hasImage={!!data.image} title={data.title} isCharacter={data.type === "personnage"} follow={canFollow(data.type)} />
+        <CardActions id={id} hasImage={!!data.image} title={data.title} isCharacter={data.type === "personnage"} follow={canFollow(data.type)} insertable={canInsertIntoScene(data.type) && !isBlank(data.html)} />
       </div>
 
       {/* Titre sur plusieurs lignes si besoin (zone qui grandit), mais sans retour à la ligne :

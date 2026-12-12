@@ -87,7 +87,7 @@ describe("gabarit imbriqué dans un fichier", () => {
 describe("gabarit imbriqué sur le canevas", () => {
   it("« Organiser » met les cadres des sous-cases dans celui de leur ensemble", () => {
     const labels = {
-      groups: { idee: "Idées", personnage: "Personnages", lieu: "Lieux", scene: "Scènes", intrigue: "Intrigues", theme: "Thèmes", question: "Questions", image: "Images", lien: "Liens", document: "Documents", episode: "Épisodes", groupe: "Groupes", objet: "Objets", evenement: "Événements", regle: "Règles", terme: "Termes", secret: "Secrets" },
+      groups: { idee: "Idées", personnage: "Personnages", lieu: "Lieux", scene: "Scènes", intrigue: "Intrigues", theme: "Thèmes", question: "Questions", image: "Images", lien: "Liens", document: "Documents", episode: "Épisodes", groupe: "Groupes", objet: "Objets", evenement: "Événements", regle: "Règles", terme: "Termes", secret: "Secrets", fragment: "Fragments" },
       beat: (k: string) => nested.beats.find((b) => b.key === k)?.label ?? k,
       chapter: (n: number) => `Chapitre ${n}`,
       continued: (l: string) => l,

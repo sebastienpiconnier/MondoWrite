@@ -84,7 +84,12 @@ export function TrashNotice() {
   }, [notice, clear, held]);
   if (!notice) return null;
   const merged = notice.merged;
-  const text = merged ? (notice.title && merged.into ? fmt(t.merge.done, { from: notice.title, into: merged.into }) : t.merge.doneUntitled) : notice.count > 1 ? fmt(t.trash.movedMany, { n: notice.count }) : notice.title ? fmt(t.trash.moved, { title: notice.title }) : t.trash.movedUntitled;
+  const text = merged?.inserted
+    ? merged.into
+      ? fmt(t.insertCard.done, { into: merged.into })
+      : t.insertCard.doneUntitled
+    : merged
+      ? (notice.title && merged.into ? fmt(t.merge.done, { from: notice.title, into: merged.into }) : t.merge.doneUntitled) : notice.count > 1 ? fmt(t.trash.movedMany, { n: notice.count }) : notice.title ? fmt(t.trash.moved, { title: notice.title }) : t.trash.movedUntitled;
   return (
     <div
       className="trash-notice"

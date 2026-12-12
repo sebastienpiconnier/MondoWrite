@@ -166,6 +166,10 @@ function fakeStore(kind: "roman" | "scenario", screenplay: Screenplay | null = n
       state.calls.push(`join:${from}:${into}`);
       return true;
     },
+    insertCardIntoScene: (card, scene, where) => {
+      state.calls.push(`insert:${card}:${scene}:${where}`);
+      return true;
+    },
     splitScene: (_afterId, html) => {
       state.manuscript = { ...state.manuscript, cut: html };
       return "cut";
@@ -316,6 +320,17 @@ describe("application d'une demande", () => {
     state.manuscript.s1 = "<p>Un.</p><p>Deux.</p>";
     expect((await applyMcpRequest({ id: "1", tool: "split_scene", args: { scene: "1", at: "Deux" } }, store, fr)).ok).toBe(true);
     expect(state.manuscript).toMatchObject({ s1: "<p>Un.</p>", cut: "<p>Deux.</p>" });
+  });
+
+  it("insérer un fragment dans une scène (#240) : début ou fin, jamais une carte d'un autre type", async () => {
+    const { state, store } = fakeStore("roman");
+    state.cards.push(card({ id: "f1", type: "fragment", title: "Réplique", html: "<p>Qui est là ?</p>" }));
+    const res = await applyMcpRequest({ id: "1", tool: "insert_card_into_scene", args: { card: "Réplique", scene: "1", where: "start" } }, store, fr);
+    expect(res.ok).toBe(true);
+    expect(state.calls).toContain("insert:f1:s1:start");
+    expect((await applyMcpRequest({ id: "2", tool: "insert_card_into_scene", args: { card: "f1", scene: "1" } }, store, fr)).ok).toBe(true);
+    expect(state.calls).toContain("insert:f1:s1:end");
+    expect((await applyMcpRequest({ id: "3", tool: "insert_card_into_scene", args: { card: "Inès Morvan", scene: "1" } }, store, fr)).ok).toBe(false);
   });
 
   it("série : épisodes et saisons désignés par numéro, « 2.1 », titre ou identifiant", () => {

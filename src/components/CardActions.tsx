@@ -13,7 +13,7 @@ import { openPlay } from "../interactive/playState";
 import { askStoryChoice } from "./StoryChoices";
 import { useInteractive } from "../interactive/useInteractive";
 
-export function CardActions({ id, hasImage, title = "", isCharacter = false, follow = false }: { id: string; hasImage: boolean; title?: string; isCharacter?: boolean; follow?: boolean }) {
+export function CardActions({ id, hasImage, title = "", isCharacter = false, follow = false, insertable = false }: { id: string; hasImage: boolean; title?: string; isCharacter?: boolean; follow?: boolean; insertable?: boolean }) {
   const all = useT();
   const t = all.card;
   const open = useCosmos((s) => s.cardMenu === id);
@@ -67,6 +67,8 @@ export function CardActions({ id, hasImage, title = "", isCharacter = false, fol
     ...storyItems,
     // Photos libres ou fichier de l'appareil : la fenêtre propose les deux.
     [hasImage ? t.changeImage : t.addImage, () => useCosmos.getState().openPhotos({ kind: "card", id })],
+    // Fragment ou Idée écrits (#240) : leur texte rejoint une scène existante.
+    ...(insertable ? [[all.insertCard.menu, () => useCosmos.getState().openInsertIntoScene(id)] as [string, () => void]] : []),
     [t.filterHere, () => useCosmos.getState().setFilterCard(id)],
     ...(follow && !interactive ? [[all.thread.menu, () => useCosmos.getState().readThread(id)] as [string, () => void]] : []),
     // Copier : Cmd/Ctrl + V (ou Coller du menu Édition) la recrée ; le presse-papiers reçoit aussi son texte.

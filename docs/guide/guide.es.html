@@ -192,6 +192,7 @@
   <li>La <a href="#biblia">Biblia</a> se llena sola: bajo cada ficha, las escenas donde aparece.</li>
   <li>Más tarde, el <a href="#esquema">Esquema</a> sin estructura muestra el orden de tus escenas; una estructura te ayuda entonces a comprobar el ritmo.</li>
   <li>Lo que cortas va al <span class="ui">Congelador</span>: nada se pierde.</li>
+  <li>Un trozo de texto que todavía no tiene lugar: una tarjeta <span class="ui">Fragmento</span> en el lienzo, que insertarás más tarde en una escena (ver «Los fragmentos»).</li>
 </ol>
 <div class="tip" data-label="Déjalo para más tarde"><p>Las fichas que rellenar y el asistente de personaje: te servirán en la reescritura.</p></div>
 
@@ -259,7 +260,7 @@
   <li>la tecla <kbd>N</kbd>, cuando no estás escribiendo en una tarjeta.</li>
 </ul>
 <p>La tarjeta nace donde has hecho clic, nunca encima de otra. El cursor está en su <strong>título</strong>; <kbd>Intro</kbd> pasa al <strong>texto</strong> de la tarjeta.</p>
-<p>La flecha a la derecha de <span class="ui">Tarjeta nueva</span> abre la lista de todos los tipos: una tarjeta vacía, un personaje, un lugar, una escena, una trama, un grupo, un objeto, un acontecimiento, una regla, un secreto, un tema, una pregunta, una imagen (foto libre o imagen del dispositivo), un enlace o un documento PDF.</p>
+<p>La flecha a la derecha de <span class="ui">Tarjeta nueva</span> abre la lista de todos los tipos: una tarjeta vacía, un personaje, un lugar, una escena, un fragmento, una trama, un grupo, un objeto, un acontecimiento, una regla, un secreto, un tema, una pregunta, una imagen (foto libre o imagen del dispositivo), un enlace o un documento PDF.</p>
 <figure class="small"><img src="images/es/nouvelle-carte-menu.jpg"><figcaption>El menú «Tarjeta nueva».</figcaption></figure>
 
 <h3>Los tipos de tarjeta</h3>
@@ -269,6 +270,7 @@
   <tr><td><span class="ui">Personaje</span></td><td>Una persona de la historia, con su ficha, su motor y su arco en la Biblia.</td></tr>
   <tr><td><span class="ui">Lugar</span> (<span class="ui">Localización</span> en un guion)</td><td>Un escenario, con su época, su ambiente, lo que ocurre en él.</td></tr>
   <tr><td><span class="ui">Escena</span></td><td>Una escena del relato. Su texto es el del Manuscrito o del Guion.</td></tr>
+  <tr><td><span class="ui">Fragmento</span></td><td>Texto ya escrito (una réplica, una descripción, una escena a medio hacer) que espera su lugar. Se queda en el lienzo, fuera del esquema, del Manuscrito y de la Biblia, hasta que se convierte en escena o se une a una escena existente.</td></tr>
   <tr><td><span class="ui">Trama</span></td><td>Una línea argumental (principal, secundaria, romántica…) con su pregunta dramática.</td></tr>
   <tr><td><span class="ui">Grupo</span></td><td>Una familia, un clan, una empresa, una banda: lo que quiere, cómo funciona, sus medios. Sus miembros son los personajes unidos a él por un hilo.</td></tr>
   <tr><td><span class="ui">Objeto</span></td><td>Una cosa que cuenta en la historia: de dónde viene, para qué sirve, lo que simboliza, dónde está.</td></tr>
@@ -329,10 +331,21 @@
   <li><span class="ui">Añadir una imagen</span> o <span class="ui">Cambiar la imagen</span>;</li>
   <li><span class="ui">Filtrar por esta tarjeta</span>: mostrar solo esta tarjeta y sus vecinas (unidas por un hilo o una mención);</li>
   <li><span class="ui">Copiar la tarjeta</span> y <span class="ui">Duplicar la tarjeta</span>;</li>
+  <li><span class="ui">Insertar en una escena…</span> (tarjeta Fragmento o Idea escrita): ver «Los fragmentos»;</li>
   <li><span class="ui">Renombrar en todas partes…</span>: cambiar el nombre de la tarjeta y sustituirlo también en todo el texto (ver el Manuscrito, «Buscar y reemplazar»).</li>
 </ul>
 <figure class="small"><img src="images/es/carte-menu.jpg"><figcaption>El menú ⋯ de una tarjeta.</figcaption></figure>
 <p>El botón de la ficha (la pequeña página) de una tarjeta con tipo abre su ficha en la Biblia.</p>
+
+<h3>Los fragmentos: texto que espera su lugar</h3>
+<p>Una historia empieza a menudo con trozos de texto: una réplica, un intercambio entre dos personajes, una descripción, una escena a medio escribir, y todavía no sabes adónde irán. Es más que una idea, porque el texto ya está escrito, pero todavía no es una escena: quizá acabe siendo un pasaje de una escena. Ponlo en una tarjeta <span class="ui">Fragmento</span> (menú <span class="ui">Tarjeta nueva</span>, grupo <span class="ui">Historia</span>, o <kbd>/</kbd> en una tarjeta).</p>
+<p>Un fragmento se escribe como una escena, en grande con <span class="ui">Ampliar la tarjeta</span>, que también muestra su número de palabras. Se queda en el lienzo: no entra ni en el esquema, ni en el Manuscrito, ni en la Biblia, ni en las exportaciones. Los hilos y las menciones <kbd>@</kbd> lo unen a personajes, lugares, escenas u otros fragmentos, como cualquier tarjeta. <span class="ui">Organizar</span> los reúne en un marco <span class="ui">Fragmentos</span>.</p>
+<p>Cuando su lugar se aclara, dos caminos:</p>
+<ul>
+  <li><strong>Se convierte en escena</strong>: <kbd>/</kbd> y luego <span class="ui">Escena</span>. Su texto pasa a ser el texto de la escena, aunque sea corto.</li>
+  <li><strong>Se une a una escena existente</strong>: <span class="ui">Insertar en una escena…</span>, en su menú <span class="ui">⋯</span> o en la tarjeta ampliada. Elige <span class="ui">Al final de la escena</span> o <span class="ui">Al principio de la escena</span>, y luego la escena. Su texto entra sin su título (en un guion, un bloque de acción por párrafo), sus hilos pasan a la escena y la tarjeta va a la papelera. El mensaje <span class="ui">Insertado en</span> propone <span class="ui">Deshacer</span>, que lo deja todo como estaba. Para insertarlo en un punto preciso del texto, pasa por el Manuscrito («Insertar una tarjeta en el cursor»).</li>
+</ul>
+<div class="tip" data-label="Consejo"><p>¿Ya sabes en qué escena irá un fragmento, sin querer ponerlo ahí todavía? Únelo a esa escena con un hilo, o con el <span class="ui">+</span> del recuadro <span class="ui">Escenas</span> de la tarjeta ampliada. Al insertarlo, esa escena aparece primero en la lista, marcada <span class="ui">Con un hilo</span>. Una tarjeta Idea escrita también puede unirse a una escena de la misma manera.</p></div>
 
 <h3>Imágenes, enlaces y documentos</h3>
 <p>El lienzo también tiene tus fuentes a mano:</p>
@@ -597,6 +610,9 @@
 
 <h3>El Congelador</h3>
 <p>Un pasaje del que dudas no tiene por qué borrarse. Mata a tus <em>darlings</em> sin perderlos: selecciónalo y pulsa <kbd>Ctrl</kbd> <kbd>Mayús</kbd> <kbd>K</kbd> (o, en una pantalla táctil, toca el botón del Congelador en la barra de la selección): sale del texto y va al <span class="ui">Congelador</span> de la columna derecha, con la escena de la que viene. <span class="ui">Devolver a su sitio</span> lo vuelve a poner exactamente donde estaba; si el texto ha cambiado entretanto, va al lugar más cercano, y al final de la escena en curso si la escena de origen ya no existe. El Congelador se guarda en el proyecto. Un pasaje tiene que estar dentro de una sola escena.</p>
+
+<h3>Insertar una tarjeta en el cursor</h3>
+<p>Coloca el cursor donde debe ir el texto y luego menú <span class="ui">⋯</span> › <span class="ui">Insertar una tarjeta aquí…</span> (también en la paleta de comandos y, en Mac, en el menú Edición). La ventana lista tus fragmentos y luego tus ideas escritas, primero las que están unidas a la escena por un hilo; escribe unas palabras para buscar. El texto de la tarjeta entra en el cursor, sin su título, y la tarjeta va a la papelera; <span class="ui">Deshacer</span> quita el texto y devuelve la tarjeta. En un guion, pasa por el lienzo (<span class="ui">Insertar en una escena…</span>, al principio o al final de la escena).</p>
 
 <h3>Los paneles</h3>
 <p>La pestaña <span class="ui">Escena</span> de la columna derecha está hecha de secciones (estado y punto de vista, personajes, tramas y lugar, preparaciones, sinopsis, lugar de la escena, citados en el texto, congelador, estadísticas). Toca el título de una sección para plegarla o desplegarla. <span class="ui">Customize this panel</span>, al pie de la pestaña, marca las secciones que se muestran y cambia su orden con las flechas; <span class="ui">Default order</span> lo devuelve todo como al principio. El ajuste vale para el dispositivo, para el Manuscrito como para el Guion.</p>

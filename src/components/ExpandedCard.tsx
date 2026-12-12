@@ -4,7 +4,7 @@
 
 import { SceneSetupsBox } from "./SceneSetups";
 import { useEffect, useRef } from "react";
-import { useT } from "../i18n";
+import { fmt, useT } from "../i18n";
 import { useVocab } from "../vocab";
 import { useCosmos } from "../store";
 import { typeColor, type CardData } from "../types";
@@ -20,6 +20,8 @@ import { PovPicker } from "./PovPicker";
 import { MoreMenu, useKeyHint } from "./MoreMenu";
 import { CardScenes, SceneLinks } from "./LinkedCards";
 import { ScenePlace } from "./ScenePlace";
+import { canInsertIntoScene } from "../insertCard";
+import { countWords, isBlank } from "../manuscript";
 import { SceneIssue } from "./SceneIssue";
 import { useInteractive } from "../interactive/useInteractive";
 
@@ -148,6 +150,15 @@ export function ExpandedCard({ card }: { card: CardData }) {
           <div className="expanded-body">
             <BibleBody card={card} />
           </div>
+          {/* Fragment ou Idée écrits (#239, #240) : ses mots, et son texte peut rejoindre une scène. */}
+          {canInsertIntoScene(card.type) && !isBlank(card.html) && (
+            <div className="expanded-insert">
+              {card.type === "fragment" && <span className="expanded-words">{((n) => (n === 1 ? t.insertCard.wordsOne : fmt(t.insertCard.words, { n })))(countWords(card.html))}</span>}
+              <button type="button" className="ghost-button" onClick={() => useCosmos.getState().openInsertIntoScene(card.id)}>
+                {t.insertCard.menu}
+              </button>
+            </div>
+          )}
           <CardSheet card={card} />
           <CardScenes id={card.id} type={card.type} />
         </>
