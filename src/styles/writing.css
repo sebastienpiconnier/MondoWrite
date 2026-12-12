@@ -696,7 +696,7 @@ kbd { display: inline-block; min-width: 1.6em; padding: 1px 6px; border: 1px sol
 .draft-body .draft-editor { min-height: 296px; outline: none; }
 .draft-body .draft-editor p { margin: 0 0 0.6em; }
 .expanded-open { align-self: flex-start; }
-/* Fragment ou Idée écrits (#239, #240) : ses mots, et « Insérer dans une scène… ». */
+/* Idée écrite (#240) : ses mots, et « Insérer dans une scène… ». */
 .expanded-insert { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
 .expanded-words { font-size: 0.8125rem; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .expanded-insert .ghost-button { min-height: 44px; }

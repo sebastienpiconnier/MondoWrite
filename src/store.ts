@@ -236,7 +236,7 @@ export interface CosmosState {
   /** Défait une fusion : l'étape d'historique si c'est encore la dernière (sinon la carte revient de la corbeille), puis les textes et les commentaires d'avant. */
   undoMerge: (undo: MergeUndo) => void;
   /**
-   * « Insérer dans une scène… » (#240) : le texte d'une carte Fragment ou Idée rejoint la scène `sceneId` (début ou fin ;
+   * « Insérer dans une scène… » (#240) : le texte d'une carte Idée rejoint la scène `sceneId` (début ou fin ;
    * roman : son manuscrit, scénario : des blocs d'action), ses fils passent à la scène et la carte part à la corbeille,
    * sans message. Une étape d'historique. Rend de quoi l'annuler (`undoMerge`), ou null si ce n'est pas possible
    * (carte vide ou d'un autre type, scène réservée par un coauteur, mode Relecteur).
@@ -249,7 +249,7 @@ export interface CosmosState {
   openInsertIntoScene: (cardId: string | null) => void;
   /**
    * Manuscrit d'un roman : scène du curseur où insérer une carte (fenêtre « Insérer une carte ici… », même dialogue
-   * `insert`, qui liste alors les Fragments et Idées). État d'affichage.
+   * `insert`, qui liste alors les Idées écrites). État d'affichage.
    */
   insertCaretScene: string | null;
   openInsertAtCaret: (sceneId: string) => void;
@@ -2294,14 +2294,7 @@ export const useCosmos = create<CosmosState>((set, get) => {
       return id;
     },
     openInBible: (id, assistant = false) => {
-      const target = get().nodes.find((n) => n.id === id);
-      if (!target) return;
-      // Un Fragment (#239) n'a pas de fiche dans la Bible : il s'ouvre en grand sur le canevas, où il vit.
-      if (target.data.type === "fragment") {
-        if (get().view !== "toile") get().setView("toile");
-        get().expandCard(id);
-        return;
-      }
+      if (!get().nodes.some((n) => n.id === id)) return;
       // Venu de l'écriture : on retient la scène et le curseur pour y revenir d'un clic (bouton de la Bible).
       const caret = get().view === "manuscrit" ? currentCaret() : null;
       const bibleReturn = caret?.scene ? { scene: caret.scene, ...(caret.el !== undefined ? { el: caret.el } : {}), ...(caret.offset !== undefined ? { offset: caret.offset } : {}) } : get().view === "bible" ? get().bibleReturn : null;
@@ -4381,9 +4374,6 @@ export const useCosmos = create<CosmosState>((set, get) => {
       record(typed ? `card:${id}:${keys[0]}` : "");
       const before = get().nodes.find((n) => n.id === id)?.data;
       const leavesScene = before?.type === "scene" && patch.type !== undefined && patch.type !== "scene";
-      // Un Fragment (#239) qui devient Scène : son texte est déjà celui de la scène, même court (jamais un synopsis).
-      const fragmentText = before?.type === "fragment" && patch.type === "scene" && !isBlank(before.html);
-      const isSceneText = (html: string | undefined) => fragmentText || notesAreSceneText(html);
       let nodes = get().nodes.map((n) => {
         if (n.id !== id) return n;
         const data = { ...n.data, ...patch };
@@ -4427,7 +4417,7 @@ export const useCosmos = create<CosmosState>((set, get) => {
       // devient le texte de la scène (manuscrit), une ligne courte son synopsis.
       if (get().kind !== "scenario") nodes = nodes.map((n) => {
         if (n.id !== id) return n;
-        if (n.data.type === "scene" && isSceneText(n.data.html)) {
+        if (n.data.type === "scene" && notesAreSceneText(n.data.html)) {
           const text = withoutLeadingSynopsis(n.data.html!, n.data.fiche?.synopsis);
           const current = get().manuscript[id] ?? "";
           // Déjà là (aller-retour annulé : le manuscrit n'est pas dans l'historique) : rien n'est doublé.
@@ -4447,7 +4437,7 @@ export const useCosmos = create<CosmosState>((set, get) => {
         // Sinon son en-tête suit son titre.
         else if (typeof patch.title === "string") screenplay = renameHeading(screenplay, id, patch.title);
         // Scénario : un long texte dans les notes d'une Scène reliée devient le corps de sa scène (s'il est vide).
-        if (get().kind === "scenario" && card.type === "scene" && isSceneText(card.html)) {
+        if (get().kind === "scenario" && card.type === "scene" && notesAreSceneText(card.html)) {
           const at = headingOf(screenplay.elements, id);
           if (at >= 0 && sceneBody(screenplay.elements, at).length === 0) {
             const synopsis = sceneSynopsis(screenplay.elements, at);

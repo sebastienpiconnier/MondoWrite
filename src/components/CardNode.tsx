@@ -515,8 +515,8 @@ function CardNodeImpl({ id, data, selected, width }: NodeProps<CardNodeT>) {
             {sceneNumber}
           </span>
         )}
-        {/* Fiche dans la Bible : toutes les cartes typées en ont une (les idées en vrac n'y sont qu'une liste, le Fragment n'y est pas). */}
-        {data.type !== "idee" && data.type !== "fragment" && (
+        {/* Fiche dans la Bible : toutes les cartes typées en ont une (les idées en vrac n'y sont qu'une liste). */}
+        {data.type !== "idee" && (
           <button
             type="button"
             className="card-delete card-bible nodrag"

@@ -946,7 +946,7 @@ impl Server {
       },
       {
         "name": "insert_card_into_scene",
-        "description": "Verse le texte d'une carte Fragment (ou Idée) dans une scène existante, au début ou à la fin de son texte (scénario : un bloc d'action par paragraphe). Le titre de la carte n'entre pas ; ses fils passent à la scène et la carte part à la corbeille (l'auteur peut annuler). / Moves a Snippet (or Idea) card's text into an existing scene, at its start or end; the card goes to the trash.",
+        "description": "Verse le texte d'une carte Idée (note ou fragment déjà écrit) dans une scène existante, au début ou à la fin de son texte (scénario : un bloc d'action par paragraphe). Le titre de la carte n'entre pas ; ses fils passent à la scène et la carte part à la corbeille (l'auteur peut annuler). / Moves an Idea card's text (a note or an already written snippet) into an existing scene, at its start or end; the card goes to the trash.",
         "inputSchema": { "type": "object", "properties": { "project": project, "card": { "type": "string" }, "scene": { "type": "string" }, "where": { "type": "string", "enum": ["start", "end"], "description": "Début ou fin du texte de la scène (fin par défaut)." } }, "required": ["card", "scene"] }
       },
       {

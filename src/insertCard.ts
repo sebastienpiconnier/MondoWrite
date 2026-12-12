@@ -1,4 +1,5 @@
-// « Insérer dans une scène… » (#240) : le texte d'une carte Fragment (#239) ou Idée rejoint une scène existante,
+// « Insérer dans une scène… » (#240) : le texte d'une carte Idée (une note, ou un fragment déjà écrit qui attend sa
+// place, #238) rejoint une scène existante,
 // au début ou à la fin de son texte, et la carte part à la corbeille. Fonctions pures ; le store les assemble
 // (`insertCardIntoScene`, `insertIntoScene`), et « Annuler » passe par `undoMerge`, comme une fusion de scènes.
 
@@ -11,8 +12,8 @@ import { isBlank } from "./manuscript";
 /** Où le texte de la carte entre dans la scène. */
 export type InsertWhere = "start" | "end";
 
-/** Types de carte dont le texte peut rejoindre une scène. */
-export const INSERTABLE: readonly CardType[] = ["fragment", "idee"];
+/** Types de carte dont le texte peut rejoindre une scène : l'Idée, qui tient aussi lieu de fragment (pas de type à part, #239 écartée). */
+export const INSERTABLE: readonly CardType[] = ["idee"];
 export const canInsertIntoScene = (type: CardType) => INSERTABLE.includes(type);
 
 /** Roman : le texte de la carte (sa mise en forme gardée) avant ou après celui de la scène. Le titre de la carte n'entre pas. */
@@ -39,7 +40,7 @@ export function insertScreenplayText(elements: ScreenplayElement[], sceneId: str
 
 /**
  * Les éléments déjà reliés à `anchor` par un fil (dans un sens ou l'autre) d'abord, chacun dans l'ordre reçu : la
- * scène pressentie pour un fragment, les fragments pressentis pour une scène.
+ * scène pressentie pour une idée, les idées pressenties pour une scène.
  */
 export function linkedFirst(ids: readonly string[], anchor: string, edges: readonly { source: string; target: string }[]): { id: string; linked: boolean }[] {
   const near = new Set(edges.flatMap((e) => (e.source === anchor ? [e.target] : e.target === anchor ? [e.source] : [])));

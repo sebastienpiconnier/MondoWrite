@@ -322,9 +322,9 @@ describe("application d'une demande", () => {
     expect(state.manuscript).toMatchObject({ s1: "<p>Un.</p>", cut: "<p>Deux.</p>" });
   });
 
-  it("insérer un fragment dans une scène (#240) : début ou fin, jamais une carte d'un autre type", async () => {
+  it("insérer une idée dans une scène (#240) : début ou fin, jamais une carte d'un autre type", async () => {
     const { state, store } = fakeStore("roman");
-    state.cards.push(card({ id: "f1", type: "fragment", title: "Réplique", html: "<p>Qui est là ?</p>" }));
+    state.cards.push(card({ id: "f1", type: "idee", title: "Réplique", html: "<p>Qui est là ?</p>" }));
     const res = await applyMcpRequest({ id: "1", tool: "insert_card_into_scene", args: { card: "Réplique", scene: "1", where: "start" } }, store, fr);
     expect(res.ok).toBe(true);
     expect(state.calls).toContain("insert:f1:s1:start");

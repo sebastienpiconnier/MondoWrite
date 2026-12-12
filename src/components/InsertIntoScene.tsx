@@ -1,9 +1,9 @@
 // Fenêtre d'insertion (#240), dialogue `insert`, dans deux sens :
-// - « Insérer dans une scène… » (menu ⋯ d'une carte Fragment ou Idée, carte agrandie) : on choisit la scène (ordre
+// - « Insérer dans une scène… » (menu ⋯ d'une carte Idée écrite, carte agrandie) : on choisit la scène (ordre
 //   du récit) et l'endroit (fin ou début de son texte) ; le store fait le reste (`insertIntoScene`).
-// - « Insérer une carte ici… » (Manuscrit d'un roman) : on choisit le Fragment ou l'Idée, dont le texte entre au
+// - « Insérer une idée ici… » (Manuscrit d'un roman) : on choisit l'Idée, dont le texte entre au
 //   curseur (`insertAtCaret`, inscrit par la vue Manuscrit).
-// Dans les deux cas, ce qui est déjà relié par un fil (la scène du fragment, les fragments de la scène) vient en
+// Dans les deux cas, ce qui est déjà relié par un fil (la scène de l'idée, les idées de la scène) vient en
 // tête. Clavier : flèches, Entrée ; doigt et souris : toucher une ligne.
 
 import { useMemo, useRef, useState } from "react";
@@ -53,10 +53,10 @@ export function InsertIntoSceneDialog() {
     const wordsLabel = (n: number) => (n === 1 ? t.wordsOne : fmt(t.words, { n }));
     const byId = new Map(nodes.map((n) => [n.id, n.data]));
     if (toCaret) {
-      // Les Fragments, puis les Idées écrites, dans l'ordre du canevas.
+      // Les Idées écrites, dans l'ordre du canevas (de haut en bas, puis de gauche à droite).
       const ids = [...nodes]
         .filter((n) => canInsertIntoScene(n.data.type) && plainText(n.data.html ?? "").trim())
-        .sort((a, b) => (a.data.type === b.data.type ? a.position.y - b.position.y || a.position.x - b.position.x : a.data.type === "fragment" ? -1 : 1))
+        .sort((a, b) => a.position.y - b.position.y || a.position.x - b.position.x)
         .map((n) => n.id);
       return linkedFirst(ids, anchor, edges).map(({ id, linked }) => {
         const c = byId.get(id)!;

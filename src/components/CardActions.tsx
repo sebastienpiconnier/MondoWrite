@@ -67,7 +67,7 @@ export function CardActions({ id, hasImage, title = "", isCharacter = false, fol
     ...storyItems,
     // Photos libres ou fichier de l'appareil : la fenêtre propose les deux.
     [hasImage ? t.changeImage : t.addImage, () => useCosmos.getState().openPhotos({ kind: "card", id })],
-    // Fragment ou Idée écrits (#240) : leur texte rejoint une scène existante.
+    // Idée écrite (#240) : son texte rejoint une scène existante.
     ...(insertable ? [[all.insertCard.menu, () => useCosmos.getState().openInsertIntoScene(id)] as [string, () => void]] : []),
     [t.filterHere, () => useCosmos.getState().setFilterCard(id)],
     ...(follow && !interactive ? [[all.thread.menu, () => useCosmos.getState().readThread(id)] as [string, () => void]] : []),

@@ -66,7 +66,7 @@ const ENGLISH_TYPES: Record<string, CardType> = {
   idea: "idee", character: "personnage", place: "lieu", location: "lieu", setting: "lieu", scene: "scene", plot: "intrigue", subplot: "intrigue",
   storyline: "intrigue", group: "groupe", faction: "groupe", object: "objet", item: "objet", prop: "objet", event: "evenement", rule: "regle",
   term: "terme", word: "terme", glossary: "terme", jargon: "terme", slang: "terme",
-  snippet: "fragment", fragment: "fragment", excerpt: "fragment", passage: "fragment",
+  snippet: "idee", fragment: "idee", excerpt: "idee", passage: "idee",
   secret: "secret", theme: "theme", question: "question", link: "lien", episode: "episode",
 };
 
@@ -460,7 +460,7 @@ export interface McpStore {
   setPlanTemplate: (template: PlanTemplate) => void;
   nextMergeable: (id: string) => string | null;
   joinScenes: (from: string, into: string) => boolean;
-  /** « Insérer dans une scène… » (#240) : le texte d'une carte Fragment ou Idée rejoint la scène, la carte part à la corbeille. */
+  /** « Insérer dans une scène… » (#240) : le texte d'une carte Idée rejoint la scène, la carte part à la corbeille. */
   insertCardIntoScene: (card: string, scene: string, where: InsertWhere) => boolean;
   splitScene: (afterId: string, html: string) => string | null;
   trash: (ids: string[]) => void;
@@ -1102,7 +1102,7 @@ export async function applyMcpRequest(req: McpRequest, store: McpStore, t: Messa
 
     case "insert_card_into_scene": {
       const card = findCard(cards.filter((c) => canInsertIntoScene(c.type)), str(a.card));
-      if (!card) return fail(`Carte Fragment ou Idée introuvable : « ${str(a.card)} ».`);
+      if (!card) return fail(`Carte Idée introuvable : « ${str(a.card)} ».`);
       const scene = findScene(store, str(a.scene));
       if (!scene || scene.id.startsWith("@")) return fail(`Scène introuvable : « ${str(a.scene)} ».`);
       const where: InsertWhere = str(a.where) === "start" ? "start" : "end";

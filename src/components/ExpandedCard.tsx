@@ -150,10 +150,10 @@ export function ExpandedCard({ card }: { card: CardData }) {
           <div className="expanded-body">
             <BibleBody card={card} />
           </div>
-          {/* Fragment ou Idée écrits (#239, #240) : ses mots, et son texte peut rejoindre une scène. */}
+          {/* Idée écrite (#240) : ses mots, et son texte peut rejoindre une scène. */}
           {canInsertIntoScene(card.type) && !isBlank(card.html) && (
             <div className="expanded-insert">
-              {card.type === "fragment" && <span className="expanded-words">{((n) => (n === 1 ? t.insertCard.wordsOne : fmt(t.insertCard.words, { n })))(countWords(card.html))}</span>}
+              {<span className="expanded-words">{((n) => (n === 1 ? t.insertCard.wordsOne : fmt(t.insertCard.words, { n })))(countWords(card.html))}</span>}
               <button type="button" className="ghost-button" onClick={() => useCosmos.getState().openInsertIntoScene(card.id)}>
                 {t.insertCard.menu}
               </button>

@@ -1,18 +1,15 @@
 // @vitest-environment happy-dom
-// Fragments (#239) et « Insérer dans une scène… » (#240) : un texte écrit qui attend sa place, hors du récit, qui
-// devient Scène ou rejoint une scène existante sans rien perdre.
+// « Insérer dans une scène… » (#240) : le texte d'une carte Idée (note, ou fragment déjà écrit qui attend sa place)
+// rejoint une scène existante, au début, à la fin ou au curseur du Manuscrit, sans rien perdre.
 
 import { afterEach, describe, expect, it } from "vitest";
 import { useCosmos } from "../store";
 import { useSettings } from "../settings";
-import { EMPTY_PLAN, planOrder } from "../plan";
-import { bookOrder, storyScenes } from "../book";
-import { cardToFile, fileToCard } from "../storage/markdown";
+import { EMPTY_PLAN } from "../plan";
 import { canInsertIntoScene, insertNovelText, insertScreenplayText, linkedFirst } from "../insertCard";
 import { parse } from "../screenplay/parse";
 import { serialize } from "../screenplay/serialize";
 import { headingOf, sceneBody } from "../screenplay/sceneText";
-import { BIBLE_ORDER, CARD_TYPES } from "../types";
 
 const state = () => useCosmos.getState();
 const card = (id: string) => state().nodes.find((n) => n.id === id)?.data;
@@ -26,52 +23,13 @@ async function project(kind: "roman" | "scenario") {
 }
 afterEach(() => useSettings.setState({ lang: "en" }));
 
-/** Un fragment écrit, posé sur le canevas. */
+/** Une idée écrite, posée sur le canevas. */
 function fragment(html: string, title = "") {
-  const id = state().addCard({ x: 0, y: 600 }, "fragment");
+  const id = state().addCard({ x: 0, y: 600 });
   state().updateCard(id, { html });
   if (title) state().updateCard(id, { title });
   return id;
 }
-
-describe("le type Fragment", () => {
-  it("est un type de carte, sans rubrique dans la Bible", () => {
-    expect(CARD_TYPES).toContain("fragment");
-    expect(BIBLE_ORDER).not.toContain("fragment");
-  });
-
-  it("aller-retour Markdown : le type est gardé", () => {
-    const md = cardToFile({ id: "f1", type: "fragment", title: "Réplique", html: "<p>Qui est là ?</p>" });
-    expect(md).toContain("type: fragment");
-    expect(fileToCard(md)?.type).toBe("fragment");
-  });
-
-  it("n'entre ni dans le récit ni dans le livre", async () => {
-    await project("roman");
-    const scene = state().addCard({ x: 0, y: 0 }, "scene");
-    const f = fragment("<p>Elle monte.</p>");
-    expect(storyScenes(state().nodes)).toEqual([scene]);
-    expect(planOrder(state().plan, storyScenes(state().nodes))).not.toContain(f);
-    expect(bookOrder(state().nodes, state().plan)).not.toContain(f);
-  });
-
-  it("roman : un Fragment qui devient Scène garde son texte comme texte de la scène, même court", async () => {
-    await project("roman");
-    const f = fragment("<p>Elle monte.</p>");
-    state().updateCard(f, { type: "scene" });
-    expect(state().manuscript[f]).toBe("<p>Elle monte.</p>");
-    expect(card(f)?.html).toBe("");
-    expect(card(f)?.fiche?.synopsis).toBeUndefined();
-  });
-
-  it("une Idée courte qui devient Scène reste un synopsis (rien ne change pour elle)", async () => {
-    await project("roman");
-    const idea = state().addCard({ x: 0, y: 0 });
-    state().updateCard(idea, { html: "<p>Elle monte.</p>" });
-    state().updateCard(idea, { type: "scene" });
-    expect(state().manuscript[idea]).toBeUndefined();
-  });
-});
 
 describe("insérer : fonctions pures", () => {
   it("roman : avant ou après le texte de la scène ; scène vide : le texte seul", () => {
@@ -107,8 +65,7 @@ describe("insérer : fonctions pures", () => {
     ]);
   });
 
-  it("seuls un Fragment et une Idée peuvent rejoindre une scène", () => {
-    expect(canInsertIntoScene("fragment")).toBe(true);
+  it("seule une Idée peut rejoindre une scène", () => {
     expect(canInsertIntoScene("idee")).toBe(true);
     expect(canInsertIntoScene("personnage")).toBe(false);
     expect(canInsertIntoScene("scene")).toBe(false);
@@ -149,7 +106,7 @@ describe("insérer dans une scène (store)", () => {
   it("refuse une carte vide, un autre type, ou une cible qui n'est pas une scène", async () => {
     await project("roman");
     const scene = state().addCard({ x: 0, y: 0 }, "scene");
-    const empty = state().addCard({ x: 0, y: 300 }, "fragment");
+    const empty = state().addCard({ x: 0, y: 300 });
     const ines = state().addCard({ x: 300, y: 0 }, "personnage");
     state().updateCard(ines, { html: "<p>Gardienne.</p>" });
     const f = fragment("<p>Texte.</p>");
