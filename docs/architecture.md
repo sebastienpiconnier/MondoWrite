@@ -68,6 +68,7 @@ src/
   manuscript.ts         Manuscrit d'un roman : mots, cartes citées dans le texte, textes sans carte (fonctions pures)
   ribbon.ts             Ruban du récit : longueur réelle de chaque case (mots, pages), repères BEAT_TARGETS, cases loin de leur place (drifts), courbe du récit (fortuneCurve) (fonctions pures)
   sceneMerge.ts         Fusionner deux scènes (#23) : synopsis bout à bout (`joinSynopses`), fils rattachés sans doublon (`mergeEdges`), commentaires (`mergeComments`), scénario sans traverser une section (`mergeScreenplayScenes`), scène suivante du récit (`nextInStory`) (fonctions pures)
+  insertCard.ts         « Insérer dans une scène… » (#240) : types qui peuvent rejoindre une scène (`canInsertIntoScene` : Fragment, Idée), texte d'un roman avant ou après celui de la scène (`insertNovelText`), blocs d'action d'un scénario au début ou à la fin du corps (`insertScreenplayText`) (fonctions pures)
   citedCharacters.ts    Personnages à relier à une scène (#161) : texte des actions d'une scène (`actionText`), nommés sans fil et sans réplique (`citedToCheck`), scènes du récit concernées (`citedWithoutLink`, règle `citedUnlinked` de « Vérifier ») (fonctions pures)
   cardLinks.ts          « Relié à » au pied des cartes et fils masqués (fonctions pures)
   versions.ts           Versions d'une scène (1.13.0) : nom de fichier daté (`versionName`), en-tête écrit et relu (`versionFile`, `readVersionFile`), chemins sûrs (`isVersionName`, `versionPath`, `parseVersionPath`), dossier `SCENE_VERSIONS_DIR` (fonctions pures)
@@ -168,6 +169,7 @@ src/
     Updates.tsx         Bandeau « MondoWrite x.y.z est disponible », vérification au lancement (useLaunchUpdateCheck), réglage et bouton « Rechercher les mises à jour » (Réglages, À propos)
     Dialogs.tsx         Fenêtres « Raccourcis clavier » (Cmd/Ctrl+/), « À propos de MondoWrite », corbeille, liseuse, photos libres
     GoToPanel.tsx       Fenêtre « Aller à » (dialogue `goto`) : champ, liste des endroits, Entrée et flèches
+    InsertIntoScene.tsx Fenêtre « Insérer dans une scène… » (dialogue `insert`, #240) : fin ou début, recherche, scènes dans l'ordre du récit
     CommandPalette.tsx  Palette de commandes (dialogue `commands`, Cmd/Ctrl + K) : les commandes possibles ici, Entrée et flèches
     ReaderBar.tsx       Lecture à voix haute : Écouter, Pause, Reprendre, Arrêter, et le choix des voix (flèche à côté d'Écouter)
     useReader.ts        Moteur de la lecture (speechSynthesis du système, une phrase à la fois), état partagé (useReaderState)

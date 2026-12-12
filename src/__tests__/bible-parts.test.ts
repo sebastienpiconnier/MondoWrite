@@ -25,7 +25,10 @@ describe("parties de la Bible", () => {
     expect(order.slice(-4).every((t) => PART_OF[t] === "pourVous")).toBe(true);
     // Toutes les autres rubriques sont là, une seule fois.
     expect(new Set(order).size).toBe(order.length);
-    expect(order.length).toBe(CARD_TYPES.length - 2);
+    expect(order.length).toBe(CARD_TYPES.length - 3);
+    // Le Fragment (#239) n'a pas de rubrique, même glissé dans un réglage.
+    expect(order).not.toContain("fragment");
+    expect(bibleOrder({ order: [...DEFAULT_SECTIONS.order, "fragment"], hidden: [] })).not.toContain("fragment");
   });
 
   it("regroupe par partie et omet les parties vides", () => {

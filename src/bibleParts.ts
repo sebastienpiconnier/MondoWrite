@@ -31,6 +31,8 @@ export const PART_OF: Record<CardType, PartKey> = {
   lien: "pourVous",
   image: "pourVous",
   document: "pourVous",
+  // Le Fragment (#239) n'a pas de rubrique dans la Bible (absent de BIBLE_ORDER) ; sa partie ne sert qu'au typage.
+  fragment: "pourVous",
 };
 
 /** Partie réservée à l'auteur : jamais dans un document destiné à un tiers. */

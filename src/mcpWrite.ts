@@ -4,6 +4,7 @@
 // une seule étape d'annulation. Avant de remplacer le texte d'une scène, une version en est gardée.
 // La première partie (résolution, marques, Fountain) est pure et testée ; `applyMcpRequest` agit sur le store.
 
+import { canInsertIntoScene, type InsertWhere } from "./insertCard";
 import type { Messages } from "./i18n";
 import { CARD_TYPES, type CardData, type CardType, type ProjectKind } from "./types";
 import { vocab } from "./vocab";
@@ -65,6 +66,7 @@ const ENGLISH_TYPES: Record<string, CardType> = {
   idea: "idee", character: "personnage", place: "lieu", location: "lieu", setting: "lieu", scene: "scene", plot: "intrigue", subplot: "intrigue",
   storyline: "intrigue", group: "groupe", faction: "groupe", object: "objet", item: "objet", prop: "objet", event: "evenement", rule: "regle",
   term: "terme", word: "terme", glossary: "terme", jargon: "terme", slang: "terme",
+  snippet: "fragment", fragment: "fragment", excerpt: "fragment", passage: "fragment",
   secret: "secret", theme: "theme", question: "question", link: "lien", episode: "episode",
 };
 
@@ -458,6 +460,8 @@ export interface McpStore {
   setPlanTemplate: (template: PlanTemplate) => void;
   nextMergeable: (id: string) => string | null;
   joinScenes: (from: string, into: string) => boolean;
+  /** « Insérer dans une scène… » (#240) : le texte d'une carte Fragment ou Idée rejoint la scène, la carte part à la corbeille. */
+  insertCardIntoScene: (card: string, scene: string, where: InsertWhere) => boolean;
   splitScene: (afterId: string, html: string) => string | null;
   trash: (ids: string[]) => void;
   removeLink: (id: string) => void;
@@ -1094,6 +1098,17 @@ export async function applyMcpRequest(req: McpRequest, store: McpStore, t: Messa
       const ok = store.batch(() => store.joinScenes(next, scene.id));
       if (!ok) return fail("Fusion impossible.");
       return { ok: true, text: `« ${nextTitle} » fusionnée dans la scène « ${scene.title} ». Sa carte est à la corbeille. Les numéros des scènes ont changé.` };
+    }
+
+    case "insert_card_into_scene": {
+      const card = findCard(cards.filter((c) => canInsertIntoScene(c.type)), str(a.card));
+      if (!card) return fail(`Carte Fragment ou Idée introuvable : « ${str(a.card)} ».`);
+      const scene = findScene(store, str(a.scene));
+      if (!scene || scene.id.startsWith("@")) return fail(`Scène introuvable : « ${str(a.scene)} ».`);
+      const where: InsertWhere = str(a.where) === "start" ? "start" : "end";
+      const ok = store.batch(() => store.insertCardIntoScene(card.id, scene.id, where));
+      if (!ok) return fail("Insertion impossible : la carte est vide, ou la scène est réservée par un coauteur.");
+      return { ok: true, text: `Le texte de « ${card.title || typeLabel(card.type)} » est ${where === "start" ? "au début" : "à la fin"} de la scène « ${scene.title} ». La carte est à la corbeille.` };
     }
 
     case "split_scene": {

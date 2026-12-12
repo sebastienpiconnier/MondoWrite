@@ -36,11 +36,11 @@ const LIVE_MS: u128 = 8_000;
 /// Attente d'une réponse de l'app au plus.
 const ANSWER_MS: u64 = 20_000;
 /// Outils d'écriture : transmis à l'app ouverte, qui les applique avec ses règles (marque « IA », journal, annulation).
-const WRITE_TOOLS: [&str; 39] = [
+const WRITE_TOOLS: [&str; 40] = [
   "create_card", "update_card", "link_cards", "add_question", "create_scene", "set_scene_synopsis", "write_scene",
   "move_scene", "create_chapter", "rename_chapter", "move_chapter", "delete_chapter",
   "add_comment", "resolve_comment", "keep_version", "create_episode", "update_episode", "place_scene", "set_template",
-  "merge_scenes", "split_scene", "trash_card", "unlink_cards", "rename_everywhere", "replace_text", "set_cover",
+  "merge_scenes", "split_scene", "insert_card_into_scene", "trash_card", "unlink_cards", "rename_everywhere", "replace_text", "set_cover",
   "create_frame", "organize_canvas", "set_scene_fields",
   "update_link", "restore_card", "replace_passage", "add_character_question", "update_frame", "set_project",
   "set_choices", "remove_fact", "generate_image", "generate_images",
@@ -943,6 +943,11 @@ impl Server {
         "name": "merge_scenes",
         "description": "Fusionne la scène suivante dans celle-ci : texte, synopsis, fils et commentaires. La carte de la scène suivante part à la corbeille. Roman : même chapitre ; scénario : scènes qui se suivent. / Merges the next scene into this one.",
         "inputSchema": { "type": "object", "properties": { "project": project, "scene": { "type": "string" } }, "required": ["scene"] }
+      },
+      {
+        "name": "insert_card_into_scene",
+        "description": "Verse le texte d'une carte Fragment (ou Idée) dans une scène existante, au début ou à la fin de son texte (scénario : un bloc d'action par paragraphe). Le titre de la carte n'entre pas ; ses fils passent à la scène et la carte part à la corbeille (l'auteur peut annuler). / Moves a Snippet (or Idea) card's text into an existing scene, at its start or end; the card goes to the trash.",
+        "inputSchema": { "type": "object", "properties": { "project": project, "card": { "type": "string" }, "scene": { "type": "string" }, "where": { "type": "string", "enum": ["start", "end"], "description": "Début ou fin du texte de la scène (fin par défaut)." } }, "required": ["card", "scene"] }
       },
       {
         "name": "split_scene",

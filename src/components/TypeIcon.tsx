@@ -32,6 +32,13 @@ const PATHS: Record<CardType, ReactNode> = {
       <path d="M8 8l2.5-4.5M14 8l2.5-4.5" />
     </>
   ),
+  // Fragment (#239) : une page déchirée, quelques lignes de texte.
+  fragment: (
+    <>
+      <path d="M5 3h14v13l-2.5 1.5L14 16l-2.5 2L9 16.5 6.5 18 5 17z" />
+      <path d="M8 7h8M8 10.5h8M8 14h5" />
+    </>
+  ),
   intrigue: (
     <>
       <circle cx="6" cy="6" r="2.5" />

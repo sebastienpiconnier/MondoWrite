@@ -696,6 +696,10 @@ kbd { display: inline-block; min-width: 1.6em; padding: 1px 6px; border: 1px sol
 .draft-body .draft-editor { min-height: 296px; outline: none; }
 .draft-body .draft-editor p { margin: 0 0 0.6em; }
 .expanded-open { align-self: flex-start; }
+/* Fragment ou Idée écrits (#239, #240) : ses mots, et « Insérer dans une scène… ». */
+.expanded-insert { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.expanded-words { font-size: 0.8125rem; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.expanded-insert .ghost-button { min-height: 44px; }
 /* Scène vide : son synopsis en filigrane (texte indicatif sur plusieurs lignes, la scène grandit avec lui). */
 .draft-editor p.is-editor-empty:first-child { display: flow-root; }
 .draft-editor p.is-editor-empty:first-child::before { content: attr(data-placeholder); color: var(--placeholder); float: left; width: 100%; margin-right: -100%; font-style: italic; pointer-events: none; }
@@ -1115,6 +1119,11 @@ kbd { display: inline-block; min-width: 1.6em; padding: 1px 6px; border: 1px sol
 /* Fenêtre « Aller à » (GoToPanel) : un champ, puis la liste des endroits trouvés. */
 .app-dialog.is-goto { width: min(560px, calc(100vw - 32px)); }
 .goto h2 { margin: 0 0 12px; }
+/* « Insérer dans une scène… » (#240) : l'endroit, puis la liste des scènes (classes de « Aller à »). */
+.insert-scene .goto-hint { margin: 0 0 10px; }
+.insert-scene-where { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 0 0 10px; padding: 0; border: 0; }
+.insert-scene-where legend { padding: 0; margin-bottom: 4px; font-size: 0.8125rem; font-weight: 600; color: var(--ink-2); }
+.insert-scene-where label { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; cursor: pointer; }
 .goto-input { width: 100%; min-height: 44px; padding: 0 12px; border: 1px solid var(--line-2); border-radius: 10px; background: var(--surface); color: var(--ink); font: 1rem var(--font-ui); }
 .goto-input::placeholder { color: var(--placeholder); }
 .goto-input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }

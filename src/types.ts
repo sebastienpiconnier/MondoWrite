@@ -29,7 +29,10 @@ export type CardType =
   | "groupe"
   | "secret"
   // Vocabulaire du monde (#175) : mot inventé, gentilé, expression, juron… Rubrique « Glossaire », alphabétique.
-  | "terme";
+  | "terme"
+  // Fragment (#239) : du texte déjà écrit (réplique, description, scène à moitié faite) qui attend sa place. Hors du
+  // récit (ni Plan ni Manuscrit) et hors de la Bible ; il devient Scène par « / », ou rejoint une scène (#240).
+  | "fragment";
 
 /**
  * Nature du projet. Change le vocabulaire (Lieu → Décor, Plan → Séquencier…), le style des
@@ -41,7 +44,7 @@ export const PROJECT_KINDS: ProjectKind[] = ["roman", "scenario"];
 export const isProjectKind = (v: unknown): v is ProjectKind => v === "roman" || v === "scenario";
 
 /** Types dans l'ordre des menus. Libellés : i18n (`t.types[type]`). Couleurs : styles.css (`--type-<type>`). */
-export const CARD_TYPES: CardType[] = ["idee", "personnage", "lieu", "scene", "intrigue", "episode", "groupe", "objet", "evenement", "regle", "terme", "secret", "theme", "question", "image", "lien", "document"];
+export const CARD_TYPES: CardType[] = ["idee", "personnage", "lieu", "scene", "fragment", "intrigue", "episode", "groupe", "objet", "evenement", "regle", "terme", "secret", "theme", "question", "image", "lien", "document"];
 
 /**
  * Types proposés dans un projet (menus, filtres, rubriques). L'Épisode n'est plus proposé (novembre 2026) : les
@@ -52,7 +55,7 @@ export const CARD_TYPES: CardType[] = ["idee", "personnage", "lieu", "scene", "i
 export const typesFor = (_kind: ProjectKind, present = false, _film = false): CardType[] =>
   present ? CARD_TYPES : CARD_TYPES.filter((t) => t !== "episode");
 
-/** Ordre des parties de la bible : les personnages d'abord, les idées en vrac à la fin. */
+/** Ordre des parties de la bible : les personnages d'abord, les idées en vrac à la fin. Le Fragment (#239) n'y est pas : il n'a pas de rubrique. */
 export const BIBLE_ORDER: CardType[] = ["personnage", "intrigue", "lieu", "groupe", "objet", "evenement", "regle", "terme", "episode", "secret", "scene", "theme", "question", "image", "lien", "document", "idee"];
 
 /** Couleur d'un type, en variable CSS (s'adapte au mode clair/sombre). */

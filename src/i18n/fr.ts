@@ -488,6 +488,7 @@ export const fr = {
     regle: { label: "Règle", section: "Règles du monde", titlePlaceholder: "La règle, en quelques mots" },
     terme: { label: "Terme", section: "Glossaire", titlePlaceholder: "Le mot, tel qu’on l’écrit" },
     secret: { label: "Secret", section: "Secrets", titlePlaceholder: "Le secret, en quelques mots" },
+    fragment: { label: "Fragment", section: "Fragments", titlePlaceholder: "Titre (facultatif)" },
   },
 
   card: {
@@ -533,6 +534,7 @@ export const fr = {
     },
     newCard: {
       terme: "Un mot du monde : nom inventé, gentilé, juron…",
+      fragment: "Un texte écrit qui attend sa place",
       idee: "Une carte vide (touche N)",
       lien: "Colle ou tape une adresse",
       image: "Photo libre ou image de l’appareil",
@@ -1424,6 +1426,25 @@ export const fr = {
     removeNo: "Annuler",
     removed: "Sauvegardes supprimées.",
     removeFailed: "Ces sauvegardes n’ont pas pu être supprimées.",
+  },
+  insertCard: {
+    menu: "Insérer dans une scène…",
+    title: "Insérer « {title} » dans une scène",
+    titleUntitled: "Insérer ce texte dans une scène",
+    hint: "Le texte de la carte rejoint la scène choisie, sans son titre ; la carte part à la corbeille.",
+    search: "Chercher une scène",
+    results: "Scènes",
+    where: "Où ?",
+    end: "À la fin de la scène",
+    start: "Au début de la scène",
+    empty: "Aucune scène ne correspond.",
+    noScene: "Pas encore de scène. Crée une carte Scène, ou transforme cette carte en scène avec « / ».",
+    blank: "Cette carte est vide : rien à insérer.",
+    refused: "Impossible d’insérer ici : la scène est peut-être réservée par un coauteur.",
+    done: "Inséré dans « {into} »",
+    doneUntitled: "Inséré dans la scène",
+    words: "{n} mots",
+    wordsOne: "1 mot",
   },
   merge: {
     menu: "Fusionner avec la scène suivante",

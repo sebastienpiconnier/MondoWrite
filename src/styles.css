@@ -48,6 +48,7 @@
   --type-regle: #3d5a4a;
   --type-terme: #5c4a7a;
   --type-secret: #7c1d45;
+  --type-fragment: #4a6670;
   --backdrop: rgb(20 22 34 / 0.6); /* fond derrière une photo agrandie */
   --revisit: #ffe58a; /* « à reprendre » */
   --ia-mark: #8a3a9e; /* mode Atelier : soulignement des passages de l'IA, et repère « Atelier » (texte, 4,5:1) */
@@ -168,6 +169,7 @@
   --type-regle: #9fc7b0;
   --type-terme: #b9a8d8;
   --type-secret: #e98aa9;
+  --type-fragment: #8fb7c4;
   --backdrop: rgb(0 0 0 / 0.7);
   --revisit: #6b5a12;
   --ia-mark: #d9a3ea;

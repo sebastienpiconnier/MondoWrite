@@ -474,6 +474,7 @@ export const en: Messages = {
     document: { label: "Document", section: "Documents", titlePlaceholder: "Document title" },
     theme: { label: "Theme", section: "Themes", titlePlaceholder: "Theme" },
     question: { label: "Question", section: "To dig into", titlePlaceholder: "The question to dig into" },
+    fragment: { label: "Snippet", section: "Snippets", titlePlaceholder: "Title (optional)" },
   },
 
   card: {
@@ -519,6 +520,7 @@ export const en: Messages = {
     },
     newCard: {
       terme: "A word of the world: invented name, demonym, curse…",
+      fragment: "Written text waiting for its place",
       idee: "An empty card (N key)",
       lien: "Paste or type an address",
       image: "A free photo or an image from this device",
@@ -1632,6 +1634,25 @@ export const en: Messages = {
     removeNo: "Cancel",
     removed: "Backups deleted.",
     removeFailed: "These backups couldn’t be deleted.",
+  },
+  insertCard: {
+    menu: "Insert into a scene…",
+    title: "Insert “{title}” into a scene",
+    titleUntitled: "Insert this text into a scene",
+    hint: "The card’s text joins the chosen scene, without its title; the card goes to the trash.",
+    search: "Search for a scene",
+    results: "Scenes",
+    where: "Where?",
+    end: "At the end of the scene",
+    start: "At the start of the scene",
+    empty: "No scene matches.",
+    noScene: "No scene yet. Create a Scene card, or turn this card into a scene with “/”.",
+    blank: "This card is empty: nothing to insert.",
+    refused: "Can’t insert here: the scene may be reserved by a co-author.",
+    done: "Inserted into “{into}”",
+    doneUntitled: "Inserted into the scene",
+    words: "{n} words",
+    wordsOne: "1 word",
   },
   merge: {
     menu: "Merge with next scene",

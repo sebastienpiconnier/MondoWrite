@@ -1,7 +1,7 @@
 // Rubriques de la Bible : ordre et rubriques masquées, réglage de l'appareil (comme la présentation du Plan).
 // Fonctions pures. Une rubrique masquée disparaît du sommaire ; ses fiches restent des cartes du canevas.
 
-import { BIBLE_ORDER, CARD_TYPES, type CardType } from "./types";
+import { BIBLE_ORDER, type CardType } from "./types";
 
 export interface BibleSections {
   /** Ordre choisi. Un type absent (ajouté par une version plus récente) se range à sa place par défaut. */
@@ -11,7 +11,8 @@ export interface BibleSections {
 
 export const DEFAULT_SECTIONS: BibleSections = { order: BIBLE_ORDER, hidden: [] };
 
-const isType = (v: unknown): v is CardType => CARD_TYPES.includes(v as CardType);
+// Seuls les types qui ont une rubrique (le Fragment, #239, n'en a pas, même dans un réglage écrit à la main).
+const isType = (v: unknown): v is CardType => BIBLE_ORDER.includes(v as CardType);
 
 export function readSections(raw: unknown): BibleSections {
   if (!raw || typeof raw !== "object") return DEFAULT_SECTIONS;
