@@ -39,6 +39,7 @@ import { mcpAllows, mcpAvailable, startMcpBridge, syncMcpAccess } from "./mcp";
 import { publishOpenProject, useCosmos } from "./store";
 import { storage, webBuild } from "./storage";
 import { startPwa } from "./pwa";
+import { countVisit } from "./webStats";
 import { initKeychain } from "./secrets";
 import { isAppleKeyboard, isMobileOS, isTauri, markScrollbars } from "./platform";
 import { initAppMenu } from "./appMenu";
@@ -50,7 +51,11 @@ import { watchErrors } from "./bugReport";
 
 // Version web publiée (#224) : hors ligne, nouvelle version à recharger, fichiers ouverts depuis le système.
 // Petit module, aussi lu par le bandeau (PwaNotice) : importé directement, sans chargement à la demande.
-if (webBuild && import.meta.env.PROD) void startPwa();
+if (webBuild && import.meta.env.PROD) {
+  void startPwa();
+  // Une visite comptée par ouverture, comme les pages du site (#242).
+  countVisit();
+}
 
 // Dernières erreurs gardées pour « Signaler un bug » (À propos).
 watchErrors();

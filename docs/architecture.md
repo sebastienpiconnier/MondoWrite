@@ -302,6 +302,7 @@ src/
   webCopyReminder.ts    Version web sans dossier (#223) : rappel de copie (.zip) et place presque pleine à l'accueil (copyNotice, pur)
   capabilities.ts       Ce que la plateforme permet (#226) : assistant IA (canUseAssistant), lecture des pages (canReadPages), version web (inBrowser)
   pwa.ts                Version web installable (#224) : service worker, nouvelle version à recharger, fichiers ouverts depuis le système (launchQueue)
+  webStats.ts           Version web publiée : une visite par ouverture comptée par GoatCounter (#242), image vers `/count`, jamais dans l'app
   storage/
     paths.ts            Format du dossier projet
     index.ts            Choix du stockage, serialize / deserialize
