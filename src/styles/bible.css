@@ -168,6 +168,9 @@ textarea.bible-title, textarea.bible-hook { display: block; resize: none; overfl
 .breakdown-checks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .breakdown-checks label { display: flex; align-items: flex-start; gap: 8px; font-size: 0.875rem; color: var(--ink); cursor: pointer; }
 .breakdown-checks input { flex: none; width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--accent); }
+/* Statistiques › Dépouillement : export des feuilles (PDF) et de la liste (CSV), #244. */
+.breakdown-export { flex-wrap: wrap; align-items: center; gap: 8px; }
+.breakdown-export p { flex: 1 1 16rem; margin: 0; }
 .breakdown-checks .ai-quote { margin-left: 26px; }
 .breakdown-category { font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); }
 .breakdown-category-list ul { margin: 4px 0 14px; padding-left: 18px; font-size: 0.875rem; line-height: 1.6; color: var(--ink); }

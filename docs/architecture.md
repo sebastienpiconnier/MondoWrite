@@ -240,6 +240,7 @@ src/
     layout.ts           Gabarit de page (Letter, A4) : source unique pour le compteur et le futur PDF
     paginate.ts         Estimation des pages par comptage de lignes
     eighths.ts          Longueur d'une scène en huitièmes de page (#44) : `eighthsOf` (arrondi au huitième supérieur, au moins 1/8), `formatEighths` (« 3/8 », « 1 », « 1 2/8 »), `eighthsByCard`, lignes de paginate.ts (fonctions pures)
+    breakdownSheets.ts  Feuilles de dépouillement (#244) : une par scène non omise (numéro écrit ou rang, en-tête, décor, int./ext., moment, page, huitièmes, synopsis, personnages qui parlent, six catégories de la fiche), CSV une ligne par élément (`breakdownCsv`) (fonctions pures)
     omit.ts             Scènes omises (#46) : en-tête « OMIS » qui garde la place et le numéro (`omitScene`), note `[[cosmos:omitted:<id>]]` (`OMITTED_RE` de rules.ts), retour du texte à sa place (`unomitScene`, `omittedIndex`), `isOmitted` (fonctions pures)
     sequence.ts         Blocs (scènes, sections) et déplacement d'une scène entière
     sceneText.ts        Corps d'une scène (après en-tête et synopsis, jusqu'à la scène ou la section suivante), aperçu en texte
@@ -247,7 +248,7 @@ src/
     import.ts           Fichier Fountain (ou Screenplay déjà lu, importScreenplayModel) → projet scénario (cartes Scène, Personnage, Décor)
     fdxImport.ts        Fichier Final Draft (.fdx) → Screenplay (types de paragraphes, dialogue simultané, page de titre)
     titlePage.ts        Champs de la page de titre (titre, auteur, contact…) ↔ clés du fichier Fountain
-    export/             Exports : typeset.ts (composition en pages), pdf.ts, fdx.ts, index.ts (chargés à la demande), scriptPrint.ts (réglages du PDF, `scriptPdf`)
+    export/             Exports : typeset.ts (composition en pages), pdf.ts, fdx.ts, breakdownPdf.ts (feuilles de dépouillement, une page par scène et des pages « (suite) », #244), index.ts (chargés à la demande), scriptPrint.ts (réglages du PDF, `scriptPdf`)
     editor/             Éditeur TipTap : un nœud bloc par élément
       nodes.ts          Schéma (six éléments éditables + « preserved » pour le reste)
       convert.ts        Screenplay ↔ document ProseMirror (un élément = un nœud de premier niveau)

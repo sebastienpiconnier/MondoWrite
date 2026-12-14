@@ -3595,6 +3595,7 @@ export const fr = {
       costumes: "Costumes",
       figurants: "Figurants",
       vehicules: "Véhicules",
+      cascades: "Cascades",
       effets: "Effets",
     },
     // Champs à choix : valeurs écrites dans le fichier (jamais traduites), libellés ici.
@@ -4385,7 +4386,7 @@ export const fr = {
     breakdownScene: "Dépouiller cette scène",
     breakdownSceneHint: "L’IA lit les lignes d’action de la scène et propose des éléments, à cocher.",
     breakdownAll: "Dépouiller tout le scénario",
-    breakdownAllHint: "L’IA lit les lignes d’action de chaque scène et propose accessoires, costumes, figurants, véhicules et effets, à cocher. Rien n’entre sans ton accord.",
+    breakdownAllHint: "L’IA lit les lignes d’action de chaque scène et propose accessoires, costumes, figurants, véhicules, cascades et effets, à cocher. Rien n’entre sans ton accord.",
     breakdownProgress: "Lecture des scènes : lot {n} sur {total}…",
     breakdownNoScenes: "Aucune scène à dépouiller : il faut une scène reliée à sa carte, avec des lignes d’action.",
     breakdownNone: "Aucun élément à proposer.",
@@ -4400,7 +4401,14 @@ export const fr = {
     breakdownSceneCount: "{n} scènes :",
     listSep: ", ",
     openScene: "Ouvrir la scène « {title} »",
-    categories: { accessoires: "Accessoires", costumes: "Costumes", figurants: "Figurants", vehicules: "Véhicules", effets: "Effets" },
+    categories: { accessoires: "Accessoires", costumes: "Costumes", figurants: "Figurants", vehicules: "Véhicules", cascades: "Cascades", effets: "Effets" },
+    // Export du dépouillement (#244) : PDF une feuille par scène, CSV un élément par ligne.
+    breakdownExportPdf: "Feuilles en PDF",
+    breakdownExportCsv: "Liste en CSV",
+    breakdownExportHint: "Une feuille de dépouillement par scène (PDF), ou un élément par ligne pour un tableur (CSV).",
+    breakdownFile: "Dépouillement",
+    breakdownCsvHeaders: ["Scène", "En-tête", "Décor", "Int./ext.", "Moment", "Page", "Huitièmes", "Catégorie", "Élément"],
+    breakdownPdf: { title: "Feuille de dépouillement", scene: "Scène {n}", page: "Page {n}", length: "Longueur : {n}", location: "Décor :", setting: "Int./ext. :", time: "Moment :", synopsis: "Synopsis :", characters: "Personnages :", continued: "(suite)" },
   },
   // Images de référence générées (1.10.0, mode Atelier, ai/imageGen.ts) : OpenAI et OpenRouter seulement.
   imageGen: {

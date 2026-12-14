@@ -41,6 +41,9 @@ import {
 } from "../ai/structure";
 import { beatRows, breakdownScenes, storyParagraphs } from "../structureSources";
 import { useBeatText } from "./useBeatText";
+import { usePagination } from "./usePagination";
+import { storage } from "../storage";
+import { breakdownCsv, breakdownSheets } from "../screenplay/breakdownSheets";
 
 /** Service d'IA branché (ou null), et le nom des cartes dans un texte de l'IA (« Titre (type) »). */
 function useAi(): { config: AiConfig | null; names: CardNames; lang: string } {
@@ -422,6 +425,29 @@ export function BreakdownStats() {
     return order.flatMap((id) => (byId.get(id)?.type === "scene" ? [byId.get(id)!] : []));
   }, [nodes, screenplay]);
   const byCategory = useMemo(() => breakdownByCategory(scenes, lang), [scenes, lang]);
+  const pagination = usePagination(true);
+  const [exporting, setExporting] = useState(false);
+  // Export (#244) : une feuille par scène, relue au moment d'exporter (rien n'est gardé).
+  const sheetsNow = () => {
+    const st = useCosmos.getState();
+    return breakdownSheets(st.screenplay?.elements ?? [], st.nodes.map((n) => n.data), pagination);
+  };
+  const fileName = () => `${useCosmos.getState().title || "MondoWrite"} - ${s.breakdownFile}`;
+  const exportCsv = async () => {
+    const csv = `\ufeff${breakdownCsv(sheetsNow(), s.breakdownCsvHeaders, s.categories, lang)}`;
+    await storage.saveAs({ name: fileName(), extension: "csv", mime: "text/csv", data: new TextEncoder().encode(csv) }, "CSV");
+  };
+  const exportPdf = async () => {
+    setExporting(true);
+    try {
+      const { buildBreakdownPdf } = await import("../screenplay/export/breakdownPdf");
+      const st = useCosmos.getState();
+      const data = await buildBreakdownPdf(sheetsNow(), { paper: st.paper, projectTitle: st.title, strings: { ...s.breakdownPdf, categories: s.categories } });
+      await storage.saveAs({ name: fileName(), extension: "pdf", mime: "application/pdf", data }, "PDF");
+    } finally {
+      setExporting(false);
+    }
+  };
   const titleOf = (id: string) => scenes.find((c) => c.id === id)?.title.trim() || t.screenplay.untitledScene;
   const any = BREAKDOWN_FIELDS.some((f) => byCategory[f].length > 0);
   const open = (id: string) => {
@@ -449,6 +475,17 @@ export function BreakdownStats() {
         {job.message}
       </p>
       {job.items && job.items.length > 0 && <BreakdownProposals items={job.items} onDone={job.done} />}
+      {scenes.length > 0 && (
+        <div className="char-stats-tools breakdown-export">
+          <p className="muted">{s.breakdownExportHint}</p>
+          <button type="button" className="ghost-button" disabled={exporting} onClick={() => void exportPdf()}>
+            {s.breakdownExportPdf}
+          </button>
+          <button type="button" className="ghost-button" onClick={() => void exportCsv()}>
+            {s.breakdownExportCsv}
+          </button>
+        </div>
+      )}
       {!any ? (
         <p className="muted">{s.breakdownEmpty}</p>
       ) : (
