@@ -126,7 +126,7 @@ export const PLOT_COLORS = ["1", "2", "3", "4", "5", "6", "7", "8"] as const;
  * Dépouillement d'une scène de scénario (1.9.0) : texte libre, une entrée par ligne. Clés écrites dans le fichier,
  * jamais traduites ; une version d'avant les garde sans les montrer (`keep.fiche`). Montrées par BreakdownSheet.
  */
-export const BREAKDOWN_FIELDS = ["accessoires", "costumes", "figurants", "vehicules", "effets"] as const;
+export const BREAKDOWN_FIELDS = ["accessoires", "costumes", "figurants", "vehicules", "cascades", "effets"] as const;
 export type BreakdownField = (typeof BREAKDOWN_FIELDS)[number];
 export const isBreakdownField = (key: string): key is BreakdownField => (BREAKDOWN_FIELDS as readonly string[]).includes(key);
 /** `pov` (1.13.0) : personnage narrateur de la scène (identifiant d'une carte Personnage, voir `CARD_REF_FIELDS`). */

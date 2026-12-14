@@ -2,7 +2,7 @@
 // - Ranger les fils : des fils manquants entre cartes existantes, chacun justifié par un passage de l'auteur.
 // - Une question pour une case vide du gabarit (Plan d'un roman, séquencier d'un scénario).
 // - Rétro-bible : compléter les champs VIDES d'une fiche (personnage, lieu) avec ce que le texte dit déjà.
-// - Dépouillement d'un scénario : accessoires, costumes, figurants, véhicules, effets, tirés des lignes d'action.
+// - Dépouillement d'un scénario : accessoires, costumes, figurants, véhicules, cascades, effets, tirés des lignes d'action.
 // Règle du produit : l'IA propose, l'auteur décide. Tout ce qui revient du modèle passe par un `parse…` strict :
 // identifiants de cartes connus, champs permis, et chaque proposition qui s'appuie sur le texte doit citer un passage
 // retrouvé dans le texte de l'auteur (`locate` de vrac.ts), sinon elle est écartée. Les consignes complètes sont
@@ -488,7 +488,8 @@ const BREAKDOWN_HINTS: Record<BreakdownField, string> = {
   costumes: "wardrobe: clothes, uniforms, make-up that the action describes",
   figurants: "extras: background people, crowds, unnamed passers-by (not speaking characters)",
   vehicules: "vehicles: cars, boats, bikes, aircraft",
-  effets: "effects: special or visual effects, stunts, weather, fire, explosions, sound effects",
+  cascades: "stunts: falls, fights, car chases, dangerous actions that need a stunt performer",
+  effets: "effects: special or visual effects, weather, fire, explosions, sound effects (not stunts)",
 };
 
 export function breakdownPrompt(scenes: BreakdownScene[], lang: string): Prompt {

@@ -3532,6 +3532,7 @@ export const en: Messages = {
       costumes: "Wardrobe",
       figurants: "Extras",
       vehicules: "Vehicles",
+      cascades: "Stunts",
       effets: "Effects",
     },
     values: {
@@ -4309,7 +4310,7 @@ export const en: Messages = {
     breakdownScene: "Break down this scene",
     breakdownSceneHint: "AI reads the scene’s action lines and suggests items to tick.",
     breakdownAll: "Break down the whole screenplay",
-    breakdownAllHint: "AI reads each scene’s action lines and suggests props, wardrobe, extras, vehicles and effects to tick. Nothing goes in without your say-so.",
+    breakdownAllHint: "AI reads each scene’s action lines and suggests props, wardrobe, extras, vehicles, stunts and effects to tick. Nothing goes in without your say-so.",
     breakdownProgress: "Reading the scenes: batch {n} of {total}…",
     breakdownNoScenes: "No scene to break down: a scene needs its card and some action lines.",
     breakdownNone: "No item to suggest.",
@@ -4324,7 +4325,14 @@ export const en: Messages = {
     breakdownSceneCount: "{n} scenes:",
     listSep: ", ",
     openScene: "Open the scene “{title}”",
-    categories: { accessoires: "Props", costumes: "Wardrobe", figurants: "Extras", vehicules: "Vehicles", effets: "Effects" },
+    categories: { accessoires: "Props", costumes: "Wardrobe", figurants: "Extras", vehicules: "Vehicles", cascades: "Stunts", effets: "Effects" },
+    // Export du dépouillement (#244) : PDF une feuille par scène, CSV un élément par ligne.
+    breakdownExportPdf: "Sheets as PDF",
+    breakdownExportCsv: "List as CSV",
+    breakdownExportHint: "One breakdown sheet per scene (PDF), or one element per row for a spreadsheet (CSV).",
+    breakdownFile: "Breakdown",
+    breakdownCsvHeaders: ["Scene", "Heading", "Location", "Int./ext.", "Time", "Page", "Length", "Category", "Element"],
+    breakdownPdf: { title: "Breakdown sheet", scene: "Scene {n}", page: "Page {n}", length: "Length: {n}", location: "Location:", setting: "Int./ext.:", time: "Time:", synopsis: "Synopsis:", characters: "Characters:", continued: "(cont’d)" },
   },
   // Generated reference images (1.10.0, Workshop mode, ai/imageGen.ts): OpenAI and OpenRouter only.
   imageGen: {

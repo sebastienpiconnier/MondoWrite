@@ -826,7 +826,7 @@ impl Server {
       },
       {
         "name": "set_scene_fields",
-        "description": "Remplit la fiche d'une scène : statut (à écrire, brouillon, à revoir, révisée, finie), point de vue (nom d'un personnage), ce qu'il veut (but), obstacle, tournant, changement, issue (beaucoupMieux, mieux, pareil, pire, beaucoupPire), synopsis, dépouillement (accessoires, costumes, figurants, véhicules, effets). Clés ou libellés ; une valeur vide efface le champ. Textes marqués « IA ». / Sets a scene's sheet fields (status, POV, goal, obstacle…).",
+        "description": "Remplit la fiche d'une scène : statut (à écrire, brouillon, à revoir, révisée, finie), point de vue (nom d'un personnage), ce qu'il veut (but), obstacle, tournant, changement, issue (beaucoupMieux, mieux, pareil, pire, beaucoupPire), synopsis, dépouillement (accessoires, costumes, figurants, véhicules, cascades, effets ; une entrée par ligne). Clés ou libellés ; une valeur vide efface le champ. Textes marqués « IA ». / Sets a scene's sheet fields (status, POV, goal, obstacle…).",
         "inputSchema": { "type": "object", "properties": {
           "project": project,
           "scene": { "type": "string", "description": "Numéro, identifiant ou titre." },
@@ -1207,7 +1207,7 @@ const PROMPTS: [(&str, &str, &str, &str); 6] = [
     "depouillement",
     "Dépouillement / Breakdown",
     "Dépouillement d'une ou plusieurs scènes : personnages, figurants, accessoires, costumes, décors, effets. / Production breakdown.",
-    "Fais le dépouillement de {range} du projet MondoWrite {project} (read_scene) : décor, int./ext., jour/nuit, personnages, figurants, accessoires, costumes, véhicules, effets. Ne retiens que ce que le texte dit, avec le passage qui le montre ; signale ce qui est flou. Réponds dans la langue de l'auteur.",
+    "Fais le dépouillement de {range} du projet MondoWrite {project} (read_scene) : décor, int./ext., jour/nuit, personnages, figurants, accessoires, costumes, véhicules, cascades, effets. Ne retiens que ce que le texte dit, avec le passage qui le montre ; signale ce qui est flou. Puis propose de l'enregistrer dans la fiche de chaque scène (set_scene_fields : accessoires, costumes, figurants, vehicules, cascades, effets, une entrée par ligne, en gardant ce qui y est déjà) ; n'écris qu'avec l'accord de l'auteur. Réponds dans la langue de l'auteur.",
   ),
   (
     "interroger_personnage",
