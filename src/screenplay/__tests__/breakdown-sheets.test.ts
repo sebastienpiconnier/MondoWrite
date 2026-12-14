@@ -5,7 +5,6 @@ import { PDFDocument } from "pdf-lib";
 import type { ScreenplayElement } from "../model";
 import { LAYOUTS } from "../layout";
 import { paginate } from "../paginate";
-import { formatEighths } from "../eighths";
 import { breakdownCsv, breakdownSheets, hasBreakdown } from "../breakdownSheets";
 import { buildBreakdownPdf } from "../export/breakdownPdf";
 import { BREAKDOWN_FIELDS } from "../../character";
@@ -69,11 +68,11 @@ describe("breakdownCsv", () => {
   const s = getT().structure;
 
   it("une ligne par élément, en-tête d'abord, séparateur de la langue, guillemets doublés", () => {
-    const csv = breakdownCsv(sheets, s.breakdownCsvHeaders, s.categories, formatEighths, "fr");
+    const csv = breakdownCsv(sheets, s.breakdownCsvHeaders, s.categories, "fr");
     const lines = csv.trimEnd().split("\r\n");
     expect(lines).toHaveLength(5);
     expect(lines[0].split(";")).toHaveLength(9);
-    expect(lines[1]).toBe(`1;INT. PHARE, LANTERNE - NUIT;PHARE, LANTERNE;INT.;NUIT;1;2/8;${s.categories.accessoires};Lampe tempête`);
+    expect(lines[1]).toBe(`1;INT. PHARE, LANTERNE - NUIT;PHARE, LANTERNE;INT.;NUIT;1;2;${s.categories.accessoires};Lampe tempête`);
     expect(lines[2]).toContain(';"Lettre, ""pliée"""');
     expect(lines[3]).toContain(`;${s.categories.vehicules};Renault 4`);
     expect(lines[4]).toContain(`;${s.categories.cascades};Chute de la voiture`);
@@ -81,7 +80,7 @@ describe("breakdownCsv", () => {
   });
 
   it("virgule en anglais : un champ qui en contient est entre guillemets", () => {
-    const csv = breakdownCsv(sheets, s.breakdownCsvHeaders, s.categories, formatEighths, "en");
+    const csv = breakdownCsv(sheets, s.breakdownCsvHeaders, s.categories, "en");
     expect(csv.split("\r\n")[1].startsWith('1,"INT. PHARE, LANTERNE - NUIT","PHARE, LANTERNE",INT.,NUIT,1,')).toBe(true);
   });
 });

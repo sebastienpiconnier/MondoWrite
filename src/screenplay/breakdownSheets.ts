@@ -64,13 +64,13 @@ const cell = (value: string, sep: string) => (/["\n\r]/.test(value) || value.inc
 /**
  * CSV du dépouillement : une ligne par élément (scène, en-tête, décor, int./ext., moment, page, huitièmes,
  * catégorie, élément), séparateur de la langue (typoRules.ts), fins de ligne CRLF comme les autres CSV de l'app.
- * `headers` : neuf libellés ; `categories` : libellé de chaque catégorie ; `eighths` écrit la longueur (« 1 2/8 »).
+ * `headers` : neuf libellés ; `categories` : libellé de chaque catégorie. La longueur est un nombre de huitièmes
+ * (9 pour « 1 1/8 ») : un tableur lit « 5/8 » comme une date (le 5 août dans Excel en français).
  */
 export function breakdownCsv(
   sheets: BreakdownSheetData[],
   headers: string[],
   categories: Record<BreakdownField, string>,
-  eighths: (n: number) => string,
   locale = "fr",
 ): string {
   const sep = csvSeparator(locale);
@@ -78,7 +78,7 @@ export function breakdownCsv(
   for (const s of sheets) {
     for (const f of BREAKDOWN_FIELDS) {
       for (const entry of s.fields[f]) {
-        rows.push([s.number, s.heading, s.location, s.prefix, s.time, s.page > 0 ? String(s.page) : "", eighths(s.eighths), categories[f], entry]);
+        rows.push([s.number, s.heading, s.location, s.prefix, s.time, s.page > 0 ? String(s.page) : "", s.eighths > 0 ? String(s.eighths) : "", categories[f], entry]);
       }
     }
   }

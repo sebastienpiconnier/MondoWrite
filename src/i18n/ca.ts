@@ -4565,7 +4565,7 @@ export const ca = {
     breakdownExportCsv: "Llista en CSV",
     breakdownExportHint: "Un full de desglossament per escena (PDF), o un element per fila per a un full de càlcul (CSV).",
     breakdownFile: "Desglossament",
-    breakdownCsvHeaders: ["Escena", "Encapçalament", "Decorat", "Int./ext.", "Moment", "Pàgina", "Durada", "Categoria", "Element"],
+    breakdownCsvHeaders: ["Escena", "Encapçalament", "Decorat", "Int./ext.", "Moment", "Pàgina", "Vuitens", "Categoria", "Element"],
     breakdownPdf: { title: "Full de desglossament", scene: "Escena {n}", page: "Pàgina {n}", length: "Durada: {n}", location: "Decorat:", setting: "Int./ext.:", time: "Moment:", synopsis: "Sinopsi:", characters: "Personatges:", continued: "(continua)" },
   },
   imageGen: {

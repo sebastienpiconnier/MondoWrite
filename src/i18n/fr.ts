@@ -4407,7 +4407,7 @@ export const fr = {
     breakdownExportCsv: "Liste en CSV",
     breakdownExportHint: "Une feuille de dépouillement par scène (PDF), ou un élément par ligne pour un tableur (CSV).",
     breakdownFile: "Dépouillement",
-    breakdownCsvHeaders: ["Scène", "En-tête", "Décor", "Int./ext.", "Moment", "Page", "Longueur", "Catégorie", "Élément"],
+    breakdownCsvHeaders: ["Scène", "En-tête", "Décor", "Int./ext.", "Moment", "Page", "Huitièmes", "Catégorie", "Élément"],
     breakdownPdf: { title: "Feuille de dépouillement", scene: "Scène {n}", page: "Page {n}", length: "Longueur : {n}", location: "Décor :", setting: "Int./ext. :", time: "Moment :", synopsis: "Synopsis :", characters: "Personnages :", continued: "(suite)" },
   },
   // Images de référence générées (1.10.0, mode Atelier, ai/imageGen.ts) : OpenAI et OpenRouter seulement.

@@ -4331,7 +4331,7 @@ export const en: Messages = {
     breakdownExportCsv: "List as CSV",
     breakdownExportHint: "One breakdown sheet per scene (PDF), or one element per row for a spreadsheet (CSV).",
     breakdownFile: "Breakdown",
-    breakdownCsvHeaders: ["Scene", "Heading", "Location", "Int./ext.", "Time", "Page", "Length", "Category", "Element"],
+    breakdownCsvHeaders: ["Scene", "Heading", "Location", "Int./ext.", "Time", "Page", "Eighths", "Category", "Element"],
     breakdownPdf: { title: "Breakdown sheet", scene: "Scene {n}", page: "Page {n}", length: "Length: {n}", location: "Location:", setting: "Int./ext.:", time: "Time:", synopsis: "Synopsis:", characters: "Characters:", continued: "(cont’d)" },
   },
   // Generated reference images (1.10.0, Workshop mode, ai/imageGen.ts): OpenAI and OpenRouter only.

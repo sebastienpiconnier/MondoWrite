@@ -43,7 +43,6 @@ import { beatRows, breakdownScenes, storyParagraphs } from "../structureSources"
 import { useBeatText } from "./useBeatText";
 import { usePagination } from "./usePagination";
 import { storage } from "../storage";
-import { formatEighths } from "../screenplay/eighths";
 import { breakdownCsv, breakdownSheets } from "../screenplay/breakdownSheets";
 
 /** Service d'IA branché (ou null), et le nom des cartes dans un texte de l'IA (« Titre (type) »). */
@@ -435,7 +434,7 @@ export function BreakdownStats() {
   };
   const fileName = () => `${useCosmos.getState().title || "MondoWrite"} - ${s.breakdownFile}`;
   const exportCsv = async () => {
-    const csv = `\ufeff${breakdownCsv(sheetsNow(), s.breakdownCsvHeaders, s.categories, formatEighths, lang)}`;
+    const csv = `\ufeff${breakdownCsv(sheetsNow(), s.breakdownCsvHeaders, s.categories, lang)}`;
     await storage.saveAs({ name: fileName(), extension: "csv", mime: "text/csv", data: new TextEncoder().encode(csv) }, "CSV");
   };
   const exportPdf = async () => {

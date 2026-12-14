@@ -4550,7 +4550,7 @@ export const es = {
     breakdownExportCsv: "Lista en CSV",
     breakdownExportHint: "Una hoja de desglose por escena (PDF), o un elemento por fila para una hoja de cálculo (CSV).",
     breakdownFile: "Desglose",
-    breakdownCsvHeaders: ["Escena", "Encabezado", "Decorado", "Int./ext.", "Momento", "Página", "Duración", "Categoría", "Elemento"],
+    breakdownCsvHeaders: ["Escena", "Encabezado", "Decorado", "Int./ext.", "Momento", "Página", "Octavos", "Categoría", "Elemento"],
     breakdownPdf: { title: "Hoja de desglose", scene: "Escena {n}", page: "Página {n}", length: "Duración: {n}", location: "Decorado:", setting: "Int./ext.:", time: "Momento:", synopsis: "Sinopsis:", characters: "Personajes:", continued: "(sigue)" },
   },
   imageGen: {
