@@ -7,6 +7,7 @@
 // Les clés de la fiche sont écrites dans le fichier : ne jamais les renommer ni les traduire.
 
 import { PROMISES, readPromises } from "./promises";
+import { PLOT_RANK, readRank } from "./plotOrder";
 import type { CardData, CardType, Link } from "./types";
 import { isCardId } from "./mentions";
 
@@ -302,6 +303,11 @@ export function readFiche(raw: unknown, type: CardType = "personnage"): Record<s
     // Promesses ouvertes (#176) : une par ligne, relues par promises.ts.
     const promises = readPromises(String((raw as Record<string, unknown>)[PROMISES] ?? ""));
     if (promises.length > 0) out[PROMISES] = promises.join("\n");
+  }
+  // Rang de l'intrigue dans l'ordre du projet (#158, plotOrder.ts) : clé cachée, comme `issues`.
+  if (type === "intrigue") {
+    const rank = readRank((raw as Record<string, unknown>)[PLOT_RANK]);
+    if (rank !== null) out[PLOT_RANK] = String(rank);
   }
   return Object.keys(out).length > 0 ? out : undefined;
 }

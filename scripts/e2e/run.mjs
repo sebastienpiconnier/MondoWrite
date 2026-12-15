@@ -3478,6 +3478,83 @@ const scenarios = [
     },
   },
   {
+    name: "Ordre des intrigues du projet (#158) : flèches de la Bible, rang enregistré, annulable",
+    async run(h) {
+      const { page } = h;
+      await h.create("Intrigues rangées");
+      for (const word of ["Alpha", "Bêta"]) {
+        await page.locator(".add-card-main").click();
+        await page.getByRole("menuitem", { name: /^Intrigue/ }).click();
+        await until(() => page.evaluate(() => document.activeElement?.classList.contains("card-title") && !document.activeElement.value), "le titre de l'intrigue n'a pas le focus");
+        await page.keyboard.type(word);
+        await until(() => page.evaluate((w) => document.activeElement?.value === w, word), "le titre de l'intrigue n'est pas écrit");
+        await page.keyboard.press("Escape");
+        await h.pane();
+      }
+      await h.view(3);
+      await page.locator(".bible-toc").getByText("Intrigues", { exact: true }).first().click();
+      const read = () => page.locator('[data-group="intrigue"] textarea.bible-title').evaluateAll((els) => els.map((e) => e.value.trim()));
+      await until(async () => (await read()).join(",") === "Alpha,Bêta", "les intrigues ne sont pas par ordre alphabétique avant d'être rangées");
+      // La première ne monte pas, la dernière ne descend pas.
+      assert(await page.locator('[data-group="intrigue"]').getByRole("button", { name: /Monter.*Alpha/ }).isDisabled(), "la première intrigue peut encore monter");
+      await page.locator('[data-group="intrigue"]').getByRole("button", { name: /Descendre.*Alpha/ }).click();
+      await until(async () => (await read()).join(",") === "Bêta,Alpha", "Descendre ne range pas Alpha après Bêta");
+      // Le focus suit la fiche déplacée (la flèche Descendre d'Alpha, maintenant en bas, est éteinte : Monter le prend).
+      await until(() => page.evaluate(() => document.activeElement?.closest("[data-entry]")?.querySelector("textarea.bible-title")?.value === "Alpha"), "le focus ne suit pas l'intrigue déplacée");
+      await h.saved(
+        (f) => Object.values(f).some((v) => v.includes("Bêta") && v.includes('"rang":"1"')) && Object.values(f).some((v) => v.includes("Alpha") && v.includes('"rang":"2"')),
+        "le rang des intrigues n'est pas enregistré dans leurs fiches",
+      );
+      await page.keyboard.press("Control+z");
+      await until(async () => (await read()).join(",") === "Alpha,Bêta", "Annuler ne remet pas l'ordre d'avant");
+    },
+  },
+  {
+    name: "Personnages regroupés (#162) : par rôle, « Sans rôle » à la fin, réglage gardé",
+    async run(h) {
+      const { page } = h;
+      await h.create("Personnages en groupes");
+      for (const word of ["Inès", "Yann", "Léa"]) {
+        await page.locator(".add-card-main").click();
+        await page.getByRole("menuitem", { name: /^Personnage/ }).click();
+        await until(() => page.evaluate(() => document.activeElement?.classList.contains("card-title") && !document.activeElement.value), "le titre du personnage n'a pas le focus");
+        await page.keyboard.type(word);
+        await until(() => page.evaluate((w) => document.activeElement?.value === w, word), "le nom du personnage n'est pas écrit");
+        await page.keyboard.press("Escape");
+        await h.pane();
+      }
+      await h.saved((f) => ["Inès", "Yann", "Léa"].every((n) => Object.values(f).some((v) => v.includes(`title: "${n}"`))), "les personnages ne sont pas enregistrés");
+      // Les rôles, écrits dans les fichiers (comme un auteur qui les aurait remplis), puis le projet rouvert.
+      await page.evaluate(() => {
+        const key = Object.keys(localStorage).find((k) => k.startsWith("cosmos:projet:"));
+        const files = JSON.parse(localStorage.getItem(key));
+        const roles = { "Inès": "Allié", "Yann": "allie" };
+        for (const [path, text] of Object.entries(files)) {
+          const name = Object.keys(roles).find((n) => text.includes(`title: "${n}"`));
+          if (path.startsWith("cartes/") && name) files[path] = text.replace(/\ntitle: /, `\nfiche: {"role":"${roles[name]}"}\ntitle: `);
+        }
+        localStorage.setItem(key, JSON.stringify(files));
+      });
+      await h.reloadAndOpen();
+      await h.view(3);
+      await page.locator(".bible-toc .toc-part-button", { hasText: "Personnages" }).first().click();
+      const groupBy = page.locator('[data-group="personnage"] .bible-group-by select');
+      await groupBy.selectOption("role");
+      const groups = () =>
+        page.locator('[data-group="personnage"] .bible-subgroup').evaluateAll((els) =>
+          els.map((g) => `${g.querySelector(".bible-subgroup-title").firstChild.textContent.trim()}:${[...g.querySelectorAll("textarea.bible-title")].map((t) => t.value).join("+")}`),
+        );
+      await until(async () => (await groups()).join(" | ") === "Allié:Inès+Yann | Sans rôle:Léa", `groupes par rôle : ${(await groups()).join(" | ")}`);
+      // Le réglage est celui de l'appareil : il reste après un rechargement.
+      await h.reloadAndOpen();
+      await h.view(3);
+      await page.locator(".bible-toc .toc-part-button", { hasText: "Personnages" }).first().click();
+      await until(async () => (await groups()).length === 2, "le regroupement n'est pas gardé");
+      await groupBy.selectOption("");
+      await until(() => page.locator('[data-group="personnage"] .bible-subgroup').count().then((n) => n === 0), "« Aucun » ne retire pas les groupes");
+    },
+  },
+  {
     name: "Terme et Glossaire (#175) : la rubrique n'apparaît qu'avec un premier terme, par ordre alphabétique",
     async run(h) {
       const { page } = h;

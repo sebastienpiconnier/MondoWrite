@@ -7,6 +7,7 @@ import { detectCards, type Manuscript } from "./manuscript";
 import { mentionedIds } from "./mentions";
 import type { ScreenplayElement } from "./screenplay/model";
 import { characterName, headingParts, listScenes } from "./screenplay/scenes";
+import { plotRank } from "./plotOrder";
 
 /**
  * « pov » : le personnage raconte la scène (son point de vue, 1.13.0). « linked » : un fil relie la carte à la
@@ -63,9 +64,18 @@ export function timeline(
         );
         return { card, cells, count: cells.filter((c) => c !== "none").length };
       })
-      // Les lignes les plus présentes en haut ; à égalité, par titre.
-      .sort((a, b) => b.count - a.count || a.card.title.localeCompare(b.card.title, lang)),
+      // Intrigues rangées par l'auteur (#158) d'abord, dans leur ordre ; puis les lignes les plus présentes en haut,
+      // à égalité par titre.
+      .sort((a, b) => byRank(a.card, b.card) || b.count - a.count || a.card.title.localeCompare(b.card.title, lang)),
   })).filter((group) => group.rows.length > 0);
+}
+
+/** Ordre de deux lignes selon le rang des intrigues (0 : à départager autrement). */
+function byRank(a: CardData, b: CardData): number {
+  if (a.type !== "intrigue") return 0;
+  const ra = plotRank(a);
+  const rb = plotRank(b);
+  return ra === rb ? 0 : ra < rb ? -1 : 1;
 }
 
 const escapeHtml = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");

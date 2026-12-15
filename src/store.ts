@@ -26,6 +26,7 @@ import { vracCardHeight, vracGrid, type VracCard, type VracLink } from "./ai/vra
 import { setWireField, wireFicheOf, type WireField } from "./wires";
 import { causeOf, setupOf } from "./setups";
 import { PROMISES, readPromises, withPromise, withoutPromise } from "./promises";
+import { PLOT_RANK, withRank } from "./plotOrder";
 import { TRANSITIONS_KEY, approveJunctions, withNewScenes, type Junction } from "./transitions";
 import { approvedJunctions, junctionOrder } from "./projectJunctions";
 import { applyReplace, type ReplaceInit, type ReplaceRequest, type ReplaceSnapshot } from "./replace";
@@ -286,6 +287,8 @@ export interface CosmosState {
   setFiche: (id: string, field: SheetField, value: string) => void;
   /** « Pour X, la scène finit » d'une scène pour un personnage qui ne la raconte pas (`fiche.issues`) ; vide : retirée. */
   setIssueFor: (sceneId: string, characterId: string, value: string) => void;
+  /** Ordre des intrigues du projet (#158) : `ids`, toutes les intrigues dans l'ordre voulu, reçoivent leur rang (une étape). */
+  setPlotOrder: (ids: string[]) => void;
   /**
    * Versions d'une scène (1.13.0, versions.ts) : texte du moment (manuscrit d'un roman ; synopsis et corps Fountain
    * d'un scénario), null si la scène n'a rien à garder.
@@ -1999,6 +2002,21 @@ export const useCosmos = create<CosmosState>((set, get) => {
       if ((fiche?.[ISSUES_FOR] ?? "") === (card.fiche?.[ISSUES_FOR] ?? "")) return;
       record(`card:${sceneId}:issues`);
       set({ nodes: get().nodes.map((n) => (n.id === sceneId ? { ...n, data: { ...n.data, fiche } } : n)) });
+      touch();
+    },
+    setPlotOrder: (ids) => {
+      const rank = new Map(ids.map((id, i) => [id, i + 1]));
+      const nodes = get().nodes;
+      const changed = nodes.some((n) => n.data.type === "intrigue" && rank.has(n.id) && n.data.fiche?.[PLOT_RANK] !== String(rank.get(n.id)));
+      if (!changed) return;
+      record("plots:order");
+      set({
+        nodes: nodes.map((n) =>
+          n.data.type === "intrigue" && rank.has(n.id) && n.data.fiche?.[PLOT_RANK] !== String(rank.get(n.id))
+            ? { ...n, data: { ...n.data, fiche: withRank(n.data.fiche, rank.get(n.id)!) } }
+            : n,
+        ),
+      });
       touch();
     },
     sceneVersionText: (cardId) => {

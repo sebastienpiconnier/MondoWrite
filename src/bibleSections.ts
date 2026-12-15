@@ -2,11 +2,14 @@
 // Fonctions pures. Une rubrique masquée disparaît du sommaire ; ses fiches restent des cartes du canevas.
 
 import { BIBLE_ORDER, CARD_TYPES, type CardType } from "./types";
+import { isCharacterGrouping, type CharacterGrouping } from "./characterGroups";
 
 export interface BibleSections {
   /** Ordre choisi. Un type absent (ajouté par une version plus récente) se range à sa place par défaut. */
   order: CardType[];
   hidden: CardType[];
+  /** Personnages regroupés par rôle ou par groupe (#162) ; absent : à la suite. */
+  groupBy?: CharacterGrouping;
 }
 
 export const DEFAULT_SECTIONS: BibleSections = { order: BIBLE_ORDER, hidden: [] };
@@ -15,10 +18,11 @@ const isType = (v: unknown): v is CardType => CARD_TYPES.includes(v as CardType)
 
 export function readSections(raw: unknown): BibleSections {
   if (!raw || typeof raw !== "object") return DEFAULT_SECTIONS;
-  const { order, hidden } = raw as { order?: unknown; hidden?: unknown };
+  const { order, hidden, groupBy } = raw as { order?: unknown; hidden?: unknown; groupBy?: unknown };
   return {
     order: Array.isArray(order) ? [...new Set(order.filter(isType))] : BIBLE_ORDER,
     hidden: Array.isArray(hidden) ? [...new Set(hidden.filter(isType))] : [],
+    ...(isCharacterGrouping(groupBy) ? { groupBy } : {}),
   };
 }
 

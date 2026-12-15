@@ -1,9 +1,11 @@
 // Couleur d'une scène selon son intrigue principale (#143). Chaque carte Intrigue reçoit une couleur stable de la
 // palette des points de vue (`--pov-1` à `--pov-8`, déjà vérifiée en clair et en sombre) ; l'intrigue principale
 // d'une scène est celle de son étoile (`fiche.intrigue`, champ-référence) si la scène y est encore reliée, sinon
-// la première intrigue reliée par un fil. Rien d'autre n'est écrit. Fonctions pures, gardées en cache tant que
+// la première intrigue reliée par un fil (dans l'ordre des intrigues du projet s'il est choisi, #158). Rien
+// d'autre n'est écrit. Fonctions pures, gardées en cache tant que
 // cartes et fils ne changent pas.
 
+import { byPlotRank, plotRank } from "./plotOrder";
 import { narratorColors } from "./pov";
 import type { CardData } from "./types";
 
@@ -16,14 +18,16 @@ interface EdgeLike {
   target: string;
 }
 
-/** Intrigues reliées à une scène, dans l'ordre des fils, l'intrigue principale d'abord. */
+/** Intrigues reliées à une scène, l'intrigue principale (l'étoile) d'abord, puis l'ordre du projet et celui des fils. */
 export function scenePlots(sceneId: string, nodes: readonly NodeLike[], edges: readonly EdgeLike[]): string[] {
-  const plots = new Set(nodes.filter((n) => n.data.type === "intrigue").map((n) => n.id));
-  const linked: string[] = [];
+  const plots = new Map(nodes.filter((n) => n.data.type === "intrigue").map((n) => [n.id, n]));
+  const found: string[] = [];
   for (const e of edges) {
     const other = e.source === sceneId ? e.target : e.target === sceneId ? e.source : null;
-    if (other && plots.has(other) && !linked.includes(other)) linked.push(other);
+    if (other && plots.has(other) && !found.includes(other)) found.push(other);
   }
+  // L'ordre des intrigues du projet (#158), puis celui des fils pour celles que l'auteur n'a pas rangées.
+  const linked = byPlotRank(found, (id) => plotRank(plots.get(id)?.data));
   const main = nodes.find((n) => n.id === sceneId)?.data.fiche?.intrigue;
   return main && linked.includes(main) ? [main, ...linked.filter((x) => x !== main)] : linked;
 }
