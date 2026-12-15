@@ -152,7 +152,7 @@ export function BibleToc({ sections, counts, prefs, setPrefs, arranging, setArra
           {arranging ? t.bible.arrangeDone : t.bible.arrange}
         </button>
         {arranging && (
-          <button type="button" className="link-button" onClick={() => setPrefs(DEFAULT_SECTIONS)}>
+          <button type="button" className="link-button" onClick={() => setPrefs({ ...DEFAULT_SECTIONS, ...(prefs.groupBy ? { groupBy: prefs.groupBy } : {}) })}>
             {t.bible.arrangeReset}
           </button>
         )}

@@ -48,7 +48,9 @@ src/
   crashResume.ts        reprise après un plantage de WebKit (#215) : projet ouvert noté sur l'appareil, rouvert là où l'on en était quand la page se recharge (`page_reloaded` de lib.rs), une reprise automatique au plus par `RESUME_LOOP_MS`
   pitch.ts              Couverture du projet (tête de la Bible) : champs, lecture de cosmos.json, suggestions des pastilles (fonctions pures)
   relations.ts          Carte des relations (disposition des portraits, fils entre personnages) et images du tableau d'ambiance (fonctions pures)
-  bibleSections.ts      Rubriques de la Bible : ordre et rubriques masquées (réglage de l'appareil)
+  bibleSections.ts      Rubriques de la Bible : ordre et rubriques masquées, personnages regroupés (réglage de l'appareil)
+  characterGroups.ts    Personnages de la Bible regroupés par rôle ou par groupe (#162), pur
+  plotOrder.ts          Ordre des intrigues du projet (#158) : rang caché dans la fiche, tri, déplacement, pur
   bibleParts.ts         Parties de la Bible (Présentation, Personnages, Univers, Structure, Pour vous) : partie de chaque type, ordre de la Bible et de ses exports (bibleOrder), rangement dans une partie (fonctions pures)
   imageStyle.ts         Style des images générées du projet (`imageStyle` de cosmos.json, #207 à #210) : styles préréglés, « auto » selon le genre (`coverGenre`, `GENRE_STYLES`), « none », consigne personnalisée (léger, lu par le store et l'instantané MCP)
   bibleExport.ts        Réglages de l'export de la Bible (`bibleExport` de cosmos.json) : pour qui, parties, rendu, couleur, couverture, réglages nommés, nom de fichier daté (léger, lu par le store)

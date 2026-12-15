@@ -5,6 +5,7 @@
 // écrit, sans rien inventer) et les alertes de cohérence (des contradictions possibles, sous forme de questions).
 // Le texte complet de chaque consigne est recopié dans docs/prompts-ia.md : le tenir à jour.
 
+import { PLOT_RANK } from "../plotOrder";
 import type { CardData, CardType, Link } from "../types";
 import { plainText } from "../search";
 import { CHARACTER_FIELDS, ficheText } from "../character";
@@ -30,6 +31,14 @@ const answersOf = (card: CardData, questions: Record<string, string>) =>
  * Une carte telle que l'IA la lit : identifiant, type, titre, texte (abrégé), fiche d'identité et, quand on
  * donne les textes des questions, les réponses de l'auteur à l'assistant (sinon l'IA les reposerait).
  */
+/** Fiche lue par l'IA : sans le rang d'une intrigue (#158), une donnée de rangement, pas de l'histoire. */
+const sheetOf = (card: CardData) => {
+  if (!card.fiche) return undefined;
+  const { [PLOT_RANK]: _rank, ...rest } = card.fiche;
+  void _rank;
+  return Object.keys(rest).length > 0 ? rest : undefined;
+};
+
 export const brief = (card: CardData, questions?: Record<string, string>) => {
   const answers = questions ? answersOf(card, questions) : [];
   return {
@@ -37,7 +46,7 @@ export const brief = (card: CardData, questions?: Record<string, string>) => {
     type: card.type,
     title: card.title.trim(),
     text: clip(plainText(card.html)),
-    ...(card.fiche && Object.keys(card.fiche).length > 0 ? { sheet: card.fiche } : {}),
+    ...(sheetOf(card) ? { sheet: sheetOf(card) } : {}),
     ...(answers.length > 0 ? { answers } : {}),
   };
 };

@@ -104,19 +104,20 @@ function LinkRow({ id, type, also = NO_TYPES, label, ordered, onOpen, canCreate 
   const untitled = useT().sceneLinks.untitledScene;
   const name = (card: string) => titles.get(card) || (type === "scene" ? untitled : "…");
 
-  // Intrigues d'une scène (#143) : l'étoile choisit la principale, qui passe en tête (sa couleur colore la scène).
-  const mainPlot = useCosmos((s) => (type === "intrigue" ? s.nodes.find((n) => n.id === id)?.data.fiche?.intrigue : undefined));
+  // Intrigues d'une scène (#143) : l'étoile choisit la principale, qui passe en tête (sa couleur colore la scène) ;
+  // les autres suivent l'ordre des intrigues du projet (#158), puis celui des fils (`scenePlots`, gardé en cache).
+  const plotOrder = useCosmos((s) => (type === "intrigue" ? plotColors(s.nodes, s.edges).all.get(id) : undefined));
   const withStar = type === "intrigue" && links.length > 1;
   const shown = useMemo(() => {
     if (type === "intrigue") {
-      // Ordre des fils, l'intrigue principale d'abord (sinon la première reliée l'est).
-      return mainPlot && links.some((l) => l.card === mainPlot) ? [...links.filter((l) => l.card === mainPlot), ...links.filter((l) => l.card !== mainPlot)] : links;
+      const rank = new Map((plotOrder ?? []).map((x, i) => [x, i]));
+      return [...links].sort((a, b) => (rank.get(a.card) ?? 1e9) - (rank.get(b.card) ?? 1e9));
     }
     if (!ordered) return [...links].sort((a, b) => name(a.card).localeCompare(name(b.card)));
     const rank = new Map(ordered.map((x, i) => [x, i]));
     return [...links].sort((a, b) => (rank.get(a.card) ?? 1e9) - (rank.get(b.card) ?? 1e9));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [links, ordered, titles, mainPlot, type]);
+  }, [links, ordered, titles, plotOrder, type]);
 
   const linked = new Set(links.map((l) => l.card));
   // Couleur de chaque intrigue (#143) sur sa pastille.

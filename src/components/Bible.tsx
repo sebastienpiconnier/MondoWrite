@@ -25,6 +25,8 @@ import { POSTER_FIELDS, PRINCIPAL, isPrincipal, isSettledQuestion } from "../cha
 import { presenceIn } from "../manuscript";
 import { bookOrder, isPageKind } from "../book";
 import { toggleSection } from "../bibleSections";
+import { byPlotRank, movedPlot, plotRank } from "../plotOrder";
+import { groupCharacters, isCharacterGrouping } from "../characterGroups";
 import { PART_OF, bibleOrder, partNumber } from "../bibleParts";
 import { TypeIcon } from "./TypeIcon";
 import { BibleToc } from "./BibleToc";
@@ -245,12 +247,32 @@ export function Bible() {
           cards:
             type === "episode"
               ? episodeOrder(cards)
-              : // Une question tranchée (lot 7) passe en fin de rubrique.
-                cards.sort((a, b) => (a.id === fresh ? -1 : b.id === fresh ? 1 : Number(isSettledQuestion(a)) - Number(isSettledQuestion(b)) || Number(isPrincipal(b)) - Number(isPrincipal(a)) || a.title.localeCompare(b.title, lang))),
+              : type === "intrigue"
+                ? // Les intrigues dans l'ordre du projet (#158), celles que l'auteur n'a pas rangées ensuite, par titre.
+                  byPlotRank(cards.sort((a, b) => a.title.localeCompare(b.title, lang)), plotRank)
+                : // Une question tranchée (lot 7) passe en fin de rubrique.
+                  cards.sort((a, b) => (a.id === fresh ? -1 : b.id === fresh ? 1 : Number(isSettledQuestion(a)) - Number(isSettledQuestion(b)) || Number(isPrincipal(b)) - Number(isPrincipal(a)) || a.title.localeCompare(b.title, lang))),
         };
       }),
     [nodes, lang, fresh, shownTypes],
   );
+  // Ordre des intrigues (#158) : monter ou descendre une intrigue range toutes les autres (une étape d'historique).
+  const plotIds = useMemo(() => sections.find((g) => g.type === "intrigue")?.cards.map((c) => c.id) ?? [], [sections]);
+  const movePlot = (id: string, way: "up" | "down") => {
+    const next = movedPlot(plotIds, id, way);
+    if (!next) return;
+    useCosmos.getState().setPlotOrder(next);
+    // Le bouton suit la fiche à sa nouvelle place (la fiche reste sous les yeux, le focus ne se perd pas).
+    requestAnimationFrame(() => {
+      const button = mainRef.current?.querySelector<HTMLButtonElement>(`[data-entry="${id}"] .bible-plot-${way}`);
+      const fallback = mainRef.current?.querySelector<HTMLButtonElement>(`[data-entry="${id}"] .bible-plot-${way === "up" ? "down" : "up"}`);
+      const target = button && !button.disabled ? button : fallback;
+      target?.focus();
+      target?.closest("article")?.scrollIntoView({ block: "nearest" });
+    });
+  };
+  // Personnages regroupés (#162) : réglage de l'appareil, gardé avec les rubriques de la Bible.
+  const groupBy = prefs.groupBy;
   const seriesCount = useCosmos((s) => (kind === "scenario" && s.screenplay ? allEpisodes(s.screenplay.elements).length : null));
   const counts = useMemo(() => {
     const out = new Map<CardType, number>();
@@ -444,6 +466,34 @@ export function Bible() {
                     {/* Le mot à côté de l'étoile (1.11.2) : une étoile seule ne disait pas ce qu'elle fait. */}
                     <span className="bible-principal-label" aria-hidden="true">{t.character.principalShort}</span>
                   </button>
+                )}
+                {type === "intrigue" && plotIds.length > 1 && (
+                  <span className="bible-plot-order" role="group" aria-label={fmt(t.bible.plotOrderAria, { title: name })}>
+                    <button
+                      type="button"
+                      className="icon-button bible-plot-up"
+                      disabled={plotIds[0] === card.id}
+                      aria-label={fmt(t.bible.plotUp, { title: name })}
+                      title={fmt(t.bible.plotUp, { title: name })}
+                      onClick={() => movePlot(card.id, "up")}
+                    >
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M12 19V5M5 12l7-7 7 7" />
+                      </svg>
+                    </button>
+                    <button
+                      type="button"
+                      className="icon-button bible-plot-down"
+                      disabled={plotIds[plotIds.length - 1] === card.id}
+                      aria-label={fmt(t.bible.plotDown, { title: name })}
+                      title={fmt(t.bible.plotDown, { title: name })}
+                      onClick={() => movePlot(card.id, "down")}
+                    >
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M12 5v14M19 12l-7 7-7-7" />
+                      </svg>
+                    </button>
+                  </span>
                 )}
                 <button
                   type="button"
@@ -641,6 +691,24 @@ export function Bible() {
                     </button>
                   </div>
                 )}
+                {group.type === "personnage" && group.cards.length > 1 && !relations && (
+                  <label className="bible-group-by">
+                    <span>{t.bible.groupBy}</span>
+                    <select
+                      value={groupBy ?? ""}
+                      onChange={(e) => {
+                        const v = e.currentTarget.value;
+                        const { groupBy: _old, ...rest } = prefs;
+                        void _old;
+                        setPrefs(isCharacterGrouping(v) ? { ...rest, groupBy: v } : rest);
+                      }}
+                    >
+                      <option value="">{t.bible.groupNone}</option>
+                      <option value="role">{t.bible.groupRole}</option>
+                      <option value="groupe">{t.bible.groupGroup}</option>
+                    </select>
+                  </label>
+                )}
               </div>
               {group.type === "episode" && kind === "scenario" ? (
                 <SeriesEpisodes />
@@ -656,6 +724,29 @@ export function Bible() {
                     {fmt(t.bible.addType, { type: types[group.type].label })}
                   </button>
                 </div>
+              ) : group.type === "personnage" && groupBy ? (
+                groupCharacters(group.cards, groupBy, nodes.map((n) => n.data), edges, lang).map((g) => (
+                  <section key={g.key || "-"} className="bible-subgroup" aria-labelledby={`bible-subgroup-${g.key || "none"}`}>
+                    <h3 id={`bible-subgroup-${g.key || "none"}`} className="bible-subgroup-title">
+                      {g.key ? g.label || t.bible.untitled : groupBy === "role" ? t.bible.noRole : t.bible.noGroup}
+                      <span className="toc-count">{g.cards.length + g.also.length}</span>
+                    </h3>
+                    {g.cards.map((card) => entry(card, group.type))}
+                    {g.also.length > 0 && (
+                      <p className="bible-subgroup-also">
+                        {t.bible.alsoInGroup}{" "}
+                        {g.also.map((card, i) => (
+                          <span key={card.id}>
+                            {i > 0 && ", "}
+                            <button type="button" className="link-button" onClick={() => openCard(card.id)}>
+                              {card.title.trim() || t.bible.untitled}
+                            </button>
+                          </span>
+                        ))}
+                      </p>
+                    )}
+                  </section>
+                ))
               ) : (
                 group.cards.map((card) => entry(card, group.type))
               )}
