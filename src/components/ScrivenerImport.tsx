@@ -63,8 +63,8 @@ export function ScrivenerChoice() {
   );
 }
 
-type Counted = Exclude<keyof ScrivenerReport, "excluded" | "statuses" | "labels" | "unsupported" | "skippedFolders" | "emptySketches" | "trash">;
-const ORDER: Counted[] = ["chapters", "scenes", "characters", "places", "ideas", "documents", "images", "links", "keywords", "comments", "footnotes", "wires", "pages", "versions", "days"];
+type Counted = Exclude<keyof ScrivenerReport, "excluded" | "statuses" | "labels" | "unsupported" | "skippedFolders" | "emptySketches" | "trash" | "outsideNotes" | "outsideSnapshots" | "templates">;
+const ORDER: Counted[] = ["chapters", "scenes", "characters", "places", "ideas", "documents", "images", "links", "keywords", "comments", "footnotes", "wires", "pages", "versions", "oldVersions", "days"];
 
 export function ScrivenerReportNotice() {
   const t = useT().scrivener;
@@ -80,6 +80,9 @@ export function ScrivenerReportNotice() {
     report.unsupported.length > 0 && fmt(t.leftUnsupported, { list: report.unsupported.join(", ") }),
     report.trash > 0 && fmt(t.leftTrash, { n: report.trash }),
     report.skippedFolders.length > 0 && fmt(t.leftFolders, { list: report.skippedFolders.join(", ") }),
+    report.outsideNotes > 0 && fmt(t.leftOutsideNotes, { n: report.outsideNotes }),
+    report.outsideSnapshots > 0 && fmt(t.leftOutsideSnapshots, { n: report.outsideSnapshots }),
+    report.templates > 0 && fmt(t.leftTemplates, { n: report.templates }),
     t.leftAlways,
   ].filter((x): x is string => !!x);
   return (

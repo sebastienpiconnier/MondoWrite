@@ -4490,7 +4490,7 @@ export const es = {
     leftUnsupported: "Formatos que MondoWrite no conserva (sonido, vídeo…): {list}",
     leftTrash: "Documentos de la papelera de Scrivener: {n}",
     leftFolders: "Carpetas desmarcadas: {list}",
-    leftAlways: "Aún no se traen: instantáneas, colecciones, tablero de corcho libre, estilos de cita y ajustes de compilación.",
+    leftAlways: "Aún no se traen: colecciones, tablero de corcho libre, imágenes de las tarjetas, sonido y vídeo, estilos de cita y ajustes de compilación.",
     dismiss: "Cerrar",
   },
   structure: {

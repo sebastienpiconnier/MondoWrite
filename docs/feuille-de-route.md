@@ -15,7 +15,7 @@ Règles :
 - on ne cite pas le logiciel qui a inspiré une idée ; un nom de logiciel n'apparaît que pour la compatibilité
   (import Scrivener, fichiers Final Draft, Fountain) ou pour du code repris (licence, `THIRD-PARTY-NOTICES.md`).
 
-Dernière mise à jour : 15 décembre 2026 (lot 18 : #158 et #162 ; #116, #129, #187 et #227 fermées).
+Dernière mise à jour : 16 décembre 2026 (#28 : anciennes versions des chapitres ; #32 sans Android ; #19 au Backlog).
 
 ## Ordre / Order
 
@@ -24,6 +24,7 @@ Les issues sont rangées en lots (jalons GitHub), du plus facile au plus dur, pa
 first, by theme. Done: batches 1 to 4, 9 to 11, 12 (#78), 13 (#84, #96), 14, 16, 17, 18, 20, 21, 22 and 23.
 
 1. Lot 6 · Import : #28 finitions de l'import Scrivener
-2. Lot 7 · Mobile sur appareil / Mobile on device : #32 (iPad réel, Android)
-3. Lot 8 · Grand chantier / Major project : #19 univers partagé (en dernier, après une étude)
-4. Backlog : #217 (thèmes de couleurs installables / user-installable colour themes)
+2. Lot 7 · Mobile sur appareil / Mobile on device : #32 (iPad réel ; pas d'Android sur le Play Store, la version
+   web en tient lieu / real iPad; no Play Store Android release, the web version stands in)
+3. Backlog : #19 (univers partagé, peut-être pas gardé / shared world, may not be kept), #217 (thèmes de couleurs
+   installables / user-installable colour themes)

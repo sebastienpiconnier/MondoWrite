@@ -4,7 +4,8 @@
 // (Files/Docs/<ID>.rtf, <ID>_synopsis.txt). Le projet Scrivener n'est jamais modifié.
 
 import type { Project } from "../../types";
-import { readBinder } from "./binder";
+import { readBinder, snapshotDate } from "./binder";
+export { snapshotDate } from "./binder";
 import { readInspectorNotes } from "./comments";
 import { decodeScrivenerName, scrivenerToProject, type ScrivenerDoc, type ScrivenerOptions, type ScrivenerReport, type ScrivenerSnapshot, type ScrivenerSource } from "./mapping";
 import { rtfDocument, rtfParagraphs } from "./rtf";
@@ -60,12 +61,6 @@ const xmlText = (s: string) =>
     .replace(/&#(\d+);/g, (_, n: string) => String.fromCharCode(Number(n)))
     .replace(/&amp;/g, "&")
     .trim();
-
-/** « 2025-06-01-11-36-07+0200 » (nom d'un instantané) ou « 2025-06-01 11:36:07 +0200 » (index) → date ISO avec fuseau. */
-export function snapshotDate(raw: string): string | null {
-  const m = raw.trim().match(/^(\d{4})-(\d{2})-(\d{2})[ -](\d{2})[-:](\d{2})[-:](\d{2}) ?([+-])(\d{2}):?(\d{2})$/);
-  return m ? `${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6]}${m[7]}${m[8]}:${m[9]}` : null;
-}
 
 const decode = (data: Uint8Array | undefined) => (data ? new TextDecoder("utf-8").decode(data) : "");
 

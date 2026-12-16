@@ -4250,7 +4250,7 @@ export const en: Messages = {
     nothingElse: "This project has no folder other than the manuscript.",
     import: "Import",
     cancel: "Cancel",
-    frames: { keywords: "Keywords", sceneNotes: "Scene notes", textImages: "Images from the text", notesOf: "Notes: {title}", other: "Other" , pages: "Book pages", snapshot: "Scrivener snapshot" },
+    frames: { keywords: "Keywords", sceneNotes: "Scene notes", textImages: "Images from the text", notesOf: "Notes: {title}", other: "Other" , pages: "Book pages", snapshot: "Scrivener snapshot", oldVersion: "Earlier Scrivener version: {folder}" },
     reportTitle: "Imported from Scrivener:",
     parts: {
       chapters: ["1 chapter", "{n} chapters"],
@@ -4267,6 +4267,7 @@ export const en: Messages = {
       wires: ["1 wire", "{n} wires"],
       pages: ["1 book page", "{n} book pages"],
       versions: ["1 snapshot (as a scene version)", "{n} snapshots (as scene versions)"],
+      oldVersions: ["1 earlier chapter version (as scene versions)", "{n} earlier chapter versions (as scene versions)"],
       days: ["1 day of writing history", "{n} days of writing history"],
     },
     left: "What wasn’t brought over",
@@ -4278,7 +4279,10 @@ export const en: Messages = {
     leftUnsupported: "Formats MondoWrite doesn’t keep (sound, video…): {list}",
     leftTrash: "Documents in Scrivener’s trash: {n}",
     leftFolders: "Folders unticked: {list}",
-    leftAlways: "Not brought over yet: snapshots, collections, freeform corkboard, quotation styles and compile settings.",
+    leftOutsideNotes: "Comments and footnotes in documents outside the manuscript (notes, research): {n}",
+    leftOutsideSnapshots: "Snapshots of documents outside the manuscript (sketches, notes, research): {n}",
+    leftTemplates: "Scrivener document templates: {n}",
+    leftAlways: "Not brought over yet: collections, freeform corkboard, card images, sound and video, quotation styles and compile settings.",
     dismiss: "Close",
   },
   structure: {
