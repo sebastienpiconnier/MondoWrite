@@ -75,6 +75,8 @@ export interface ScrivenerLabels {
   setIn?: string;
   /** Titre d'une version tirée d'un instantané (« Instantané Scrivener »), suivi du titre de l'instantané s'il en a un. */
   snapshot: string;
+  /** Titre d'une version tirée d'une ancienne version rangée hors du Manuscrit ; `{folder}` : son dossier (« Version 1 »). */
+  oldVersion?: string;
 }
 
 const DEFAULT_LABELS: ScrivenerLabels = {
@@ -85,6 +87,7 @@ const DEFAULT_LABELS: ScrivenerLabels = {
   other: "Divers",
   pages: "Pages du livre",
   snapshot: "Instantané Scrivener",
+  oldVersion: "Ancienne version Scrivener : {folder}",
 };
 
 export interface ScrivenerOptions {
@@ -128,6 +131,14 @@ export interface ScrivenerReport {
   skippedFolders: string[];
   /** Instantanés repris en versions des scènes (lot 3). */
   versions: number;
+  /** Anciennes versions de chapitres rangées hors du Manuscrit (« Version 1 », « Archives »), reprises en versions des scènes (#28). */
+  oldVersions: number;
+  /** Commentaires et notes de bas de page des documents hors du Manuscrit (notes, Recherche) : non repris (#28). */
+  outsideNotes: number;
+  /** Instantanés des documents hors du Manuscrit (fiches, notes, Recherche) : non repris (#28). */
+  outsideSnapshots: number;
+  /** Documents du dossier des modèles de Scrivener, non repris (#28). */
+  templates: number;
   /** Pages du livre reconnues (dédicace, épigraphe, remerciements…). */
   pages: number;
   /** Jours de l'historique d'écriture repris dans les statistiques. */
@@ -187,6 +198,22 @@ export function chapterTitle(title: string): string {
   const t = title.trim();
   const m = t.match(NUMBERED);
   return m ? t.slice(m[0].length).trim() : t;
+}
+
+/** Dossiers d'anciennes versions, titres repliés (« Version 1 », « V2 », « Archives », « Anciennes versions », « Old drafts »…). */
+const OLD_VERSIONS_FOLDER =
+  /^(?:archives?|anciennes? versions?|vieilles? versions?|versions? (?:precedentes?|anterieures?|abandonnees?)|old (?:drafts?|versions?)|(?:previous|earlier|past) (?:drafts?|versions?)|(?:version|draft|brouillon|jet|premier jet|first draft|second draft|v) ?\d+)$/;
+
+/** Mention d'ancienne version en fin de titre replié (« chapitre 3 v1 », « … ancienne version », « … copie »). */
+const VERSION_SUFFIX = / (?:v ?\d+|version \d+|ancienne version|old version|old|ancien|archive|brouillon ?\d*|draft ?\d*|copie|copy)$/;
+
+/** Clé d'un titre pour retrouver le chapitre d'une ancienne version : sans numéro de chapitre ni mention de version. */
+export const versionKey = (title: string) => fold(chapterTitle(title)).replace(VERSION_SUFFIX, "").trim();
+
+/** Numéro d'un chapitre écrit dans son titre (« Chapitre 3 - … » → « 3 »), ou « ». */
+export function chapterNumber(title: string): string {
+  const m = title.trim().match(new RegExp(`^(?:chapitre|chapter|chap\\.?)\\s+(${NUMBER})\\b`, "iu")) ?? title.trim().match(/^(\d{1,3})\s*[.:—–-]/u);
+  return m ? fold(m[1]) : "";
 }
 
 /** Articles et titres ignorés pour reconnaître un nom (« La Sœur d'Ethan », « Monsieur Dubois »). */
@@ -266,7 +293,7 @@ export function scrivenerToProject(source: ScrivenerSource, options: ScrivenerOp
   const report: ScrivenerReport = {
     chapters: 0, scenes: 0, characters: 0, places: 0, ideas: 0, documents: 0, images: 0, links: 0, keywords: 0, comments: 0, footnotes: 0, wires: 0,
     excluded: [], statuses: [], labels: [], emptySketches: 0, unsupported: [], trash: 0, skippedFolders: [],
-    versions: 0, pages: 0, days: 0,
+    versions: 0, oldVersions: 0, outsideNotes: 0, outsideSnapshots: 0, templates: 0, pages: 0, days: 0,
   };
   /** Scènes de chaque document du Manuscrit, dans l'ordre (pour ses instantanés). */
   const scenesOfDoc = new Map<string, { ids: string[]; title: string }>();
@@ -318,12 +345,14 @@ export function scrivenerToProject(source: ScrivenerSource, options: ScrivenerOp
     html = html.replace(/<span data-scrivcmt="([^"]*)">([\s\S]*?)<\/span>/g, (_, id: string, inner: string) => {
       const note = doc.comments?.get(id);
       if (!note || !note.text) return inner;
+      if (!scene) {
+        report.outsideNotes += 1;
+        return inner;
+      }
       if (note.footnote) {
-        if (!scene) return inner;
         report.footnotes += 1;
         return `${inner}<sup data-footnote="${attr(cleanNote(note.text))}"></sup>`;
       }
-      if (!scene) return inner;
       const cid = newId();
       (comments[scene] ??= []).push({ id: cid, date: now, text: note.text, quote: cleanQuote(plain(inner)) } satisfies SceneComment);
       report.comments += 1;
@@ -335,7 +364,11 @@ export function scrivenerToProject(source: ScrivenerSource, options: ScrivenerOp
     });
     html = html.replace(INLINE_MARK, (_, n: string) => {
       const item = doc.inline?.[Number(n)];
-      if (!item?.text || !scene) return "";
+      if (!item?.text) return "";
+      if (!scene) {
+        report.outsideNotes += 1;
+        return "";
+      }
       if (item.kind === "footnote") {
         report.footnotes += 1;
         return `<sup data-footnote="${attr(cleanNote(item.text))}"></sup>`;
@@ -539,6 +572,97 @@ export function scrivenerToProject(source: ScrivenerSource, options: ScrivenerOp
     report.ideas += 1;
   }
 
+  // ---- Versions des scènes : instantanés et anciennes versions ------------------------------------------------
+  /** Noms de versions déjà donnés, par carte : deux versions à la même seconde ne s'écrasent pas. */
+  const takenNames = new Map<string, Set<string>>();
+  const versionNameFor = (card: string, date: string) => {
+    const base = `${date.slice(0, 10)}-${date.slice(11, 19).replace(/:/g, "")}`;
+    let used = takenNames.get(card);
+    if (!used) takenNames.set(card, (used = new Set()));
+    let name = `${base}.md`;
+    for (let i = 2; used.has(name); i++) name = `${base}-${i}.md`;
+    used.add(name);
+    return name;
+  };
+  const snapHtml = (p: ImportedPara) => {
+    const inner = p.html.replace(/<span data-scriv(?:cmt|lnk)="[^"]*">([\s\S]*?)<\/span>/g, "$1").replace(INLINE_MARK, "");
+    return p.heading ? `<h3>${inner}</h3>` : `<p>${inner}</p>`;
+  };
+  /**
+   * Un ancien texte d'un document du Manuscrit (instantané, ancienne version rangée ailleurs) en versions de ses
+   * scènes. Il couvre tout le document : coupé aux mêmes séparateurs, chaque morceau va à sa scène ; si le découpage
+   * a changé depuis, tout le texte va à la première scène. Rend le nombre de versions écrites.
+   */
+  const addVersions = (uuid: string, ids: string[], docTitle: string, paras: ImportedPara[], title: string, date: string): number => {
+    let count = 0;
+    if (scriptDocs.has(uuid)) {
+      // Scénario : synopsis et corps en Fountain, sans l'en-tête (il reste le titre de la carte), scène par scène.
+      const els = scriptElements(paras, "");
+      const bodies: ScreenplayElement[][] = [];
+      for (const el of els) {
+        if (el.type === "sceneHeading") bodies.push([]);
+        else (bodies[bodies.length - 1] ?? (bodies[0] = [])).push(el);
+      }
+      const pieces = bodies.length === ids.length ? bodies : [bodies.flat()];
+      pieces.forEach((body, k) => {
+        if (body.length === 0) return;
+        const text = serialize({ titlePage: {}, elements: body }).trim();
+        const words = body.reduce((n, e) => n + (e.text.match(/[\p{L}\p{N}’'-]+/gu)?.length ?? 0), 0);
+        versions.push([ids[k], versionNameFor(ids[k], date), versionFile({ title, date, words, kind: "scenario", text })]);
+        count += 1;
+      });
+      return count;
+    }
+    const parts = splitScenes(paras);
+    // Comme pour le texte de la scène : l'intertitre en tête qui répète le titre du document n'est pas du texte.
+    const head = parts[0]?.[0];
+    if (head?.heading && fold(chapterTitle(head.text)) === fold(chapterTitle(docTitle))) parts[0] = parts[0].slice(1);
+    const pieces = parts.length === ids.length ? parts : [parts.flat()];
+    pieces.forEach((list, k) => {
+      const html = list.filter((p) => p.text).map(snapHtml).join("");
+      if (!html) return;
+      versions.push([ids[k], versionNameFor(ids[k], date), versionFile({ title, date, words: countWords(html), kind: "roman", text: htmlToMarkdown(html) })]);
+      count += 1;
+    });
+    return count;
+  };
+
+  /**
+   * Anciennes versions des chapitres rangées hors du Manuscrit, dans un dossier « Version 1 », « Archives »,
+   * « Anciennes versions »… (#28) : un document de ce dossier qui porte le titre (ou le numéro de chapitre) d'un
+   * document du Manuscrit devient une version de ses scènes, plus une grande carte Idée. Hors de ces dossiers, rien
+   * ne change : une note de la Recherche qui s'appelle comme un chapitre reste une note.
+   */
+  const draftDocs = flatten(draft.children);
+  const byTitle = new Map<string, string | null>();
+  const byNumber = new Map<string, string | null>();
+  const remember = (map: Map<string, string | null>, key: string, uuid: string) => {
+    if (!key) return;
+    map.set(key, map.has(key) && map.get(key) !== uuid ? null : uuid);
+  };
+  for (const item of draftDocs) {
+    if (!cardsOf.get(item.uuid)?.length) continue;
+    remember(byTitle, versionKey(item.title), item.uuid);
+    remember(byNumber, chapterNumber(item.title), item.uuid);
+  }
+  /** Dossier d'anciennes versions qui contient chaque document (le plus proche), hors du Manuscrit. */
+  const oldFolderOf = new Map<string, string>();
+  const markOld = (items: BinderItem[], folder: string | null) => {
+    for (const item of items) {
+      const here = isFolder(item) && OLD_VERSIONS_FOLDER.test(fold(item.title)) ? item.title.trim() : folder;
+      if (here && !isFolder(item)) oldFolderOf.set(item.uuid, here);
+      markOld(item.children, here);
+    }
+  };
+  markOld(binder.items.filter((i) => i !== draft && i.type !== "TrashFolder"), null);
+  /** Documents repris en anciennes versions (pour compter leurs propres instantanés, laissés). */
+  const oldVersionDocs: string[] = [];
+  /** Document du Manuscrit dont un document est une ancienne version, ou rien. */
+  const oldVersionTarget = (item: BinderItem): string | null => {
+    if (item.type !== "Text" || !oldFolderOf.has(item.uuid)) return null;
+    return byTitle.get(versionKey(item.title)) ?? byNumber.get(chapterNumber(item.title)) ?? null;
+  };
+
   // ---- Hors du Manuscrit : Bible, Recherche, autres dossiers ----------------------------------------------------
   const templateFolder = binder.templateFolder?.toUpperCase() ?? "";
   for (const top of binder.items) {
@@ -547,7 +671,10 @@ export function scrivenerToProject(source: ScrivenerSource, options: ScrivenerOp
       report.trash = flatten(top.children).length;
       continue;
     }
-    if (top.uuid === templateFolder) continue;
+    if (top.uuid === templateFolder) {
+      report.templates = flatten(top.children).filter((i) => !isFolder(i)).length;
+      continue;
+    }
     if (opts.exclude?.has(top.uuid)) {
       report.skippedFolders.push(top.title);
       continue;
@@ -560,6 +687,18 @@ export function scrivenerToProject(source: ScrivenerSource, options: ScrivenerOp
     for (const item of items) {
       if (item.type === "Folder" && !docOf(item.uuid).paras.some((p) => p.text)) continue;
       const doc = docOf(item.uuid);
+      const target = oldVersionTarget(item);
+      if (target && doc.paras.some((p) => p.text)) {
+        const folder = oldFolderOf.get(item.uuid) ?? "";
+        const title = (labels.oldVersion ?? DEFAULT_LABELS.oldVersion!).replace("{folder}", folder || item.title.trim());
+        const own = scenesOfDoc.get(target);
+        const written = addVersions(target, cardsOf.get(target) ?? [], own?.title ?? draftDocs.find((d) => d.uuid === target)?.title ?? "", doc.paras, title, item.modified ?? now);
+        if (written > 0) {
+          report.oldVersions += 1;
+          oldVersionDocs.push(item.uuid);
+          continue;
+        }
+      }
       const id = newId();
       let card: CardData | null = null;
       const fallbackTitle = () => sceneTitle(doc.paras.filter((p) => p.text).map((p) => `<p>${p.html}</p>`).join("")) || item.title;
@@ -749,49 +888,16 @@ export function scrivenerToProject(source: ScrivenerSource, options: ScrivenerOp
   }
 
   // ---- Instantanés : des versions des scènes (lot 3) -------------------------------------------------------------
-  // Un instantané couvre tout le document : coupé aux mêmes séparateurs, chaque morceau va à sa scène ; si le
-  // découpage a changé depuis, tout le texte va à la première scène du document.
-  const snapHtml = (p: ImportedPara) => {
-    const inner = p.html.replace(/<span data-scriv(?:cmt|lnk)="[^"]*">([\s\S]*?)<\/span>/g, "$1").replace(INLINE_MARK, "");
-    return p.heading ? `<h3>${inner}</h3>` : `<p>${inner}</p>`;
-  };
   if (source.snapshots) {
     for (const [uuid, { ids, title: docTitle }] of scenesOfDoc) {
       for (const snap of source.snapshots(uuid)) {
         const own = fold(snap.title);
         const title = own && !UNTITLED_SNAPSHOT.test(own) ? `${labels.snapshot} : ${snap.title.trim()}` : labels.snapshot;
-        const name = `${snap.date.slice(0, 10)}-${snap.date.slice(11, 19).replace(/:/g, "")}.md`;
-        if (scriptDocs.has(uuid)) {
-          // Scénario : synopsis et corps en Fountain, sans l'en-tête (il reste le titre de la carte), scène par scène.
-          const els = scriptElements(snap.paras, "");
-          const bodies: ScreenplayElement[][] = [];
-          for (const el of els) {
-            if (el.type === "sceneHeading") bodies.push([]);
-            else (bodies[bodies.length - 1] ?? (bodies[0] = [])).push(el);
-          }
-          const pieces = bodies.length === ids.length ? bodies : [bodies.flat()];
-          pieces.forEach((body, k) => {
-            if (body.length === 0) return;
-            const text = serialize({ titlePage: {}, elements: body }).trim();
-            const words = body.reduce((n, e) => n + (e.text.match(/[\p{L}\p{N}’'-]+/gu)?.length ?? 0), 0);
-            versions.push([ids[k], name, versionFile({ title, date: snap.date, words, kind: "scenario", text })]);
-            report.versions += 1;
-          });
-          continue;
-        }
-        const parts = splitScenes(snap.paras);
-        // Comme pour le texte de la scène : l'intertitre en tête qui répète le titre du document n'est pas du texte.
-        const head = parts[0]?.[0];
-        if (head?.heading && fold(chapterTitle(head.text)) === fold(chapterTitle(docTitle))) parts[0] = parts[0].slice(1);
-        const pieces = parts.length === ids.length ? parts : [parts.flat()];
-        pieces.forEach((paras, k) => {
-          const html = paras.filter((p) => p.text).map(snapHtml).join("");
-          if (!html) return;
-          versions.push([ids[k], name, versionFile({ title, date: snap.date, words: countWords(html), kind: "roman", text: htmlToMarkdown(html) })]);
-          report.versions += 1;
-        });
+        report.versions += addVersions(uuid, ids, docTitle, snap.paras, title, snap.date);
       }
     }
+    // Les instantanés d'un document hors du Manuscrit (fiche, note, page du livre) n'ont pas de scène où aller.
+    for (const uuid of [...cardOf.keys(), ...oldVersionDocs]) if (!scenesOfDoc.has(uuid)) report.outsideSnapshots += source.snapshots(uuid).length;
   }
 
   // ---- Historique d'écriture : les statistiques ne repartent pas de zéro ---------------------------------------

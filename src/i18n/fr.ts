@@ -4326,7 +4326,7 @@ export const fr = {
     nothingElse: "Ce projet n’a pas d’autre dossier que le manuscrit.",
     import: "Importer",
     cancel: "Annuler",
-    frames: { keywords: "Mots-clés", sceneNotes: "Notes des scènes", textImages: "Images du texte", notesOf: "Notes : {title}", other: "Divers" , pages: "Pages du livre", snapshot: "Instantané Scrivener" },
+    frames: { keywords: "Mots-clés", sceneNotes: "Notes des scènes", textImages: "Images du texte", notesOf: "Notes : {title}", other: "Divers" , pages: "Pages du livre", snapshot: "Instantané Scrivener", oldVersion: "Ancienne version Scrivener : {folder}" },
     reportTitle: "Importé de Scrivener :",
     parts: {
       chapters: ["1 chapitre", "{n} chapitres"],
@@ -4343,6 +4343,7 @@ export const fr = {
       wires: ["1 fil", "{n} fils"],
       pages: ["1 page du livre", "{n} pages du livre"],
       versions: ["1 instantané (en version de scène)", "{n} instantanés (en versions de scènes)"],
+      oldVersions: ["1 ancienne version de chapitre (en versions de scènes)", "{n} anciennes versions de chapitres (en versions de scènes)"],
       days: ["1 jour d’historique d’écriture", "{n} jours d’historique d’écriture"],
     },
     left: "Ce qui n’a pas été repris",
@@ -4354,7 +4355,10 @@ export const fr = {
     leftUnsupported: "Formats que MondoWrite ne garde pas (son, vidéo…) : {list}",
     leftTrash: "Documents de la corbeille de Scrivener : {n}",
     leftFolders: "Dossiers décochés : {list}",
-    leftAlways: "Pas encore repris : instantanés, collections, liège libre, styles de citation et réglages de compilation.",
+    leftOutsideNotes: "Commentaires et notes de bas de page des documents hors du manuscrit (notes, recherche) : {n}",
+    leftOutsideSnapshots: "Instantanés des documents hors du manuscrit (fiches, notes, recherche) : {n}",
+    leftTemplates: "Modèles de documents de Scrivener : {n}",
+    leftAlways: "Pas encore repris : collections, liège libre, images des cartes, son et vidéo, styles de citation et réglages de compilation.",
     dismiss: "Fermer",
   },
   structure: {

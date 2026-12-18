@@ -248,9 +248,14 @@ L'invitation à la rétro-bible (`retroInvite`) reste proposée.
 - [x] Mots-clés qui nomment un personnage de la Bible (« Ethan », « Dubois », « Soeur d'Ethan ») : fils vers
       sa carte au lieu d'une Idée de plus (`byFirstName`)
 - [x] Statut d'un document coupé en scènes (« *** ») : sur chacune
-- [ ] À regarder : les anciennes versions des chapitres rangées dans la Recherche (« Version 1 »,
-      « Archives ») arrivent en grandes cartes Idée ; le dossier se décoche à l'import. Piste : en faire des
-      versions des scènes (avec les instantanés, ci-dessous)
+- [x] Anciennes versions des chapitres rangées hors du Manuscrit (#28, décembre 2026) : dans un dossier
+      « Version 1 », « V2 », « Archives », « Anciennes versions », « Old drafts »… (`OLD_VERSIONS_FOLDER`, à toute
+      profondeur), un document qui porte le titre d'un document du Manuscrit (`versionKey` : sans « Chapitre N »
+      ni « (v1) », « ancienne version », « copie ») ou son numéro de chapitre (`chapterNumber`) devient une version
+      de ses scènes (même découpage que les instantanés, `addVersions`), titrée « Ancienne version Scrivener :
+      <dossier> », datée du `Modified` du classeur (sinon de l'import). Plus de grande carte Idée ; un dossier
+      vidé ne laisse pas de cadre. Hors de ces dossiers, une note qui s'appelle comme un chapitre reste une note ;
+      un titre qui désigne deux documents n'est pas repris. Rapport : `oldVersions`
 
 ### Lot 3 : finitions
 
@@ -265,7 +270,12 @@ L'invitation à la rétro-bible (`retroInvite`) reste proposée.
       l'auteur, en français et en anglais, `pageKindOf`), dans le Manuscrit ou ailleurs → pages du livre (`page`)
 - [ ] Collections choisies → cadres ; plusieurs livres dans le Manuscrit → choix du livre
 - [ ] Image de carte (synopsis en image), son et vidéo de la Recherche
-- [ ] Essai de couverture sur le tutoriel : rien de ce qu'il montre ne disparaît sans être dans le rapport
+- [ ] Essai de couverture sur le tutoriel : rien de ce qu'il montre ne disparaît sans être dans le rapport.
+      Revue du code faite (décembre 2026) contre la liste des fonctions du tutoriel : désormais citées aussi les
+      commentaires et notes de bas de page des documents hors du manuscrit (`outsideNotes`, le texte reste),
+      les instantanés des fiches, notes et pages (`outsideSnapshots`), les modèles (`templates`) ; la phrase
+      « Pas encore repris » ne cite plus les instantanés (repris depuis le lot 3) mais cite les images des
+      cartes, le son et la vidéo. Reste l'essai sur le vrai `Tutorial2.scriv`, à faire par l'auteur
 
 ### Plus tard
 

@@ -4505,7 +4505,7 @@ export const ca = {
     leftUnsupported: "Formats que MondoWrite no conserva (so, vídeo…): {list}",
     leftTrash: "Documents a la paperera de Scrivener: {n}",
     leftFolders: "Carpetes desmarcades: {list}",
-    leftAlways: "Encara no s’importa: instantànies, col·leccions, suro lliure, estils de citació i ajustos de compilació.",
+    leftAlways: "Encara no s’importa: col·leccions, suro lliure, imatges de les targetes, so i vídeo, estils de citació i ajustos de compilació.",
     dismiss: "Tanca",
   },
   structure: {

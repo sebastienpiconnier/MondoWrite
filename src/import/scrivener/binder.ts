@@ -21,6 +21,8 @@ export interface BinderItem {
   url: string | null;
   /** Document écrit en mode script (scénario) : `<TextSettings><TextMode>Script</TextMode>`. */
   script?: boolean;
+  /** Dernière modification du document (attribut `Modified`, sinon `Created`), en date ISO avec fuseau, ou rien. */
+  modified?: string;
   children: BinderItem[];
 }
 
@@ -75,7 +77,14 @@ function urlOf(el: Element): string | null {
   return null;
 }
 
+/** « 2025-06-01-11-36-07+0200 » (nom d'un instantané) ou « 2025-06-01 11:36:07 +0200 » (index, classeur) → date ISO avec fuseau. */
+export function snapshotDate(raw: string): string | null {
+  const m = raw.trim().match(/^(\d{4})-(\d{2})-(\d{2})[ -](\d{2})[-:](\d{2})[-:](\d{2}) ?([+-])(\d{2}):?(\d{2})$/);
+  return m ? `${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6]}${m[7]}${m[8]}:${m[9]}` : null;
+}
+
 function readItem(el: Element): BinderItem {
+  const modified = snapshotDate(el.getAttribute("Modified") ?? "") ?? snapshotDate(el.getAttribute("Created") ?? "");
   const meta = child(el, "MetaData");
   const keywords = child(el, "Keywords");
   const children = child(el, "Children");
@@ -90,6 +99,7 @@ function readItem(el: Element): BinderItem {
     includeInCompile: !meta || childText(meta, "IncludeInCompile").toLowerCase() !== "no",
     bookmarks: bookmarksOf(el),
     url: el.getAttribute("Type") === "WebArchive" ? urlOf(el) : null,
+    ...(modified ? { modified } : {}),
     ...(/^script$/i.test(childText(child(el, "TextSettings") ?? el, "TextMode")) && child(el, "TextSettings") ? { script: true } : {}),
     keywordIds: keywords ? Array.from(keywords.children).filter((k) => k.tagName === "KeywordID").map((k) => k.textContent?.trim() ?? "").filter(Boolean) : [],
     children: children ? Array.from(children.children).filter((c) => c.tagName === "BinderItem").map(readItem) : [],
