@@ -1,4 +1,4 @@
-// Les trois exports du scénario. Le PDF et le FDX sont chargés à la demande (import dynamique) :
+// Les exports du scénario. Le PDF, le FDX et le Word sont chargés à la demande (import dynamique) :
 // leurs bibliothèques et les polices ne pèsent pas sur le démarrage de l'app.
 
 import type { LockedPage } from "../revisions";
@@ -8,8 +8,10 @@ import { serialize } from "../serialize";
 import type { TypesetStrings } from "./typeset";
 import type { Revisions } from "../revisions";
 
-export type ExportFormat = "pdf" | "fountain" | "fdx";
-export const EXPORT_FORMATS: ExportFormat[] = ["pdf", "fountain", "fdx"];
+export type ExportFormat = "pdf" | "fountain" | "fdx" | "docx" | "docxReview";
+export const EXPORT_FORMATS: ExportFormat[] = ["pdf", "fountain", "fdx", "docx", "docxReview"];
+/** Extension du fichier : les deux présentations Word (#249) donnent un .docx. */
+export const extensionOf = (format: ExportFormat) => (format === "docxReview" ? "docx" : format);
 
 export interface ExportedFile {
   /** Nom proposé, extension comprise. */
@@ -38,10 +40,16 @@ export interface ExportOptions {
   revisions?: Revisions;
   revisionPdf?: { label: (pass: number) => string; only?: number | null; paper?: (pass: number) => readonly [number, number, number] | null };
   locked?: LockedPage[] | null;
+  /** Word (#249) : auteur des commentaires et texte des commentaires ancrés (ouverts) de l'app. */
+  commentAuthor?: string;
+  comment?: (id: string) => { text: string; date?: string } | null;
   print?: { titlePage: boolean; synopsis: boolean; sections: boolean; notes: boolean; character: string; header: string; watermark: string };
 }
 
+const DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 const MIME: Record<ExportFormat, string> = {
+  docx: DOCX,
+  docxReview: DOCX,
   pdf: "application/pdf",
   fountain: "text/plain",
   fdx: "application/xml",
@@ -87,6 +95,24 @@ export async function exportScreenplay(
   } else if (format === "fdx") {
     const { buildFdx } = await import("./fdx");
     data = encode(buildFdx(screenplay, options.locale, options.numberScenes, options.underlineHeadings, options.revisions));
+  } else if (format === "docx" || format === "docxReview") {
+    // Courier Prime embarquée (licence SIL OFL), comme dans le PDF.
+    const [{ buildDocx }, regular, bold] = await Promise.all([
+      import("./docx"),
+      import("../../assets/fonts/CourierPrime-Regular.ttf?inline"),
+      import("../../assets/fonts/CourierPrime-Bold.ttf?inline"),
+    ]);
+    const bytes = (uri: string) => Uint8Array.from(atob(uri.slice(uri.indexOf(",") + 1)), (c) => c.charCodeAt(0));
+    data = buildDocx(screenplay, {
+      layout: LAYOUTS[options.paper],
+      locale: options.locale,
+      numberScenes: options.numberScenes,
+      underlineHeadings: options.underlineHeadings,
+      review: format === "docxReview",
+      fonts: { regular: bytes(regular.default), bold: bytes(bold.default) },
+      commentAuthor: options.commentAuthor,
+      comment: options.comment,
+    });
   } else {
     const { buildPdf } = await import("./pdf");
     data = await buildPdf(screenplay, {
@@ -101,5 +127,6 @@ export async function exportScreenplay(
       ...(options.locked ? { locked: options.locked } : {}),
     });
   }
-  return { name: `${fileName(options.title, "scenario")}.${format}`, extension: format, mime: MIME[format], data };
+  const extension = extensionOf(format);
+  return { name: `${fileName(options.title, "scenario")}.${extension}`, extension, mime: MIME[format], data };
 }

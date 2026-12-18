@@ -2491,6 +2491,8 @@ export const es = {
       pdfMenu: "PDF…",
       fountain: "Fountain",
       fdx: "Final Draft (FDX)",
+      docx: "Word (.docx)",
+      docxReview: "Word, para revisión (.docx)",
       working: "Exportando…",
       done: "Exportación terminada.",
       failed: "La exportación falló.",

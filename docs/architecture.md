@@ -229,7 +229,7 @@ src/
     BibleExportDialog.tsx Fenêtre « Exporter la Bible » : pour qui, parties (cocher, ranger), rendu, réglages nommés, PDF / Word / Markdown, aperçu du vrai PDF (pdf.js)
     ScriptPdfPanel.tsx  Fenêtre « Exporter le scénario en PDF » : contenu, impressions en plus, en-tête, filigrane, aperçu de la 1re page
     WebPagePanel.tsx    Fenêtre « Page web jouable » d'un roman interactif (#122, #124, #125) : forme (.html ou .zip pour itch.io), qualité des images et poids, retour au choix précédent, thème, CSS personnalisé, enregistrement
-    ExportMenu.tsx      Bouton « Exporter » : scénario (PDF, Fountain, FDX) ou manuscrit (PDF, Word, EPUB, Markdown), et bible (sa fenêtre)
+    ExportMenu.tsx      Bouton « Exporter » : scénario (PDF, Fountain, FDX, Word et Word pour relecture) ou manuscrit (PDF, Word, EPUB, Markdown), et bible (sa fenêtre)
     usePagination.ts    Pagination du scénario courant (hook)
     Manuscript.tsx      Vue Manuscrit d'un roman : tout le livre dans un seul éditeur (BookEditor.tsx, scènes à la suite dans l'ordre du Plan), mise en pages comme un livre, statistiques et objectifs, panneau « Dans cette scène »
   screenplay/           Scénario Fountain, sans dépendance à React (testé par Vitest)
@@ -250,7 +250,7 @@ src/
     import.ts           Fichier Fountain (ou Screenplay déjà lu, importScreenplayModel) → projet scénario (cartes Scène, Personnage, Décor)
     fdxImport.ts        Fichier Final Draft (.fdx) → Screenplay (types de paragraphes, dialogue simultané, page de titre)
     titlePage.ts        Champs de la page de titre (titre, auteur, contact…) ↔ clés du fichier Fountain
-    export/             Exports : typeset.ts (composition en pages), pdf.ts, fdx.ts, breakdownPdf.ts (feuilles de dépouillement, une page par scène et des pages « (suite) », #244), index.ts (chargés à la demande), scriptPrint.ts (réglages du PDF, `scriptPdf`)
+    export/             Exports : typeset.ts (composition en pages), pdf.ts, fdx.ts, docx.ts (Word, styles par élément, commentaires, présentation relecture, #249), breakdownPdf.ts (feuilles de dépouillement, une page par scène et des pages « (suite) », #244), index.ts (chargés à la demande), scriptPrint.ts (réglages du PDF, `scriptPdf`)
     editor/             Éditeur TipTap : un nœud bloc par élément
       nodes.ts          Schéma (six éléments éditables + « preserved » pour le reste)
       convert.ts        Screenplay ↔ document ProseMirror (un élément = un nœud de premier niveau)

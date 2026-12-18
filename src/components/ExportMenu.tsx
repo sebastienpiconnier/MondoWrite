@@ -141,6 +141,15 @@ export function ExportMenu() {
       books: format === "pdf" ? exportBooksOf(state, all) : null,
       // Final Draft garde les passes de révision (#18).
       revisions: state.revisions,
+      // Word (#249) : les commentaires encore ouverts deviennent des commentaires Word, signés du nom du profil.
+      commentAuthor: useSettings.getState().author,
+      comment: (id) => {
+        for (const list of Object.values(state.comments)) {
+          const c = list.find((x) => x.id === id);
+          if (c) return c.resolved ? null : { text: c.text, date: c.date };
+        }
+        return null;
+      },
     });
   };
 
