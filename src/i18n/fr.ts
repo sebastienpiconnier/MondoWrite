@@ -2189,6 +2189,9 @@ export const fr = {
       pdfMenu: "PDF…",
       fountain: "Fountain",
       fdx: "Final Draft (FDX)",
+      // #249 : Word, pour relire ou annoter hors d’un logiciel de scénario.
+      docx: "Word (.docx)",
+      docxReview: "Word, pour relecture (.docx)",
       working: "Export en cours…",
       done: "Export terminé.",
       failed: "L’export a échoué.",

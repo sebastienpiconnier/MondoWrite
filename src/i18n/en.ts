@@ -2384,6 +2384,8 @@ export const en: Messages = {
       pdfMenu: "PDF…",
       fountain: "Fountain",
       fdx: "Final Draft (FDX)",
+      docx: "Word (.docx)",
+      docxReview: "Word, for review (.docx)",
       working: "Exporting…",
       done: "Export finished.",
       failed: "The export failed.",

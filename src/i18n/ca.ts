@@ -2483,6 +2483,8 @@ export const ca = {
       pdfMenu: "PDF…",
       fountain: "Fountain",
       fdx: "Final Draft (FDX)",
+      docx: "Word (.docx)",
+      docxReview: "Word, per a revisió (.docx)",
       working: "S’està exportant…",
       done: "Exportació completada.",
       failed: "L’exportació ha fallat.",
