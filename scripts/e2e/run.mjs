@@ -3822,6 +3822,48 @@ const scenarios = [
     },
   },
   {
+    name: "iPad : toucher une scène dans la liste « + » d'une intrigue la relie, même si le champ perd le focus avant le clic",
+    context: { viewport: { width: 1194, height: 834 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 },
+    async run(h) {
+      const { page } = h;
+      await h.create("Intrigue reliée");
+      await h.view(2);
+      for (const title of ["Le réveil", "Le phare"]) {
+        await page.getByPlaceholder("Nouvelle scène…").first().fill(title);
+        await page.getByPlaceholder("Nouvelle scène…").first().press("Enter");
+      }
+      await h.view(3);
+      await page.locator(".bible-toc, nav").getByText("Intrigues", { exact: true }).first().click();
+      await page.getByRole("button", { name: "Nouvelle fiche : Intrigue" }).first().click();
+      const row = page.locator('[data-group="intrigue"] .card-scenes');
+      await row.locator(".link-row-add").tap();
+      const field = row.getByRole("combobox");
+      await until(() => field.isVisible(), "la recherche de scènes ne s'ouvre pas");
+      // Ordre des événements de WebKit sur iPad, que Chromium ne joue pas : le doigt se lève, le champ perd le
+      // focus un peu plus tard, puis vient le clic, seulement si la ligne touchée est encore là.
+      const touch = (title) =>
+        row.getByRole("option", { name: title }).evaluate(async (el) => {
+          const pointer = { bubbles: true, cancelable: true, pointerType: "touch", isPrimary: true };
+          el.dispatchEvent(new PointerEvent("pointerdown", pointer));
+          el.dispatchEvent(new PointerEvent("pointerup", pointer));
+          await new Promise((r) => setTimeout(r, 60));
+          document.activeElement.blur();
+          await new Promise((r) => setTimeout(r, 60));
+          if (el.isConnected) el.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+        });
+      await touch("Le réveil");
+      await until(async () => (await row.locator(".link-pill").count()) === 1, "la scène touchée n'est pas reliée à l'intrigue");
+      // La liste reste ouverte et le champ reprend le focus : on enchaîne une deuxième scène.
+      await until(() => field.evaluate((el) => el === document.activeElement), "le champ n'a pas repris le focus après le choix");
+      await touch("Le phare");
+      await until(async () => (await row.locator(".link-pill").count()) === 2, "la deuxième scène touchée n'est pas reliée");
+      await h.saved((f) => (JSON.parse(f["cosmos.json"] ?? "{}").links ?? []).length === 2, "les fils ne sont pas enregistrés");
+      // Toucher ailleurs ferme toujours la liste.
+      await page.locator(".bible-toc, nav").getByText("Lieux", { exact: true }).first().tap();
+      await until(async () => (await row.getByRole("combobox").count()) === 0, "toucher ailleurs ne ferme pas la liste");
+    },
+  },
+  {
     name: "trackpad : écarter deux doigts entre en mode focus, les pincer en sort (Manuscrit) ; la molette d'une souris avec Ctrl n'y touche pas",
     async run(h) {
       const { page } = h;
