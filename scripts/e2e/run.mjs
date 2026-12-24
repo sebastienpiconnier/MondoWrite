@@ -27,6 +27,9 @@ const SHOTS = join(root, "scripts/e2e/captures");
 // échouer la commande. Retirer le nom dès que le bogue est corrigé (un scénario connu qui passe est signalé).
 const KNOWN = new Set([]);
 
+/** Délai par lettre à ne pas dépasser dans un long manuscrit (scénario « réactivité »). */
+const LETTER_LIMIT_MS = 200;
+
 // ---------------------------------------------------------------------------------------------
 // Serveur et navigateur
 
@@ -904,6 +907,90 @@ const scenarios = [
       await h.view(1);
       await until(async () => (await h.cards().count()) === 1, "le canevas ne montre pas la scène");
       assert((await page.locator(".topbar").isVisible()) && (await page.locator(".react-flow__node-card").first().isVisible()), "fenêtre vide");
+    },
+  },
+  {
+    name: "réactivité : 45 000 mots et 200 fiches, une lettre tapée s'affiche vite, onglet « Vérifier » fermé puis ouvert",
+    async run(h) {
+      const { page } = h;
+      await h.create("Long roman");
+      // Un livre fabriqué (toujours le même) : 45 scènes d'un millier de mots, par chapitres de trois, et 200 fiches.
+      let seed = 7;
+      const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+      const syllables = "ba lo mi ter ran cou vel dis per son ma tu gal fin or che ne pli sa ver ton".split(" ");
+      const vocabulary = Array.from({ length: 4000 }, () => Array.from({ length: 1 + Math.floor(rnd() * 3) }, () => syllables[Math.floor(rnd() * syllables.length)]).join(""));
+      const paragraph = (n) => Array.from({ length: n }, () => vocabulary[Math.floor(rnd() * vocabulary.length)]).join(" ") + ".";
+      const files = {};
+      const ids = Array.from({ length: 45 }, (_, i) => `scn${String(i).padStart(7, "0")}`);
+      ids.forEach((id, i) => {
+        files[`cartes/${id}.md`] = `---\nid: ${id}\ntype: scene\ntitle: "Scène ${i + 1}"\n---\n`;
+        files[`manuscrit/${id}.md`] = `${Array.from({ length: 17 }, () => paragraph(60)).join("\n\n")}\n`;
+      });
+      for (let i = 0; i < 200; i++) {
+        const id = `crd${String(i).padStart(7, "0")}`;
+        files[`cartes/${id}.md`] = `---\nid: ${id}\ntype: ${["personnage", "lieu", "objet"][i % 3]}\ntitle: "${vocabulary[i * 5]} ${vocabulary[i * 7 + 900]}"\n---\n`;
+      }
+      // Le projet vide est enregistré, puis rempli dans le stockage et rouvert.
+      await h.saved((f) => !!f["cosmos.json"], "le projet n'a pas été enregistré");
+      await page.locator(".topbar .tb-back").click();
+      await page.locator(".home").waitFor();
+      await page.evaluate(({ files, ids }) => {
+        const key = Object.keys(localStorage).find((k) => k.startsWith("cosmos:projet:"));
+        const all = JSON.parse(localStorage.getItem(key));
+        const meta = JSON.parse(all["cosmos.json"]);
+        const chapters = [];
+        for (let i = 0; i < ids.length; i += 3) chapters.push({ id: `chap${i}`, title: "", scenes: ids.slice(i, i + 3) });
+        meta.plan = { template: "libre", beats: { libre: ids }, chapters };
+        localStorage.setItem(key, JSON.stringify({ ...all, ...files, "cosmos.json": JSON.stringify(meta) }));
+      }, { files, ids });
+      await h.reloadAndOpen();
+      await h.view(4);
+      await page.locator(".ms-editor").waitFor({ timeout: 30_000 });
+      await h.wait(2500);
+      // Le curseur au début du livre : toutes les coupures de page sont après lui, c'est le cas le plus lourd.
+      const caret = () =>
+        page.evaluate(() => {
+          const el = document.querySelector(".ms-editor");
+          const p = el.querySelectorAll(":scope > p")[2];
+          p.scrollIntoView({ block: "center" });
+          el.focus();
+          const range = document.createRange();
+          range.selectNodeContents(p);
+          range.collapse(false);
+          getSelection().removeAllRanges();
+          getSelection().addRange(range);
+        });
+      await page.evaluate(() => {
+        window.__delays = [];
+        addEventListener("keydown", () => {
+          const at = performance.now();
+          // Après l'image suivante : la mise en pages se fait juste avant qu'elle s'affiche.
+          requestAnimationFrame(() => setTimeout(() => window.__delays.push(performance.now() - at), 0));
+        }, true);
+      });
+      /** Délai médian, en ms, entre l'appui sur une touche et l'image qui montre la lettre. */
+      const typing = async () => {
+        await caret();
+        await h.wait(1200);
+        await page.keyboard.type("aa");
+        await h.wait(1200);
+        await page.evaluate(() => (window.__delays = []));
+        for (let i = 0; i < 20; i++) {
+          await page.keyboard.press("e");
+          await page.waitForFunction((n) => window.__delays.length > n, i);
+        }
+        const delays = (await page.evaluate(() => window.__delays)).sort((a, b) => a - b);
+        return Math.round(delays[10]);
+      };
+      const closed = await typing();
+      await page.locator(".side-tabs button", { hasText: "Vérifier" }).click();
+      await h.wait(2500);
+      const open = await typing();
+      if (process.env.E2E_TIMES) console.log(`      par lettre : ${closed} ms onglet fermé, ${open} ms onglet ouvert`);
+      // Large marge : version de développement, machine partagée. Avant décembre 2026, plusieurs fois plus.
+      const limit = LETTER_LIMIT_MS * Number(process.env.E2E_THROTTLE ?? 1);
+      assert(closed < limit, `une lettre met ${closed} ms à s'afficher (limite : ${limit} ms)`);
+      assert(open < limit, `onglet « Vérifier » ouvert, une lettre met ${open} ms à s'afficher (limite : ${limit} ms)`);
     },
   },
   {
