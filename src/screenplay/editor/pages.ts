@@ -264,6 +264,9 @@ export const Pages = Extension.create<PagesOptions>({
         view(view) {
           let frame = 0;
           let signature = "";
+          // Début de ligne trouvé pour un paragraphe coupé, relatif à son début : le chercher à l'écran coûte cher
+          // (posAtCoords parcourt tout le livre), et un paragraphe inchangé garde ses lignes à largeur et police égales.
+          let splits = new WeakMap<PMNode, { key: string; at: number }>();
 
           const measure = () => {
             frame = 0;
@@ -329,12 +332,22 @@ export const Pages = Extension.create<PagesOptions>({
               pages = layout.pages;
               // Coupure dans un paragraphe : position du premier caractère de la ligne qui ouvre la page.
               const editorPx = line;
+              const { font, letterSpacing, hyphens } = getComputedStyle(view.dom);
+              const placed = new Set((pagesKey.getState(view.state)?.find() ?? []).map((d) => d.from));
+              const typeset = `${font}|${letterSpacing}|${hyphens}`;
               const splitAt = layout.breaks.map((b) => {
                 if (b.line === undefined) return null;
                 const dom = view.nodeDOM(positions[b.index]);
                 const lh = items[b.index].lineHeight;
                 if (!(dom instanceof HTMLElement) || !lh) return null;
-                return lineStart(view, positions[b.index], doc.child(b.index), dom, b.line, lh * editorPx);
+                const node = doc.child(b.index);
+                const key = `${b.line}|${lh}|${dom.clientWidth}|${typeset}`;
+                const known = splits.get(node);
+                if (known?.key === key) return positions[b.index] + known.at;
+                const at = lineStart(view, positions[b.index], node, dom, b.line, lh * editorPx);
+                // Gardé seulement une fois la coupure posée là : avant, celles d'une mise en page passée faussent la mesure.
+                if (at !== null && placed.has(at)) splits.set(node, { key, at: at - positions[b.index] });
+                return at;
               });
               breakAt = layout.breaks.map((b, i) => splitAt[i] ?? positions[b.index]);
               // Libellés des pages verrouillées : l'élément qui ouvre chaque page, au sens de typeset (le nom, pour une réplique coupée).
@@ -368,10 +381,10 @@ export const Pages = Extension.create<PagesOptions>({
                 decorations.push(
                   Decoration.widget(inside ?? positions[b.index], spacer(height, rest + bottom, labels ? `${labels[b.page - 1]}.` : label(atBottom ? b.page - 1 + first : b.page + first), atBottom ? bottomTop(rest) : rest + bottom + GAP + 2.5, atBottom, speech, inside === null ? undefined : editorPx), {
                     side: -1,
-                    key: `page-${b.page + first}-${height.toFixed(2)}-${inside ?? ""}-${speech ? `${speech.more}|${speech.cue}` : ""}`,
+                    key: `page-${b.page + first}-${height.toFixed(2)}-${inside === null ? "" : "in"}-${speech ? `${speech.more}|${speech.cue}` : ""}`,
                   }),
                 );
-                next += `${inside ?? positions[b.index]}:${height.toFixed(2)}:${speech?.cue ?? ""};`;
+                next += `${inside === null ? "" : "in"}:${height.toFixed(2)}:${speech?.cue ?? ""};`;
               });
               // La dernière page va jusqu'en bas, marge comprise.
               const tail = layout.tail + bottom;
@@ -384,7 +397,10 @@ export const Pages = Extension.create<PagesOptions>({
             }
 
             options.onLayout?.(pages, breakAt);
-            if (next === signature) return;
+            // Mêmes coupures aux mêmes endroits (les décorations ont suivi la frappe) : rien à redessiner.
+            const shown = pagesKey.getState(view.state)?.find() ?? [];
+            const at = new Map(shown.map((d) => [d.spec.key as string, d.from]));
+            if (next === signature && shown.length === decorations.length && decorations.every((d) => at.get(d.spec.key as string) === d.from)) return;
             signature = next;
             view.dispatch(view.state.tr.setMeta(pagesKey, decorations).setMeta("addToHistory", false));
           };
@@ -395,11 +411,19 @@ export const Pages = Extension.create<PagesOptions>({
           // La largeur de la feuille change (fenêtre, panneaux, mode focus) : les lignes se recoupent.
           const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(schedule);
           observer?.observe(view.dom);
+          // Une police arrivée après coup recoupe les lignes.
+          const fonts = typeof document === "undefined" ? undefined : document.fonts;
+          const onFonts = () => {
+            splits = new WeakMap();
+            schedule();
+          };
+          fonts?.addEventListener?.("loadingdone", onFonts);
           schedule();
           return {
             update: schedule,
             destroy() {
               observer?.disconnect();
+              fonts?.removeEventListener?.("loadingdone", onFonts);
               if (frame) cancelAnimationFrame(frame);
             },
           };
