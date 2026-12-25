@@ -1,6 +1,7 @@
 // Roman interactif, lot 8 : fabrique le livre-jeu du projet ouvert (EPUB ou PDF), par les exports ordinaires.
 
 import { exportDocument } from "../export";
+import { projectEpubCover } from "../export/projectCover";
 import { fmt, getT } from "../i18n";
 import { fileName, type ExportedFile } from "../screenplay/export";
 import { storage } from "../storage";
@@ -62,7 +63,8 @@ export async function gamebookFile(format: "epub" | "pdf", title: string, author
   if (!doc) return null;
   const t = getT();
   const full = await (await import("../export/images")).withImages(doc, (n) => storage.mediaUrl(n));
-  return exportDocument(full, format, { name: fmt(t.interactive.gamebook.name, { title }), paper: useCosmos.getState().paper, contents: t.exports.contents });
+  const cover = format === "epub" ? await projectEpubCover(title, author) : null;
+  return exportDocument({ ...full, ...(cover ? { cover } : {}) }, format, { name: fmt(t.interactive.gamebook.name, { title }), paper: useCosmos.getState().paper, contents: t.exports.contents });
 }
 
 /**

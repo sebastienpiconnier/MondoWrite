@@ -54,6 +54,10 @@ figure.tall img { max-height: 165mm; }
 figcaption { font-size: 8.8pt; color: var(--ink-2); margin-top: 2mm; font-style: italic; }
 .pair { display: flex; gap: 5mm; align-items: flex-start; break-inside: avoid; }
 .pair figure { flex: 1; margin-top: 2mm; }
+/* Les quatre styles du livre, sur une ligne. */
+.pair.four { gap: 4mm; }
+.pair.four figure { min-width: 0; }
+.pair.four img { width: 100%; box-sizing: border-box; }
 
 .note, .tip, .warn { break-inside: avoid; border-left: 1.2mm solid var(--accent); background: var(--accent-soft); padding: 2.5mm 4mm; margin: 3mm 0 4mm; border-radius: 0 2mm 2mm 0; }
 .note p:last-child, .tip p:last-child, .warn p:last-child { margin-bottom: 0; }

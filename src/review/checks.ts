@@ -14,7 +14,7 @@ import { formOf, isSeriesForm, type Pitch } from "../pitch";
 import { cardNames, type CharacterRow } from "./report";
 import { REPEAT_MAX, frequentWords, nearRepeats, properNouns } from "./words";
 import { silentCharacters } from "./silent";
-import type { VerifyRule } from "../interactive/verify";
+import { hasImageWithoutAlt, type VerifyRule } from "../interactive/verify";
 import { withoutChoices } from "../interactive/choices";
 
 /** Clés des règles : fixes, jamais traduites (les libellés sont dans `t.review.rules`). */
@@ -259,6 +259,14 @@ export function checkManuscript(manuscript: Record<string, string>, order: strin
     out.push({ key: `frequentWords:${frequent.words.map((w) => w.word).join(",")}`, rule: "frequentWords", at: -1, scene: 0, sceneId: null, text: "", names: frequent.words.map((w) => w.word), counts: [...frequent.words.map((w) => w.count), frequent.total] });
   }
   return sortFindings(out);
+}
+
+/**
+ * Images sans description d'un roman (#257, accessibilité de l'EPUB) : la règle `imageNoAlt` du roman interactif, qui
+ * la pose lui-même (interactive/verify.ts) ; ici pour un roman ordinaire seulement, jamais les deux.
+ */
+export function checkImages(manuscript: Record<string, string>, order: string[], titleOf: (id: string) => string): Finding[] {
+  return order.flatMap((id, n) => (hasImageWithoutAlt(manuscript[id]) ? [{ key: `imageNoAlt:${id}`, rule: "imageNoAlt" as const, at: -1, scene: n + 1, sceneId: id, text: titleOf(id) }] : []));
 }
 
 /** Un scénario est une série si la couverture le dit (format) ou si « Écrire la série » est commencée. */

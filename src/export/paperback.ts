@@ -12,15 +12,15 @@ import { SCENE_BREAK, endnotes, runsText } from "./doc";
 import type { PageKind } from "../book";
 import { isSceneBreak } from "../import/manuscript";
 import { punct } from "../typoRules";
+import { BOOK_STYLE_SPECS, DEFAULT_BOOK_STYLE, numberText, type BookStyle, type BookStyleSpec } from "./bookStyles";
 
 import { KDP_MIN_PAGES, KDP_TRIMS, SPINE_TEXT_PAGES, gutterFor, spineInches, type PaperId, type PrintOptions, type TrimId } from "./printOptions";
 export * from "./printOptions";
 
 export const INCH = 72;
-/** Marges du haut et du bas (pouces), interligne (en corps), alinéa (en corps). */
+/** Marges du haut et du bas (pouces), alinéa (en corps). L'interligne vient du style du livre (bookStyles.ts). */
 const TOP = 0.7;
 const BOTTOM = 0.75;
-const LEADING = 1.42;
 const INDENT = 1.5;
 /** Image dans le texte : au plus cette part de la hauteur du texte. */
 const INLINE_MAX = 0.6;
@@ -37,9 +37,9 @@ export type BookSection =
   /**
    * Chapitre : « Chapitre 3 » (`label`, vide si non numéroté), son titre, et sa ligne de sommaire. Section d'un
    * livre-jeu (roman interactif) : `section` porte son numéro ; les sections se suivent sur la page, chacune sous
-   * son numéro, sans belle page ni ligne de sommaire.
+   * son numéro, sans belle page ni ligne de sommaire. `number` : le numéro du chapitre, que chaque style écrit à sa façon.
    */
-  | { kind: "chapter"; label: string; title: string; toc: string; blocks: Block[]; section?: number };
+  | { kind: "chapter"; label: string; title: string; toc: string; blocks: Block[]; section?: number; number?: number };
 
 export interface BookDoc {
   title: string;
@@ -82,13 +82,18 @@ export interface BookStrings {
 
 const fill = (s: string, vars: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m));
 
-export type FontStyle = "regular" | "italic" | "bold" | "boldItalic";
+/** `display` : police des titres du style du livre (bookStyles.ts), quand ce n'est pas celle du texte. */
+export type FontStyle = "regular" | "italic" | "bold" | "boldItalic" | "display";
 
 export interface Metrics {
   /** Largeur d'un texte (points), sans espacement des lettres. */
   width: (text: string, font: FontStyle, size: number) => number;
   /** Hauteur des capitales, en fraction du corps (pour la lettrine). */
   capHeight: number;
+  /** La même, pour la police des titres (lettrine en `display`). */
+  displayCapHeight?: number;
+  /** Blanc à gauche d'une lettre, en fraction du corps : une grande lettrine le rend visible, il faut le reprendre. */
+  bearing?: (letter: string, font: FontStyle) => number;
 }
 
 /** Un texte posé sur une page : `y` est sa ligne de base, depuis le haut de la page (points). */
@@ -106,9 +111,12 @@ export interface PrintText {
   link?: number;
 }
 
-/** Trait ou case dessinés (feuille d'aventure) : `y` est le bord haut, depuis le haut de la page (points). */
+/**
+ * Trait ou case dessinés (feuille d'aventure), filet ou losange plein d'un style du livre : `y` est le bord haut,
+ * depuis le haut de la page (points).
+ */
 export interface PrintShape {
-  kind: "box" | "line";
+  kind: "box" | "line" | "rule" | "diamond";
   x: number;
   y: number;
   width: number;
@@ -410,7 +418,7 @@ interface Geometry {
   leading: number;
 }
 
-function geometry(trim: TrimId, gutter: number): Geometry {
+function geometry(trim: TrimId, gutter: number, spec: BookStyleSpec): Geometry {
   const t = KDP_TRIMS[trim];
   const width = t.width * INCH;
   const height = t.height * INCH;
@@ -424,16 +432,19 @@ function geometry(trim: TrimId, gutter: number): Geometry {
     outside,
     inside,
     measure: width - outside - inside,
-    size: t.size,
-    leading: t.size * LEADING,
+    size: t.size * spec.size,
+    leading: t.size * spec.size * spec.leading,
   };
 }
 
 const upper = (s: string, lang: string) => s.toLocaleUpperCase(lang);
 
 /** Une composition, pour un grand fond donné ; `folios` : numéros de page du sommaire (second passage). */
-function compose(book: BookDoc, options: PrintOptions, strings: BookStrings, metrics: Metrics, gutter: number, folios?: number[]): BookLayout {
-  const g = geometry(options.trim, gutter);
+function compose(book: BookDoc, options: PrintOptions, strings: BookStrings, metrics: Metrics, gutter: number, style: BookStyle, folios?: number[]): BookLayout {
+  const spec = BOOK_STYLE_SPECS[style];
+  /** Police des titres : celle du style, ou celle du texte. */
+  const display: FontStyle = spec.display ? "display" : "regular";
+  const g = geometry(options.trim, gutter, spec);
   const measure = makeMeasure(metrics);
   const { size, leading } = g;
   const pages: PrintPage[] = [];
@@ -461,12 +472,21 @@ function compose(book: BookDoc, options: PrintOptions, strings: BookStrings, met
       drawPlate(plate.name, plate.caption);
     }
   };
+  // Ligne blanche entre deux scènes, pas encore suivie de texte : si la page tourne à cet endroit, le lecteur ne la
+  // verrait pas, un astérisque la remplace en haut de la page suivante.
+  let blankPending = false;
   const newPage = (role: PageRole, opening = false) => {
     flushPlates();
     pushPage(role, opening);
+    if (blankPending) {
+      blankPending = false;
+      centered("*", "regular", size, leading);
+      y += leading / 2;
+    }
   };
   /** Nouvelle belle page (page de droite), précédée d'une page blanche si besoin. */
   const recto = (role: PageRole, opening = false) => {
+    blankPending = false;
     flushPlates();
     if (pages.length % 2 === 1 && !screen) newPage("blank");
     newPage(role, opening);
@@ -483,6 +503,7 @@ function compose(book: BookDoc, options: PrintOptions, strings: BookStrings, met
     const lines = breakLines(words, sz, m, () => ({ width: g.measure, offset: 0 }));
     for (const line of lines) {
       if (y + lead > g.textHeight + 0.01) newPage(page.role);
+      blankPending = false;
       const content = line.words.map((w) => w.pieces.map((p) => stripShy(p.text)).join("")).join(" ");
       const w = measure(content, font, sz, spacing);
       page.texts.push({ x: left(page) + Math.max(0, (g.measure - w) / 2), y: baseline(y, lead, sz), text: content, font, size: sz, ...(spacing ? { spacing } : {}) });
@@ -501,15 +522,18 @@ function compose(book: BookDoc, options: PrintOptions, strings: BookStrings, met
         continue;
       }
       // Lettrine : la première lettre sur deux lignes, le reste du texte la contourne.
-      let cap: { letter: string; size: number; width: number; font: FontStyle } | null = null;
+      // Son sommet s'aligne sur les capitales de la première ligne, son pied sur la deuxième ligne.
+      let cap: { letter: string; size: number; width: number; font: FontStyle; shift: number } | null = null;
       if (o.dropCap && part === 0) {
         const first = words[0].pieces[0];
         const ch = [...stripShy(first.text)][0] ?? "";
         if (/\p{L}/u.test(ch) && stripShy(words.map((w) => w.pieces.map((p) => p.text).join("")).join(" ")).length > 40) {
-          const capSize = (lead + metrics.capHeight * sz) / metrics.capHeight;
           const letter = ch.toLocaleUpperCase();
-          const capFont: FontStyle = first.font === "bold" || first.font === "boldItalic" ? "bold" : "regular";
-          cap = { letter, size: capSize, width: measure(letter, capFont, capSize) + sz * 0.15, font: capFont };
+          const capFont: FontStyle = spec.display ? "display" : first.font === "bold" || first.font === "boldItalic" ? "bold" : "regular";
+          const capSize = (lead + metrics.capHeight * sz) / (spec.display ? (metrics.displayCapHeight ?? metrics.capHeight) : metrics.capHeight);
+          // Classique garde sa place d'origine ; ailleurs, la lettre part exactement de la marge.
+          const shift = style === "classic" ? 0 : (metrics.bearing?.(letter, capFont) ?? 0) * capSize;
+          cap = { letter, size: capSize, width: measure(letter, capFont, capSize) - shift + sz * (style === "classic" ? 0.15 : 0.24), font: capFont, shift };
           first.text = first.text.slice(first.text.indexOf(ch) + ch.length);
           if (first.text === "") words[0].pieces.shift();
           if (words[0].pieces.length === 0) words.shift();
@@ -536,10 +560,11 @@ function compose(book: BookDoc, options: PrintOptions, strings: BookStrings, met
             continue;
           }
         }
+        if (take > 0) blankPending = false;
         for (let k = 0; k < take; k++) {
           const line = lines[i + k];
           const by = baseline(y, lead, sz);
-          if (cap && i + k === 0) page.texts.push({ x: left(page) + inset, y: baseline(y + lead, lead, sz), text: cap.letter, font: cap.font, size: cap.size });
+          if (cap && i + k === 0) page.texts.push({ x: left(page) + inset - cap.shift, y: baseline(y + lead, lead, sz), text: cap.letter, font: cap.font, size: cap.size });
           page.texts.push(...placeLine(line, left(page), by, sz, measure, o.align));
           y += lead;
         }
@@ -549,11 +574,36 @@ function compose(book: BookDoc, options: PrintOptions, strings: BookStrings, met
     }
   };
 
-  /** Séparateur de scènes : trois astérisques, jamais seuls en bas de page. */
+  /** Losange entre deux filets, centré sur la hauteur `middle` (depuis le haut du bloc de texte). */
+  const ornament = (middle: number) => {
+    const d = size * 0.62;
+    const arm = size * 1.7;
+    const gap = size * 0.45;
+    const cx = left(page) + g.measure / 2;
+    const cy = g.top + middle;
+    (page.shapes ??= []).push(
+      { kind: "rule", x: cx - d / 2 - gap - arm, y: cy, width: arm, height: 0 },
+      { kind: "diamond", x: cx - d / 2, y: cy - d / 2, width: d, height: d },
+      { kind: "rule", x: cx + d / 2 + gap, y: cy, width: arm, height: 0 },
+    );
+  };
+
+  /** Séparateur de scènes, selon le style du livre : jamais seul en bas de page. */
   const sceneBreak = (role: PageRole) => {
+    if (spec.scene === "blank") {
+      blankPending = true;
+      if (roomLines() < 3) newPage(role);
+      else y += leading;
+      return;
+    }
     if (roomLines() < 3) newPage(role);
     if (y > 0) y += leading / 2;
-    centered("***", "regular", size, leading, size * 0.9);
+    if (spec.scene === "stars") centered("***", "regular", size, leading, size * 0.9);
+    else {
+      if (spec.scene === "diamond") ornament(y + leading / 2);
+      else (page.shapes ??= []).push({ kind: "rule", x: left(page) + g.measure / 2 - size * 1.6, y: g.top + y + leading / 2, width: size * 3.2, height: 0 });
+      y += leading;
+    }
     y += leading / 2;
   };
 
@@ -576,6 +626,7 @@ function compose(book: BookDoc, options: PrintOptions, strings: BookStrings, met
     const { w, h } = fit(name, g.measure, maxHeight);
     const gap = leading / 2;
     if (y > 0 && y + gap + h > g.textHeight + 0.01) newPage(role);
+    blankPending = false;
     if (y > 0) y += gap;
     (page.images ??= []).push({ name, x: left(page) + (g.measure - w) / 2, y: g.top + y, width: w, height: h });
     y += h + gap;
@@ -660,15 +711,37 @@ function compose(book: BookDoc, options: PrintOptions, strings: BookStrings, met
     }
   };
 
-  /** En-tête d'un chapitre ou d'une page de fin. */
-  const chapterHead = (label: string, title: string) => {
+  /** En-tête d'un chapitre ou d'une page de fin, selon le style du livre. */
+  const chapterHead = (label: string, title: string, n?: number) => {
     y = 1.35 * INCH;
-    if (label && title) {
-      centered(upper(label, book.lang), "regular", size * 0.95, size * 0.95 * 1.3, size * 0.95 * 0.24);
+    const over = numberText(spec.number, label, n);
+    if (spec.number === "label") {
+      if (label && title) {
+        centered(upper(label, book.lang), "regular", size * 0.95, size * 0.95 * 1.3, size * 0.95 * 0.24);
+        y += 0.16 * INCH;
+        centered(title, "regular", size * 1.6, size * 1.6 * 1.2);
+      } else if (label || title) {
+        centered(label || title, "regular", size * 1.35, size * 1.35 * 1.2, size * 1.35 * 0.06);
+      }
+    } else if (spec.number === "roman") {
+      if (over) centered(over, "regular", size * (title ? 1.25 : 1.6), size * 1.6 * 1.2, size * 0.06);
+      if (over && title) y += 0.08 * INCH;
+      if (title) centered(title, "regular", size * 1.6, size * 1.6 * 1.2);
+    } else if (spec.number === "number") {
+      if (over) {
+        const sz = size * (n ? 2.9 : 1.3);
+        centered(over, display, sz, sz * 1.15);
+      }
+      if (over && title) y += 0.04 * INCH;
+      if (title) centered(title, display, size * 1.32, size * 1.32 * 1.25);
+    } else {
+      if (over) centered(upper(over, book.lang), display, size * (title ? 0.86 : 1.35), size * (title ? 0.86 : 1.35) * 1.35, size * 0.17);
+      if (over && title) y += 0.08 * INCH;
+      if (title) centered(title, display, size * 1.55, size * 1.55 * 1.25);
+    }
+    if (spec.ornament && (over || title)) {
       y += 0.16 * INCH;
-      centered(title, "regular", size * 1.6, size * 1.6 * 1.2);
-    } else if (label || title) {
-      centered(label || title, "regular", size * 1.35, size * 1.35 * 1.2, size * 1.35 * 0.06);
+      ornament(y);
     }
     y += 0.42 * INCH;
   };
@@ -694,7 +767,7 @@ function compose(book: BookDoc, options: PrintOptions, strings: BookStrings, met
     const title = own.length > 0 ? runsText(own[0].runs) : book.title;
     const author = own.length > 1 ? runsText(own[own.length - 1].runs) : book.author;
     y = 1.6 * INCH;
-    centered(title, "regular", size * 2.3, size * 2.3 * 1.15);
+    centered(title, display, size * 2.3, size * 2.3 * 1.15);
     for (const sub of own.slice(1, -1)) {
       y += 0.18 * INCH;
       centered(runsText(sub.runs), "italic", size * 1.15, size * 1.15 * 1.3);
@@ -812,7 +885,7 @@ function compose(book: BookDoc, options: PrintOptions, strings: BookStrings, met
     recto("story", true);
     if (firstStory < 0) firstStory = pages.length - 1;
     entries.push({ title: titleOf(s), page: pages.length - 1 });
-    if (s.kind === "chapter") chapterHead(s.label, s.title);
+    if (s.kind === "chapter") chapterHead(s.label, s.title, s.number);
     else chapterHead("", s.title);
     prose(s.blocks, { opening: true, role: "story" });
   }
@@ -940,30 +1013,34 @@ function startsWithSection(page: PrintPage, n: number): boolean {
   return !!top && top.font === "bold" && top.text === String(n);
 }
 
+/** Style employé : un livre-jeu garde la mise en page classique (#258). */
+export const styleFor = (book: BookDoc, style: BookStyle): BookStyle => (book.sections.some((s) => s.kind === "chapter" && s.section !== undefined) ? "classic" : style);
+
 /**
  * Le livre composé. Le grand fond dépend du nombre de pages : on recompose tant qu'il change (il ne fait
  * que grandir, donc cela s'arrête), puis une dernière fois avec les numéros de page du sommaire.
  */
-export function layoutPaperback(source: BookDoc, options: PrintOptions, strings: BookStrings, metrics: Metrics, pagesGuess = 200): BookLayout {
+export function layoutPaperback(source: BookDoc, options: PrintOptions, strings: BookStrings, metrics: Metrics, pagesGuess = 200, wanted: BookStyle = DEFAULT_BOOK_STYLE): BookLayout {
+  const style = styleFor(source, wanted);
   // Notes de bas de page : « [n] » dans le texte, les notes à la fin de leur chapitre ou de leur page du livre.
   const book: BookDoc = { ...source, sections: source.sections.map((sec) => ({ ...sec, blocks: endnotes(sec.blocks, source.notesTitle ?? "Notes") })) };
   // Livre-jeu pour l'écran (#123) : pas de reliure, les deux marges sont celles du bord extérieur.
   if (options.screen && book.sections.some((s) => s.kind === "chapter" && s.section !== undefined)) {
     // Les renvois en gras (et soulignés au dessin), pour qu'on les voie et qu'on les touche.
     const bold = (blocks: Block[]) => blocks.map((b): Block => (b.kind === "paragraph" && b.runs.some((r) => r.chapter !== undefined) ? { ...b, runs: b.runs.map((r) => (r.chapter !== undefined ? { ...r, bold: true } : r)) } : b));
-    return compose({ ...book, sections: book.sections.map((s) => ({ ...s, blocks: bold(s.blocks) })) }, options, strings, metrics, KDP_TRIMS[options.trim].outside);
+    return compose({ ...book, sections: book.sections.map((s) => ({ ...s, blocks: bold(s.blocks) })) }, options, strings, metrics, KDP_TRIMS[options.trim].outside, style);
   }
   let gutter = gutterFor(Math.max(KDP_MIN_PAGES, pagesGuess));
-  let layout = compose(book, options, strings, metrics, gutter);
+  let layout = compose(book, options, strings, metrics, gutter, style);
   for (let pass = 0; pass < 8; pass++) {
     const needed = gutterFor(layout.pages.length);
     if (needed <= gutter) break;
     gutter = needed;
-    layout = compose(book, options, strings, metrics, gutter);
+    layout = compose(book, options, strings, metrics, gutter, style);
   }
   if (options.toc) {
     const folios = layout.entries.map((e) => layout.pages[e.page]?.folio ?? 0);
-    layout = compose(book, options, strings, metrics, gutter, folios);
+    layout = compose(book, options, strings, metrics, gutter, style, folios);
   }
   return layout;
 }

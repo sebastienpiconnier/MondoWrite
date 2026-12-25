@@ -25,7 +25,7 @@ const SPINE_MARGIN = 0.0625 * INCH;
 const SPINE_MIN_SIZE = 6;
 
 /** Police d'un texte : Crimson Text (quatrième), ou le rôle tenu dans le jeu de polices choisi (coverFonts.ts). */
-export type CoverFont = FontStyle | "title" | "author" | "spineTitle" | "spineAuthor";
+export type CoverFont = Exclude<FontStyle, "display"> | "title" | "author" | "spineTitle" | "spineAuthor";
 
 export interface CoverMetrics {
   width: (text: string, font: CoverFont, size: number) => number;
@@ -301,7 +301,7 @@ export function layoutFullCover(input: FullCoverInput, m: CoverMetrics): FullCov
     const res: CoverText[] = [];
     let y = topY;
     let over = 0;
-    const put = (lines: string[], font: FontStyle, size: number, lead: number) => {
+    const put = (lines: string[], font: Exclude<FontStyle, "display">, size: number, lead: number) => {
       for (const line of lines) {
         const base = y + size * CAP;
         if (base > limit) over++;

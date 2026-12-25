@@ -154,7 +154,7 @@ describe("Word (.docx)", () => {
 });
 
 describe("EPUB", () => {
-  const meta = { id: "urn:uuid:00000000-0000-4000-8000-000000000000", modified: "2026-10-08T12:00:00Z", contents: "Sommaire" };
+  const meta = { id: "urn:uuid:00000000-0000-4000-8000-000000000000", modified: "2026-10-08T12:00:00Z", contents: "Sommaire", strings: { cover: "Couverture", start: "Début", a11yText: "texte seul", a11yDescribed: "tout décrit", a11yMissing: "manque" } };
 
   it("« mimetype » en premier, sans compression, puis le livre", () => {
     const data = toEpub(doc, meta);
@@ -190,6 +190,55 @@ describe("EPUB", () => {
   it("sans auteur : pas de créateur déclaré", () => {
     const files = unzip(toEpub({ ...doc, author: "" }, meta));
     expect(files.find((f) => f.path.endsWith("content.opf"))!.text).not.toContain("dc:creator");
+  });
+
+  // #257 : couverture en image, repères, accessibilité.
+  const parts = (d: ExportDoc) => Object.fromEntries(unzip(toEpub(d, meta)).map((f) => [f.path, f.text]));
+  const jpg = { data: new Uint8Array([0xff, 0xd8, 0xff]), width: 10, height: 16 };
+  const withImage = (alt?: string): ExportDoc => ({ ...doc, images: { "a.png": jpg }, chapters: [{ title: "Un", blocks: [{ kind: "image", name: "a.png", ...(alt === undefined ? {} : { alt }) }] }] });
+
+  it("couverture : image déclarée, première page, décrite par le titre et l'auteur", () => {
+    const files = parts({ ...doc, title: "Sel & cendre", cover: jpg });
+    expect(files["OEBPS/content.opf"]).toContain('<item id="cover-image" href="images/cover.jpg" media-type="image/jpeg" properties="cover-image"/>');
+    expect(files["OEBPS/content.opf"]).toContain('<meta name="cover" content="cover-image"/>');
+    expect(files["OEBPS/images/cover.jpg"]).toBeDefined();
+    expect(files["OEBPS/cover.xhtml"]).toContain('<img src="images/cover.jpg" alt="Sel &amp; cendre, Inès Morvan"/>');
+    expect(files["OEBPS/cover.xhtml"]).not.toContain("<h1>");
+    for (const f of ["cover.xhtml", "nav.xhtml", "content.opf"]) expect(wellFormed(files[`OEBPS/${f}`])).toBe(true);
+  });
+
+  it("sans image de couverture : la page de texte d'avant, rien de déclaré", () => {
+    const files = parts(doc);
+    expect(files["OEBPS/cover.xhtml"]).toContain("<h1>Kerlaouen</h1>");
+    expect(files["OEBPS/content.opf"]).not.toContain("cover-image");
+    expect(files["OEBPS/images/cover.jpg"]).toBeUndefined();
+  });
+
+  it("repères : le début du récit saute les pages d'avant", () => {
+    expect(parts(doc)["OEBPS/nav.xhtml"]).toContain('<a epub:type="bodymatter" href="ch1.xhtml">Début</a>');
+    const nav = parts({ ...doc, chapters: [{ title: "Dédicace", blocks: [], front: true }, ...doc.chapters] })["OEBPS/nav.xhtml"];
+    expect(nav).toContain('<a epub:type="bodymatter" href="ch2.xhtml">Début</a>');
+    expect(nav).toContain('<a epub:type="cover" href="cover.xhtml">Couverture</a>');
+  });
+
+  it("accessibilité : dite d'après les images du texte, jamais de conformité", () => {
+    const text = parts(doc)["OEBPS/content.opf"];
+    expect(text).toContain('<meta property="schema:accessModeSufficient">textual</meta>');
+    expect(text).toContain("texte seul");
+    expect(text).not.toContain("visual");
+    expect(text).not.toContain("alternativeText");
+    const ok = parts(withImage("Le phare"))["OEBPS/content.opf"];
+    expect(ok).toContain('<meta property="schema:accessMode">visual</meta>');
+    expect(ok).toContain('<meta property="schema:accessModeSufficient">textual</meta>');
+    expect(ok).toContain('<meta property="schema:accessibilityFeature">alternativeText</meta>');
+    expect(ok).toContain("tout décrit");
+    for (const alt of [undefined, "", " "]) {
+      const missing = parts({ ...withImage(alt), cover: jpg })["OEBPS/content.opf"];
+      expect(missing).toContain('<meta property="schema:accessModeSufficient">textual,visual</meta>');
+      expect(missing).not.toContain("alternativeText");
+      expect(missing).toContain("manque");
+    }
+    expect(ok + text).not.toMatch(/conformsTo|WCAG/);
   });
 });
 

@@ -1,7 +1,10 @@
 // Exports en texte balisé : Markdown, Word (.docx) et EPUB. Fonctions pures à partir du modèle de doc.ts.
 // Le .docx et le .epub sont des archives ZIP de fichiers XML, fabriquées ici sans dépendance.
 
-import { footnotesOf, type Block, type DocImage, type ExportDoc, type Run } from "./doc";
+import { isSceneBreak } from "../import/manuscript";
+import { BOOK_STYLE_SPECS, type BookStyle } from "./bookStyles";
+import { footnotesOf, runsText, type Block, type DocImage, type ExportDoc, type Run } from "./doc";
+import { EPUB_FONTS, epubBreak, epubCss, epubDropCss, epubHead, hasSvg, takesDropCap } from "./epubStyles";
 import { zip } from "./zip";
 
 const xml = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -279,27 +282,45 @@ const htmlRuns = (runs: Run[], chapterHref?: ChapterHref) =>
     })
     .join("");
 
+/** Style du livre appliqué à un EPUB (#259) ; `dropCap` : la case « Lettrine » du livre broché ; `font` : police des titres. */
+export interface EpubLook {
+  style: BookStyle;
+  dropCap: boolean;
+  font?: Uint8Array;
+}
+
 /** Corps XHTML d'un chapitre : les listes et les citations retrouvent leurs balises. */
-export function chapterXhtml(blocks: Block[], image?: (name: string) => string | null, chapterHref?: ChapterHref): string {
+export function chapterXhtml(blocks: Block[], image?: (name: string) => string | null, chapterHref?: ChapterHref, look?: EpubLook): string {
   const out: string[] = [];
   let open: "" | "ul" | "ol" = "";
   const close = () => {
     if (open) out.push(`</${open}>`);
     open = "";
   };
+  // Avec un style : le premier paragraphe d'un chapitre ou d'une scène n'a pas d'alinéa.
+  let first = true;
+  let opening = true;
   for (const block of blocks) {
+    if (look && block.kind === "paragraph" && !block.list && isSceneBreak(runsText(block.runs).trim())) {
+      close();
+      out.push(epubBreak(look.style));
+      first = true;
+      continue;
+    }
     // Image : fichier de l'EPUB (images/…) ou embarquée dans la page HTML, selon `image`.
     if (block.kind === "image") {
       const src = image?.(block.name);
       if (src) {
         close();
         out.push(`<figure><img src="${src}" alt="${xml(block.alt ?? "")}"/></figure>`);
+        first = true;
       }
       continue;
     }
     if (block.kind === "heading") {
       close();
       out.push(`<h2>${htmlRuns(block.runs, chapterHref)}</h2>`);
+      first = true;
     } else if (block.list) {
       const tag = block.list === "number" ? "ol" : "ul";
       if (open !== tag) {
@@ -310,7 +331,11 @@ export function chapterXhtml(blocks: Block[], image?: (name: string) => string |
       out.push(`<li>${htmlRuns(block.runs, chapterHref)}</li>`);
     } else {
       close();
-      out.push(block.quote ? `<blockquote><p>${htmlRuns(block.runs, chapterHref)}</p></blockquote>` : `<p${block.center ? ' style="text-align: center; text-indent: 0"' : ""}>${htmlRuns(block.runs, chapterHref)}</p>`);
+      const drop = look?.dropCap && opening && takesDropCap(block);
+      const lead = look && first && !block.center ? ` class="first${drop ? " drop" : ""}"` : "";
+      out.push(block.quote ? `<blockquote><p>${htmlRuns(block.runs, chapterHref)}</p></blockquote>` : `<p${lead}${block.center ? ' style="text-align: center; text-indent: 0"' : ""}>${htmlRuns(block.runs, chapterHref)}</p>`);
+      first = !!block.center;
+      opening = false;
     }
   }
   close();
@@ -323,14 +348,17 @@ export function chapterXhtml(blocks: Block[], image?: (name: string) => string |
   return out.join("\n");
 }
 
-const page = (lang: string, title: string, body: string) =>
+const page = (lang: string, title: string, body: string, bodyClass = "", sheet = "") =>
   `<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE html>\n<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="${xml(lang)}" xml:lang="${xml(lang)}">\n` +
-  `<head><meta charset="UTF-8"/><title>${xml(title)}</title><link rel="stylesheet" type="text/css" href="style.css"/></head>\n<body>\n${body}\n</body>\n</html>\n`;
+  `<head><meta charset="UTF-8"/><title>${xml(title)}</title><link rel="stylesheet" type="text/css" href="style.css"/>${sheet ? `<link rel="stylesheet" type="text/css" href="${sheet}"/>` : ""}</head>\n<body${bodyClass ? ` class="${bodyClass}"` : ""}>\n${body}\n</body>\n</html>\n`;
 
 const EPUB_CSS =
   "body { font-family: serif; line-height: 1.5; margin: 5%; }\nh1 { text-align: center; margin: 2em 0 1em; }\nh2 { margin: 1.5em 0 0.5em; }\n" +
   "p { margin: 0; text-indent: 1.2em; }\nh1 + p, h2 + p, blockquote p { text-indent: 0; }\nblockquote { margin: 1em 2em; font-style: italic; }\n" +
   ".cover { text-align: center; margin-top: 30%; }\n.cover p { text-indent: 0; margin-top: 1em; }\n" +
+  // Couverture en image : entière dans l'écran, sans marge ; `vh` borne sa hauteur sur une liseuse large.
+  "body.cover-page { margin: 0; padding: 0; text-align: center; }\n.cover-page img { max-width: 100%; max-height: 100vh; }\n" +
+  "figure { margin: 1em 0; text-align: center; }\nfigure img { max-width: 100%; }\n" +
   ".notes { margin-top: 2em; border-top: 1px solid #999; font-size: 0.9em; }\n.notes p { text-indent: 0; margin-top: 0.5em; }\n";
 
 export interface EpubMeta {
@@ -340,31 +368,88 @@ export interface EpubMeta {
   modified: string;
   /** Titre de la table des matières. */
   contents: string;
+  /** Repères de navigation (« Couverture », « Début ») et résumés d'accessibilité, dans la langue du livre. */
+  strings: EpubStrings;
+  /** Style du livre (#259) ; absent (livre-jeu, texte suivi d'un roman interactif) : la feuille simple d'avant. */
+  look?: EpubLook;
+}
+
+export interface EpubStrings {
+  cover: string;
+  start: string;
+  /** Livre sans image dans le texte ; images toutes décrites ; images sans description pour certaines. */
+  a11yText: string;
+  a11yDescribed: string;
+  a11yMissing: string;
+}
+
+/**
+ * Accessibilité d'un EPUB (#257), d'après ce que le livre contient vraiment. Jamais de conformité déclarée
+ * (WCAG, EPUB Accessibility) : l'app ne sait pas la vérifier en entier. La couverture, toujours décrite, ne compte
+ * pas parmi les images qu'il faut voir pour lire.
+ */
+export function epubAccessibility(doc: ExportDoc, strings: EpubStrings): string {
+  const images = doc.chapters.flatMap((c) => c.blocks.filter((b): b is Extract<Block, { kind: "image" }> => b.kind === "image" && !!doc.images?.[b.name]));
+  const described = images.every((b) => !!b.alt?.trim());
+  const meta = (property: string, value: string) => `<meta property="schema:${property}">${xml(value)}</meta>\n`;
+  return (
+    meta("accessMode", "textual") +
+    (images.length > 0 ? meta("accessMode", "visual") : "") +
+    // Le texte suffit à lire le livre, sauf si une image n'est pas décrite.
+    meta("accessModeSufficient", described ? "textual" : "textual,visual") +
+    ["tableOfContents", "readingOrder", "structuralNavigation", "displayTransformability"].map((f) => meta("accessibilityFeature", f)).join("") +
+    (described && (images.length > 0 || doc.cover) ? meta("accessibilityFeature", "alternativeText") : "") +
+    // Des images fixes seulement : ni son, ni mouvement, ni clignotement.
+    meta("accessibilityHazard", "none") +
+    meta("accessibilitySummary", images.length === 0 ? strings.a11yText : described ? strings.a11yDescribed : strings.a11yMissing)
+  );
 }
 
 export function toEpub(doc: ExportDoc, meta: EpubMeta): Uint8Array {
   // Images du texte (#87) : une fois chacune, en JPEG (export/images.ts), dans OEBPS/images/.
   const pictures = Object.keys(doc.images ?? {}).map((name, i) => ({ name, id: `img${i + 1}`, href: `images/img${i + 1}.jpg` }));
   const pictureOf = (name: string) => pictures.find((p) => p.name === name)?.href ?? null;
+  const { look } = meta;
+  const display = look && BOOK_STYLE_SPECS[look.style].display;
+  const font = look?.font && display ? { ...EPUB_FONTS[display], data: look.font } : null;
   const files = doc.chapters.map((chapter, i) => ({
     id: `ch${i + 1}`,
     href: `ch${i + 1}.xhtml`,
     title: chapter.title,
-    data: page(doc.lang, chapter.title, `<h1>${xml(chapter.title)}</h1>\n${chapterXhtml(chapter.blocks, pictureOf, (k) => `ch${k + 1}.xhtml`)}`),
+    data: page(
+      doc.lang,
+      chapter.title,
+      // Lettrine : le récit seulement, pas la dédicace ni les mentions légales.
+      `${look ? epubHead(look.style, chapter) : `<h1>${xml(chapter.title)}</h1>`}\n${chapterXhtml(chapter.blocks, pictureOf, (k) => `ch${k + 1}.xhtml`, look && { ...look, dropCap: look.dropCap && !chapter.front })}`,
+      "",
+      look?.dropCap ? "lettrine.css" : "",
+    ),
   }));
-  const cover = page(doc.lang, doc.title, `<div class="cover"><h1>${xml(doc.title)}</h1>${doc.author ? `<p>${xml(doc.author)}</p>` : ""}</div>`);
+  // Couverture (#257) : le premier plat, décrit par le titre et l'auteur ; sans image, le titre et l'auteur en texte.
+  const cover = doc.cover
+    ? page(doc.lang, doc.title, `<section epub:type="cover"><img src="images/cover.jpg" alt="${xml([doc.title, doc.author].filter(Boolean).join(", "))}"/></section>`, "cover-page")
+    : page(doc.lang, doc.title, `<div class="cover"><h1>${xml(doc.title)}</h1>${doc.author ? `<p>${xml(doc.author)}</p>` : ""}</div>`);
+  // Repères : la liseuse ouvre le livre au début du récit, après la dédicace ou les mentions légales.
+  const start = files[Math.max(0, doc.chapters.findIndex((c) => !c.front))];
+  // Un repère ne peut mener qu'à une page du livre : le sommaire est donc dans `spine`, hors du fil de lecture.
+  const landmarks =
+    `<nav epub:type="landmarks" hidden="hidden"><ol>\n<li><a epub:type="cover" href="cover.xhtml">${xml(meta.strings.cover)}</a></li>\n` +
+    `<li><a epub:type="toc" href="nav.xhtml">${xml(meta.contents)}</a></li>\n` +
+    `${start ? `<li><a epub:type="bodymatter" href="${start.href}">${xml(meta.strings.start)}</a></li>\n` : ""}</ol></nav>`;
   const nav = page(
     doc.lang,
     meta.contents,
-    `<nav epub:type="toc"><h1>${xml(meta.contents)}</h1><ol>\n${files.map((f) => `<li><a href="${f.href}">${xml(f.title)}</a></li>`).join("\n")}\n</ol></nav>`,
+    `<nav epub:type="toc"><h1>${xml(meta.contents)}</h1><ol>\n${files.map((f) => `<li><a href="${f.href}">${xml(f.title)}</a></li>`).join("\n")}\n</ol></nav>\n${landmarks}`,
   );
   const opf =
     `<?xml version="1.0" encoding="UTF-8"?>\n<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="id" xml:lang="${xml(doc.lang)}">\n` +
     `<metadata xmlns:dc="http://purl.org/dc/elements/1.1/">\n<dc:identifier id="id">${xml(meta.id)}</dc:identifier>\n<dc:title>${xml(doc.title)}</dc:title>\n` +
-    `<dc:language>${xml(doc.lang)}</dc:language>\n${doc.author ? `<dc:creator>${xml(doc.author)}</dc:creator>\n` : ""}<meta property="dcterms:modified">${xml(meta.modified)}</meta>\n</metadata>\n` +
-    `<manifest>\n<item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>\n<item id="css" href="style.css" media-type="text/css"/>\n` +
-    `<item id="cover" href="cover.xhtml" media-type="application/xhtml+xml"/>\n${files.map((f) => `<item id="${f.id}" href="${f.href}" media-type="application/xhtml+xml"/>`).join("\n")}\n${pictures.map((p) => `<item id="${p.id}" href="${p.href}" media-type="image/jpeg"/>\n`).join("")}</manifest>\n` +
-    `<spine>\n<itemref idref="cover"/>\n${files.map((f) => `<itemref idref="${f.id}"/>`).join("\n")}\n</spine>\n</package>\n`;
+    `<dc:language>${xml(doc.lang)}</dc:language>\n${doc.author ? `<dc:creator>${xml(doc.author)}</dc:creator>\n` : ""}<meta property="dcterms:modified">${xml(meta.modified)}</meta>\n` +
+    // L'ancienne déclaration (EPUB 2) en plus de `properties="cover-image"` : des liseuses ne lisent qu'elle.
+    `${epubAccessibility(doc, meta.strings)}${doc.cover ? `<meta name="cover" content="cover-image"/>\n` : ""}</metadata>\n` +
+    `<manifest>\n<item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>\n<item id="css" href="style.css" media-type="text/css"/>\n${look?.dropCap ? `<item id="css2" href="lettrine.css" media-type="text/css"/>\n` : ""}` +
+    `${doc.cover ? `<item id="cover-image" href="images/cover.jpg" media-type="image/jpeg" properties="cover-image"/>\n` : ""}<item id="cover" href="cover.xhtml" media-type="application/xhtml+xml"/>\n${files.map((f) => `<item id="${f.id}" href="${f.href}" media-type="application/xhtml+xml"${hasSvg(f.data) ? ' properties="svg"' : ""}/>`).join("\n")}\n${font ? `<item id="font" href="${font.file}" media-type="font/ttf"/>\n` : ""}${pictures.map((p) => `<item id="${p.id}" href="${p.href}" media-type="image/jpeg"/>\n`).join("")}</manifest>\n` +
+    `<spine>\n<itemref idref="cover"/>\n${files.map((f) => `<itemref idref="${f.id}"/>`).join("\n")}\n<itemref idref="nav" linear="no"/>\n</spine>\n</package>\n`;
   return zip([
     // Toujours en premier, et sans compression : c'est ce qui fait reconnaître un EPUB.
     { path: "mimetype", data: "application/epub+zip" },
@@ -374,8 +459,11 @@ export function toEpub(doc: ExportDoc, meta: EpubMeta): Uint8Array {
     },
     { path: "OEBPS/content.opf", data: opf },
     { path: "OEBPS/nav.xhtml", data: nav },
-    { path: "OEBPS/style.css", data: EPUB_CSS },
+    { path: "OEBPS/style.css", data: look ? epubCss(look.style) : EPUB_CSS },
+    ...(look?.dropCap ? [{ path: "OEBPS/lettrine.css", data: epubDropCss(look.style) }] : []),
+    ...(font ? [{ path: `OEBPS/${font.file}`, data: font.data }] : []),
     { path: "OEBPS/cover.xhtml", data: cover },
+    ...(doc.cover ? [{ path: "OEBPS/images/cover.jpg", data: doc.cover.data }] : []),
     ...files.map((f) => ({ path: `OEBPS/${f.href}`, data: f.data })),
     ...pictures.map((p) => ({ path: `OEBPS/${p.href}`, data: doc.images![p.name].data })),
   ]);
