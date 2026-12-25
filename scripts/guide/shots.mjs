@@ -491,7 +491,15 @@ await step("exporter", async () => {
   await shot("exporter", { clip: await union([".export-panel"], 20) });
   await page.getByRole("button", { name: T("Livre broché (KDP)…", "Paperback (KDP)…", "Libro en rústica (KDP)…") }).click();
   await page.waitForSelector(T("text=pages, dos de", "text=pages, spine", "text=páginas, lomo de"), { timeout: 20000 });
+  await page.waitForSelector(".paperback-opening:not(.is-hidden):not(.is-working)", { timeout: 20000 });
   await shot("livre-broche", { el: "dialog[open]" });
+  // Les quatre styles du livre : la page d'aperçu de chacun, puis retour à Classique.
+  for (const id of ["literary", "contemporary", "imaginary", "classic"]) {
+    await page.getByLabel(T("Style du livre", "Book style", "Estilo del libro")).selectOption(id);
+    await wait(700);
+    await page.waitForSelector(".paperback-opening:not(.is-hidden):not(.is-working)", { timeout: 20000 });
+    await shot(`style-${id}`, { el: ".paperback-opening", wait: 600 });
+  }
   await closeDialog();
 });
 await step("export-bible", async () => {
