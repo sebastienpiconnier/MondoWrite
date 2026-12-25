@@ -19,6 +19,7 @@ import { SCREENPLAY_FILE, storage } from "../storage";
 import { EXPORT_FORMATS, exportScreenplay, type ExportFormat, type ExportedFile } from "../screenplay/export";
 import { MANUSCRIPT_FORMATS, exportDocument, type DocFormat } from "../export";
 import { canvasOf, manuscriptOf, withShunn } from "../export/projectDocs";
+import { BOOK_STYLES, type BookStyle } from "../export/bookStyles";
 import { projectEpubCover } from "../export/projectCover";
 import { canvasBounds } from "../export/canvas";
 import { boxes, frameBox } from "../projectState";
@@ -69,6 +70,7 @@ export function ExportMenu() {
   // Téléphone (novembre 2026) : les exports directs seulement. Les fenêtres de réglages (PDF du scénario,
   // livre broché, Bible) ne tiennent pas sur l'écran, et l'image du canevas est trop lourde à fabriquer.
   const phone = usePhone();
+  const bookStyle = useCosmos((s) => s.bookStyle);
 
   useEffect(() => {
     if (!open) return;
@@ -166,7 +168,10 @@ export function ExportMenu() {
     const doc = format === "md" ? shunned : await (await import("../export/images")).withImages(shunned, (n) => storage.mediaUrl(n));
     // Couverture de l'EPUB (#257) : le premier plat du livre broché, avec ses réglages.
     const cover = format === "epub" ? await projectEpubCover(doc.title, doc.author) : null;
-    return exportDocument({ ...doc, ...(cover ? { cover } : {}) }, format, { name: doc.title, paper: useCosmos.getState().paper, contents: x.contents });
+    // Style du livre (#259), partagé avec le livre broché ; le texte suivi d'un roman interactif ne sert qu'à relire.
+    const { bookStyle, print } = useCosmos.getState();
+    const look = format === "epub" && !interactive ? { style: bookStyle, dropCap: print.dropCap } : undefined;
+    return exportDocument({ ...doc, ...(cover ? { cover } : {}) }, format, { name: doc.title, paper: useCosmos.getState().paper, contents: x.contents, ...(look ? { look } : {}) });
   };
 
   const canvasFile = (format: CanvasFormat) => async (): Promise<ExportedFile | null> => {
@@ -258,7 +263,7 @@ export function ExportMenu() {
     { key: "ms-gamebook-pdf", label: all.interactive.gamebook.pdf, build: async () => (await import("../interactive/gamebookExport")).gamebookScreenFile() },
   ];
 
-  type Group = { title: string; empty?: string; items: { key: string; label: string; extension?: string; build?: () => Promise<ExportedFile | null>; open?: () => void }[] };
+  type Group = { title: string; empty?: string; style?: boolean; items: { key: string; label: string; extension?: string; build?: () => Promise<ExportedFile | null>; open?: () => void }[] };
   // Roman interactif : l'histoire d'abord (page web, livre-jeu, livre broché, Ink), puis le texte à la suite, qui
   // ne sert qu'à relire (il n'a pas les choix).
   const linearItems = MANUSCRIPT_FORMATS.map((f) => ({ key: `ms-${f}`, extension: f, label: x[f], build: manuscriptFile(f) }));
@@ -272,7 +277,7 @@ export function ExportMenu() {
       ? [{ title: x.screenplay, items: EXPORT_FORMATS.map((f) => ({ key: `sp-${f}`, label: t[f], build: screenplayFile(f) })) }]
       : interactive
         ? storyGroups(false)
-        : [{ title: x.manuscript, items: linearItems }]),
+        : [{ title: x.manuscript, items: linearItems, style: true }]),
     { title: x.bible, empty: x.emptyBible, items: (["docx", "md", "html"] as const).map((f) => ({ key: `bible-${f}`, extension: f, label: x[f], build: bibleFile(f) })) },
     { title: x.project, items: [{ key: "project-zip", extension: "zip", label: x.projectZip, build: () => useCosmos.getState().projectZip() }] },
   ];
@@ -293,6 +298,7 @@ export function ExportMenu() {
               title: x.manuscript,
               // Livre broché : une fenêtre de réglages, qui enregistre elle-même ses deux PDF.
               items: [...linearItems, paperbackItem],
+              style: true,
             },
           ]),
     // La Bible a sa fenêtre (pour qui, parties, rendu, aperçu, PDF, Word ou Markdown).
@@ -354,6 +360,18 @@ export function ExportMenu() {
                   {item.extension && <small>{item.extension.toUpperCase()}</small>}
                 </button>
               ))}
+              {group.style && (
+                <label className="export-style">
+                  <span>{x.bookStyle}</span>
+                  <select value={bookStyle} disabled={busy} onChange={(e) => useCosmos.getState().setBookStyle(e.target.value as BookStyle)}>
+                    {BOOK_STYLES.map((id) => (
+                      <option key={id} value={id}>
+                        {all.paperback.styles[id]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
             </div>
           ))}
         </div>

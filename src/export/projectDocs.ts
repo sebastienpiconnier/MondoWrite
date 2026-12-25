@@ -56,7 +56,8 @@ export function manuscriptOf(s: ProjectDocSource, ctx: DocContext, contact: stri
     const chapter = chapterOf(s.plan, id);
     if (!chapter) return null;
     const n = numbers.get(chapter.id) ?? 0;
-    return { id: chapter.id, title: chapter.title.trim() ? fmt(t.chapters.numberedTitle, { n, title: chapter.title.trim() }) : fmt(t.chapters.numbered, { n }) };
+    const title = chapter.title.trim();
+    return { id: chapter.id, title: title ? fmt(t.chapters.numberedTitle, { n, title }) : fmt(t.chapters.numbered, { n }), head: { label: fmt(t.chapters.numbered, { n }), title, number: n } };
   });
 }
 
@@ -102,7 +103,7 @@ export function bookOf(s: ProjectDocSource, ctx: DocContext, year: number): Book
     } else if (chapter) {
       const n = numbers.get(chapter.id) ?? 0;
       const title = chapter.title.trim();
-      sections.push({ key: chapter.id, kind: "chapter", label: fmt(t.chapters.numbered, { n }), title, toc: title ? fmt(t.chapters.numberedTitle, { n, title }) : fmt(t.chapters.numbered, { n }), blocks });
+      sections.push({ key: chapter.id, kind: "chapter", label: fmt(t.chapters.numbered, { n }), title, toc: title ? fmt(t.chapters.numberedTitle, { n, title }) : fmt(t.chapters.numbered, { n }), blocks, ...(n ? { number: n } : {}) });
     } else {
       const title = card?.title.trim() || t.manuscript.untitled;
       sections.push({ kind: "chapter", label: "", title, toc: title, blocks });

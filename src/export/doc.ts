@@ -45,6 +45,15 @@ export interface Chapter {
   blocks: Block[];
   /** Page d'avant le récit (titre, mentions légales, dédicace, épigraphe) : le repère « Début » d'un EPUB la saute. */
   front?: boolean;
+  /** Numéro et titre à part, pour l'en-tête d'un EPUB au style du livre (#259) ; `title` reste la ligne du sommaire. */
+  head?: ChapterHead;
+}
+
+export interface ChapterHead {
+  /** « Chapitre 3 », dans la langue du livre. */
+  label: string;
+  title: string;
+  number: number;
 }
 
 export interface ExportDoc {
@@ -228,7 +237,7 @@ export function manuscriptDoc(
   cards: CardData[],
   manuscript: Manuscript,
   untitled: string,
-  chapterOf?: (sceneId: string) => { id: string; title: string; front?: boolean } | null,
+  chapterOf?: (sceneId: string) => { id: string; title: string; front?: boolean; head?: ChapterHead } | null,
 ): ExportDoc {
   const byId = new Map(cards.map((c) => [c.id, c]));
   const chapters: (Chapter & { key?: string })[] = [];
@@ -238,7 +247,7 @@ export function manuscriptDoc(
     if (chapter && last?.key === chapter.id) {
       last.blocks.push({ kind: "paragraph", runs: [{ text: SCENE_BREAK }] }, ...htmlToBlocks(manuscript[id]));
     } else if (chapter) {
-      chapters.push({ key: chapter.id, title: chapter.title, blocks: htmlToBlocks(manuscript[id]), ...(chapter.front ? { front: true } : {}) });
+      chapters.push({ key: chapter.id, title: chapter.title, blocks: htmlToBlocks(manuscript[id]), ...(chapter.front ? { front: true } : {}), ...(chapter.head ? { head: chapter.head } : {}) });
     } else {
       chapters.push({ title: byId.get(id)?.title.trim() || untitled, blocks: htmlToBlocks(manuscript[id]) });
     }

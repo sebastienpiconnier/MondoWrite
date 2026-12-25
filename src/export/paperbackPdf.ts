@@ -19,10 +19,13 @@ import {
   hyphenateBook,
   layoutPaperback,
   spineInches,
+  styleFor,
   type BookDoc,
   type BookLayout,
   type BookStrings,
   type FontStyle,
+  type Metrics,
+  type PrintPage,
   type PaperId,
   type PrintOptions,
   type TrimId,
@@ -30,6 +33,15 @@ import {
 import { inkOn, layoutFullCover, shadowPasses, type CoverFont, type FullCoverInput, type FullCoverLayout } from "./fullCover";
 import { COVER_FONT_SPECS, coverFontFor, resolveCoverFont, type CoverFontFile, type CoverFontSet } from "./coverFonts";
 import { woffToSfnt } from "./woff";
+import { BOOK_STYLE_SPECS, DEFAULT_BOOK_STYLE, type BodyFont, type BookStyle, type DisplayFont } from "./bookStyles";
+import garamondUrl from "@fontsource/eb-garamond/files/eb-garamond-latin-400-normal.woff?url";
+import garamondItalicUrl from "@fontsource/eb-garamond/files/eb-garamond-latin-400-italic.woff?url";
+import garamondBoldUrl from "@fontsource/eb-garamond/files/eb-garamond-latin-700-normal.woff?url";
+import garamondBoldItalicUrl from "@fontsource/eb-garamond/files/eb-garamond-latin-700-italic.woff?url";
+import literataUrl from "@fontsource/literata/files/literata-latin-400-normal.woff?url";
+import literataItalicUrl from "@fontsource/literata/files/literata-latin-400-italic.woff?url";
+import literataBoldUrl from "@fontsource/literata/files/literata-latin-700-normal.woff?url";
+import literataBoldItalicUrl from "@fontsource/literata/files/literata-latin-700-italic.woff?url";
 import playfairUrl from "@fontsource/playfair-display/files/playfair-display-latin-400-normal.woff?url";
 import playfairBoldUrl from "@fontsource/playfair-display/files/playfair-display-latin-700-normal.woff?url";
 import plexSansUrl from "@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-400-normal.woff?url";
@@ -48,12 +60,108 @@ const SHY = "\u00ad";
 /** L'espace fine insécable n'est pas dans Crimson Text : une espace insécable ordinaire la remplace. */
 const noThinSpace = (s: string) => s.replace(/\u202f/g, "\u00a0");
 
-async function embedFonts(pdf: PDFDocument): Promise<Record<FontStyle, PDFFont>> {
+type TextStyle = Exclude<FontStyle, "display">;
+
+async function embedFonts(pdf: PDFDocument): Promise<Record<TextStyle, PDFFont>> {
   pdf.registerFontkit(fontkit);
   const [regular, italic, bold, boldItalic] = await Promise.all(
     [regularData, italicData, boldData, boldItalicData].map((data) => pdf.embedFont(fromDataUri(data), { subset: true })),
   );
   return { regular, italic, bold, boldItalic };
+}
+
+// ---------- Polices des styles du livre (#258) ----------
+
+const TEXT_STYLES: TextStyle[] = ["regular", "italic", "bold", "boldItalic"];
+const BODY_FONTS: Record<Exclude<BodyFont, "crimson">, Record<TextStyle, string>> = {
+  garamond: { regular: garamondUrl, italic: garamondItalicUrl, bold: garamondBoldUrl, boldItalic: garamondBoldItalicUrl },
+  literata: { regular: literataUrl, italic: literataItalicUrl, bold: literataBoldUrl, boldItalic: literataBoldItalicUrl },
+};
+const CRIMSON: Record<TextStyle, string> = { regular: regularData, italic: italicData, bold: boldData, boldItalic: boldItalicData };
+
+/** Ce que fontkit dit d'une police : ses lettres, et la boîte d'une lettre. */
+interface FontFace {
+  unitsPerEm: number;
+  hasGlyphForCodePoint: (cp: number) => boolean;
+  glyphForCodePoint: (cp: number) => { bbox: { minX: number; maxY: number } };
+}
+const faceOf = (data: Uint8Array) => fontkit.create(data as never) as unknown as FontFace;
+
+interface BookFonts {
+  bytes: Record<FontStyle, Uint8Array>;
+  metrics: Pick<Metrics, "capHeight" | "displayCapHeight" | "bearing">;
+  /** Une police du style n'a pas toutes les lettres du livre : Crimson Text (ou la police du texte) la remplace. */
+  fallback: boolean;
+}
+
+/** Toutes les lettres imprimées du livre. */
+function bookLetters(book: BookDoc, more: string[]): Set<number> {
+  const out = new Set<number>();
+  const add = (s: string) => {
+    for (const ch of noThinSpace(s)) if (ch > " " && ch !== SHY) out.add(ch.codePointAt(0)!);
+  };
+  add(book.title + book.title.toLocaleUpperCase(book.lang) + book.author + book.author.toLocaleUpperCase(book.lang));
+  more.forEach(add);
+  for (const s of book.sections) {
+    if (s.kind === "chapter") add(s.label.toLocaleUpperCase(book.lang));
+    add(s.title);
+    for (const b of s.blocks) {
+      if (b.kind === "image") add(b.alt ?? "");
+      else for (const r of b.runs) add(r.text);
+    }
+  }
+  return out;
+}
+
+/** Polices d'un style, mesurées ; seules celles du style sont chargées. Une lettre absente fait revenir à une police qui l'a. */
+async function bookFonts(book: BookDoc, style: BookStyle, more: string[]): Promise<BookFonts> {
+  const crimson = Object.fromEntries(TEXT_STYLES.map((f) => [f, fromDataUri(CRIMSON[f])])) as Record<TextStyle, Uint8Array>;
+  const spec = BOOK_STYLE_SPECS[style];
+  if (style === "classic") return { bytes: { ...crimson, display: crimson.regular }, metrics: { capHeight: CAP_HEIGHT }, fallback: false };
+  const letters = [...bookLetters(book, more)];
+  const base = faceOf(crimson.regular);
+  // Une lettre que Crimson Text n'a pas non plus ne justifie pas d'en changer.
+  const covers = (face: FontFace) => letters.every((cp) => face.hasGlyphForCodePoint(cp) || !base.hasGlyphForCodePoint(cp));
+  const load = async (url: string) => woffToSfnt(new Uint8Array(await (await fetch(url).then((r) => (r.ok ? r : Promise.reject(new Error(`police ${url}`))))).arrayBuffer()));
+  let text = crimson;
+  let fallback = false;
+  if (spec.body !== "crimson") {
+    const urls = BODY_FONTS[spec.body];
+    // Police introuvable : le livre se compose quand même, en Crimson Text.
+    const loaded = await Promise.all(TEXT_STYLES.map((f) => load(urls[f]))).catch(() => null);
+    if (loaded?.every((b) => covers(faceOf(b)))) text = Object.fromEntries(TEXT_STYLES.map((f, i) => [f, loaded[i]])) as Record<TextStyle, Uint8Array>;
+    else fallback = true;
+  }
+  let display = text.regular;
+  if (spec.display) {
+    const bytes = await coverFontBytes(spec.display).catch(() => null);
+    if (bytes && covers(faceOf(bytes))) display = bytes;
+    else fallback = true;
+  }
+  const faces = { regular: faceOf(text.regular), bold: faceOf(text.bold), display: faceOf(display) };
+  const cap = (face: FontFace) => face.glyphForCodePoint(72).bbox.maxY / face.unitsPerEm;
+  return {
+    bytes: { ...text, display },
+    metrics: {
+      capHeight: cap(faces.regular),
+      displayCapHeight: cap(faces.display),
+      bearing: (letter, font) => {
+        const face = font === "display" ? faces.display : font === "bold" ? faces.bold : faces.regular;
+        return face.glyphForCodePoint(letter.codePointAt(0)!).bbox.minX / face.unitsPerEm;
+      },
+    },
+    fallback,
+  };
+}
+
+/** Police des titres d'un style, en TTF, pour l'intégrer à un EPUB (#259). */
+export const displayFontBytes = (font: DisplayFont): Promise<Uint8Array> => coverFontBytes(font);
+
+async function embedBookFonts(pdf: PDFDocument, bytes: BookFonts["bytes"]): Promise<Record<FontStyle, PDFFont>> {
+  pdf.registerFontkit(fontkit);
+  const text = await Promise.all(TEXT_STYLES.map((f) => pdf.embedFont(bytes[f], { subset: true })));
+  const display = bytes.display === bytes.regular ? text[0] : await pdf.embedFont(bytes.display, { subset: true });
+  return { regular: text[0], italic: text[1], bold: text[2], boldItalic: text[3], display };
 }
 
 /** Motifs de césure livrés (typoRules.ts, `hyphen`) : imports écrits en entier pour que Vite les découpe. */
@@ -94,16 +202,22 @@ export interface PreparedPaperback {
   tooFew: boolean;
   tooMany: boolean;
   layout: BookLayout;
+  /** Une police du style n'avait pas toutes les lettres du livre : une autre la remplace. */
+  fontFallback: boolean;
   save: () => Promise<Uint8Array>;
+  /** L'ouverture du premier chapitre, seule dans un PDF (aperçu de la fenêtre) ; null pour un livre sans chapitre. */
+  opening: () => Promise<Uint8Array | null>;
 }
 
 /** Compose le livre (nombre de pages connu tout de suite) ; `save` dessine le PDF. */
-export async function preparePaperback(book: BookDoc, options: PrintOptions, strings: BookStrings): Promise<PreparedPaperback> {
+export async function preparePaperback(book: BookDoc, options: PrintOptions, strings: BookStrings, wanted: BookStyle = DEFAULT_BOOK_STYLE): Promise<PreparedPaperback> {
+  const style = styleFor(book, wanted);
   const pdf = await PDFDocument.create();
-  const fonts = await embedFonts(pdf);
+  const chosen = await bookFonts(book, style, [options.alsoBy, ...Object.values(strings)]);
+  const fonts = await embedBookFonts(pdf, chosen.bytes);
   const hy = await hyphenator(book.lang);
   const source = hy ? hyphenateBook(book, hy.hy, hy.joiner) : book;
-  const layout = layoutPaperback(source, options, strings, { width: (text, font, size) => fonts[font].widthOfTextAtSize(noThinSpace(text), size), capHeight: CAP_HEIGHT });
+  const layout = layoutPaperback(source, options, strings, { width: (text, font, size) => fonts[font].widthOfTextAtSize(noThinSpace(text), size), ...chosen.metrics }, undefined, style);
   const pages = layout.pages.length;
   let saved: Promise<Uint8Array> | null = null;
   return {
@@ -112,67 +226,81 @@ export async function preparePaperback(book: BookDoc, options: PrintOptions, str
     tooFew: pages < KDP_MIN_PAGES,
     tooMany: pages > KDP_MAX_PAGES[options.paper],
     layout,
+    fontFallback: chosen.fallback,
+    opening: async () => {
+      const first = layout.pages.find((p) => p.opening && p.role === "story");
+      if (!first) return null;
+      const one = await PDFDocument.create();
+      await drawPages(one, await embedBookFonts(one, chosen.bytes), [first]);
+      return one.save();
+    },
     // Le PDF ne se dessine qu'une fois, même si l'on enregistre deux fois.
     save: () => (saved ??= draw()),
   };
-  async function draw() {
-    {
-      const ink = rgb(0, 0, 0);
-      const muted = rgb(0.2, 0.2, 0.2);
-      // Chaque image n'est intégrée qu'une fois, même posée sur plusieurs pages.
-      const embedded = new Map<string, Awaited<ReturnType<typeof pdf.embedJpg>> | null>();
-      const imageOf = async (name: string) => {
-        if (!embedded.has(name)) {
-          const data = book.images?.[name]?.data;
-          embedded.set(name, data ? await pdf.embedJpg(data).catch(() => null) : null);
-        }
-        return embedded.get(name) ?? null;
-      };
-      // Livre-jeu pour l'écran (#123) : les renvois en couleur, cliquables vers le numéro de leur section.
-      const linkInk = rgb(0.1, 0.32, 0.62);
-      const links = layout.screen && layout.anchors ? layout.anchors : null;
-      const printed = layout.pages.map(() => pdf.addPage([layout.width, layout.height]));
-      for (const [i, sheet] of layout.pages.entries()) {
-        const page = printed[i];
-        for (const im of sheet.images ?? []) {
-          const image = await imageOf(im.name);
-          if (image) page.drawImage(image, { x: im.x, y: layout.height - im.y - im.height, width: im.width, height: im.height });
-        }
-        for (const sh of sheet.shapes ?? []) {
-          if (sh.kind === "box") page.drawRectangle({ x: sh.x, y: layout.height - sh.y - sh.height, width: sh.width, height: sh.height, borderColor: ink, borderWidth: 0.6 });
-          else page.drawLine({ start: { x: sh.x, y: layout.height - sh.y }, end: { x: sh.x + sh.width, y: layout.height - sh.y }, thickness: 0.4, color: muted });
-        }
-        for (const t of sheet.texts) {
-          const target = links && t.link !== undefined ? links[t.link] : undefined;
-          const draw = () => page.drawText(noThinSpace(t.text), { x: t.x, y: layout.height - t.y, size: t.size, font: fonts[t.font], color: target ? linkInk : t.muted ? muted : ink });
-          if (t.spacing) {
-            page.pushOperators(pushGraphicsState(), setCharacterSpacing(t.spacing));
-            draw();
-            page.pushOperators(popGraphicsState());
-          } else draw();
-          if (target && printed[target.page]) {
-            const w = fonts[t.font].widthOfTextAtSize(noThinSpace(t.text), t.size);
-            const base = layout.height - t.y;
-            // Souligné, comme un lien.
-            page.drawLine({ start: { x: t.x, y: base - t.size * 0.12 }, end: { x: t.x + w, y: base - t.size * 0.12 }, thickness: Math.max(0.5, t.size * 0.06), color: linkInk });
-            const annot = pdf.context.obj({
-              Type: "Annot",
-              Subtype: "Link",
-              Rect: [t.x - 1, base - t.size * 0.3, t.x + w + 1, base + t.size * 0.9],
-              Border: [0, 0, 0],
-              Dest: [printed[target.page].ref, "XYZ", null, layout.height - target.y + t.size, null],
-            });
-            page.node.addAnnot(pdf.context.register(annot));
-          }
+  /** Dessine ces pages dans `pdf` (le livre entier, ou la seule page de l'aperçu). */
+  async function drawPages(pdf: PDFDocument, fonts: Record<FontStyle, PDFFont>, sheets: PrintPage[]) {
+    const ink = rgb(0, 0, 0);
+    const muted = rgb(0.2, 0.2, 0.2);
+    // Chaque image n'est intégrée qu'une fois, même posée sur plusieurs pages.
+    const embedded = new Map<string, Awaited<ReturnType<typeof pdf.embedJpg>> | null>();
+    const imageOf = async (name: string) => {
+      if (!embedded.has(name)) {
+        const data = book.images?.[name]?.data;
+        embedded.set(name, data ? await pdf.embedJpg(data).catch(() => null) : null);
+      }
+      return embedded.get(name) ?? null;
+    };
+    // Livre-jeu pour l'écran (#123) : les renvois en couleur, cliquables vers le numéro de leur section.
+    const linkInk = rgb(0.1, 0.32, 0.62);
+    const links = layout.screen && layout.anchors ? layout.anchors : null;
+    const printed = sheets.map(() => pdf.addPage([layout.width, layout.height]));
+    for (const [i, sheet] of sheets.entries()) {
+      const page = printed[i];
+      for (const im of sheet.images ?? []) {
+        const image = await imageOf(im.name);
+        if (image) page.drawImage(image, { x: im.x, y: layout.height - im.y - im.height, width: im.width, height: im.height });
+      }
+      for (const sh of sheet.shapes ?? []) {
+        if (sh.kind === "diamond") {
+          const [w, h] = [sh.width / 2, sh.height / 2];
+          page.drawSvgPath(`M ${w} 0 L ${sh.width} ${h} L ${w} ${sh.height} L 0 ${h} Z`, { x: sh.x, y: layout.height - sh.y, color: ink, borderWidth: 0 });
+        } else if (sh.kind === "rule") page.drawLine({ start: { x: sh.x, y: layout.height - sh.y }, end: { x: sh.x + sh.width, y: layout.height - sh.y }, thickness: 0.6, color: ink });
+        else if (sh.kind === "box") page.drawRectangle({ x: sh.x, y: layout.height - sh.y - sh.height, width: sh.width, height: sh.height, borderColor: ink, borderWidth: 0.6 });
+        else page.drawLine({ start: { x: sh.x, y: layout.height - sh.y }, end: { x: sh.x + sh.width, y: layout.height - sh.y }, thickness: 0.4, color: muted });
+      }
+      for (const t of sheet.texts) {
+        const target = links && t.link !== undefined ? links[t.link] : undefined;
+        const draw = () => page.drawText(noThinSpace(t.text), { x: t.x, y: layout.height - t.y, size: t.size, font: fonts[t.font], color: target ? linkInk : t.muted ? muted : ink });
+        if (t.spacing) {
+          page.pushOperators(pushGraphicsState(), setCharacterSpacing(t.spacing));
+          draw();
+          page.pushOperators(popGraphicsState());
+        } else draw();
+        if (target && printed[target.page]) {
+          const w = fonts[t.font].widthOfTextAtSize(noThinSpace(t.text), t.size);
+          const base = layout.height - t.y;
+          // Souligné, comme un lien.
+          page.drawLine({ start: { x: t.x, y: base - t.size * 0.12 }, end: { x: t.x + w, y: base - t.size * 0.12 }, thickness: Math.max(0.5, t.size * 0.06), color: linkInk });
+          const annot = pdf.context.obj({
+            Type: "Annot",
+            Subtype: "Link",
+            Rect: [t.x - 1, base - t.size * 0.3, t.x + w + 1, base + t.size * 0.9],
+            Border: [0, 0, 0],
+            Dest: [printed[target.page].ref, "XYZ", null, layout.height - target.y + t.size, null],
+          });
+          page.node.addAnnot(pdf.context.register(annot));
         }
       }
-      addOutline(pdf, layout.entries);
-      pdf.setTitle(book.title);
-      if (book.author) pdf.setAuthor(book.author);
-      pdf.setLanguage(book.lang);
-      pdf.setCreator("MondoWrite");
-      return pdf.save();
     }
+  }
+  async function draw() {
+    await drawPages(pdf, fonts, layout.pages);
+    addOutline(pdf, layout.entries);
+    pdf.setTitle(book.title);
+    if (book.author) pdf.setAuthor(book.author);
+    pdf.setLanguage(book.lang);
+    pdf.setCreator("MondoWrite");
+    return pdf.save();
   }
 }
 

@@ -861,6 +861,7 @@ export const fr = {
     html: "Page web",
     contents: "Sommaire",
     // Écrit dans l'EPUB : repères de navigation et résumé d'accessibilité (lus par la liseuse et les boutiques).
+    bookStyle: "Style du livre (EPUB et broché)",
     epubBook: {
       cover: "Couverture",
       start: "Début du récit",
@@ -1579,6 +1580,17 @@ export const fr = {
     trim: "Format",
     paper: "Papier",
     papers: { white: "Blanc", cream: "Crème", groundwood: "Journal" },
+    style: "Style du livre",
+    styles: { classic: "Classique", literary: "Littéraire", contemporary: "Contemporain", imaginary: "Imaginaire" },
+    styleHints: {
+      classic: "Crimson Text, lettrine, « *** » entre deux scènes.",
+      literary: "EB Garamond, numéro en chiffres romains, ligne blanche entre deux scènes.",
+      contemporary: "Literata, grand numéro et titre sans empattement, filet entre deux scènes.",
+      imaginary: "EB Garamond, titre et lettrine en capitales gravées, losange entre deux scènes.",
+    },
+    stylePreview: "Aperçu de l’ouverture du premier chapitre",
+    stylePages: "Avec ce style, le livre passe de {before} à {after} pages : le dos et la couverture changent aussi. Si tu avais déjà enregistré la couverture, refais-la.",
+    styleFallback: "Une police de ce style n’a pas toutes les lettres de ton texte : une autre la remplace.",
     isbn: "ISBN (facultatif, sur la page de copyright)",
     isbnHint: "978-2-…",
     fiction: "Mention « œuvre de fiction » sur la page de copyright",
