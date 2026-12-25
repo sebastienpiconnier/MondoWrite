@@ -967,6 +967,13 @@ export const ca = {
     md: "Markdown",
     html: "Pàgina web",
     contents: "Índex",
+    epubBook: {
+      cover: "Coberta",
+      start: "Començament del relat",
+      a11yText: "Llibre només de text, que s’adapta a la mida i a la tipografia triades. Navegació per l’índex i pels títols de capítol.",
+      a11yDescribed: "Text que s’adapta a la mida i a la tipografia triades. Totes les imatges tenen una descripció. Navegació per l’índex i pels títols de capítol.",
+      a11yMissing: "Text que s’adapta a la mida i a la tipografia triades. Algunes imatges no tenen descripció. Navegació per l’índex i pels títols de capítol.",
+    },
     bibleName: "{title}, bíblia",
     canvas: "Llenç",
     project: "Projecte",
@@ -1205,6 +1212,7 @@ export const ca = {
     repliesOne: "1 intervenció",
     repliesMany: "{n} intervencions",
     rules: {
+      imageNoAlt: "Una imatge sense descripció",
       similarNames: "Noms gairebé idèntics",
       unknownCharacter: "Personatge sense targeta",
       silentCharacter: "Personatge mut sense targeta",
@@ -1232,6 +1240,7 @@ export const ca = {
       beatDrift: "Un temps lluny del seu lloc habitual",
     },
     hints: {
+      imageNoAlt: "Un lector de pantalla no pot dir res d’una imatge sense descripció. Si aporta sentit, escriu-la sota la imatge; una imatge decorativa pot prescindir-ne.",
       similarNames: "Probablement és el mateix nom escrit de dues maneres.",
       unknownCharacter: "Parla, però no té entrada a la Bíblia ni targeta al llenç.",
       silentCharacter: "Presentat en majúscules a l’acció, no parla mai i no té targeta. També pot ser un so o una indicació de càmera: «Ignora» ho descarta.",

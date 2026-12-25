@@ -934,6 +934,13 @@ export const es = {
     md: "Markdown",
     html: "Página web",
     contents: "Índice",
+    epubBook: {
+      cover: "Cubierta",
+      start: "Comienzo del relato",
+      a11yText: "Libro solo de texto, que se adapta al tamaño y a la tipografía elegidos. Navegación por el índice y por los títulos de capítulo.",
+      a11yDescribed: "Texto que se adapta al tamaño y a la tipografía elegidos. Todas las imágenes tienen una descripción. Navegación por el índice y por los títulos de capítulo.",
+      a11yMissing: "Texto que se adapta al tamaño y a la tipografía elegidos. Algunas imágenes no tienen descripción. Navegación por el índice y por los títulos de capítulo.",
+    },
     bibleName: "{title}, biblia",
     canvas: "Lienzo",
     project: "Proyecto",
@@ -1172,6 +1179,7 @@ export const es = {
     repliesOne: "1 réplica",
     repliesMany: "{n} réplicas",
     rules: {
+      imageNoAlt: "Una imagen sin descripción",
       similarNames: "Nombres casi idénticos",
       unknownCharacter: "Personaje sin tarjeta",
       silentCharacter: "Personaje mudo sin tarjeta",
@@ -1199,6 +1207,7 @@ export const es = {
       beatDrift: "Una casilla lejos de su sitio",
     },
     hints: {
+      imageNoAlt: "Un lector de pantalla no puede decir nada de una imagen sin descripción. Si aporta sentido, escríbela bajo la imagen («Descripción de la imagen»); una imagen decorativa puede prescindir de ella.",
       similarNames: "Seguramente el mismo nombre escrito de dos maneras.",
       unknownCharacter: "Habla, pero no tiene ficha en la Biblia ni tarjeta en el lienzo.",
       silentCharacter: "Presentado en mayúsculas en la acción, nunca habla y no tiene tarjeta. También puede tomarse un sonido o una indicación de plano: «Ignorar» lo descarta.",
