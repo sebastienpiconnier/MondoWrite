@@ -860,6 +860,14 @@ export const fr = {
     md: "Markdown",
     html: "Page web",
     contents: "Sommaire",
+    // Écrit dans l'EPUB : repères de navigation et résumé d'accessibilité (lus par la liseuse et les boutiques).
+    epubBook: {
+      cover: "Couverture",
+      start: "Début du récit",
+      a11yText: "Livre entièrement en texte, qui s’adapte à la taille et à la police choisies. Navigation par la table des matières et par les titres de chapitre.",
+      a11yDescribed: "Texte qui s’adapte à la taille et à la police choisies. Toutes les images ont une description. Navigation par la table des matières et par les titres de chapitre.",
+      a11yMissing: "Texte qui s’adapte à la taille et à la police choisies. Certaines images n’ont pas de description. Navigation par la table des matières et par les titres de chapitre.",
+    },
     bibleName: "{title}, bible",
     emptyManuscript: "Rien à exporter : aucune scène n’est encore écrite.",
     emptyBible: "Rien à exporter : la Bible n’a encore aucune fiche.",

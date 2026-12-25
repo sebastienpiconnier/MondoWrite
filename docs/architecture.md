@@ -278,6 +278,7 @@ src/
   export/               Exports du manuscrit et de la bible, fabriqués dans l'app (aucun outil externe)
     doc.ts              Modèle de document commun (chapitres, blocs) ; HTML des cartes et du manuscrit → blocs
     text.ts             Markdown, Word (.docx) et EPUB 3
+    epubCover.ts        Couverture de l'EPUB (#257) : le premier plat du livre broché en JPEG ; projectCover.ts : celle du projet ouvert
     zip.ts              Archive ZIP sans compression, pour le .docx et le .epub
     prose.ts            Mise en page du PDF au format manuscrit, Shunn si `ExportDoc.shunn` (pure, testée)
     pdf.ts              Dessin du PDF (pdf-lib, chargé à la demande)

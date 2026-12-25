@@ -2,6 +2,7 @@
 // outil externe, donc sur toutes les cibles. Les modules sont chargés à la demande (import dynamique).
 
 import type { ExportDoc } from "./doc";
+import { getT } from "../i18n";
 import { fileName, type ExportedFile } from "../screenplay/export";
 
 export type DocFormat = "pdf" | "docx" | "epub" | "md" | "html";
@@ -33,7 +34,7 @@ export async function exportDocument(doc: ExportDoc, format: DocFormat, options:
     if (format === "md") data = new TextEncoder().encode(text.toMarkdown(doc));
     else if (format === "html") data = new TextEncoder().encode(text.toHtml(doc, { contents: options.contents }));
     else if (format === "docx") data = text.toDocx(doc);
-    else data = text.toEpub(doc, { id: `urn:uuid:${crypto.randomUUID()}`, modified: `${new Date().toISOString().slice(0, 19)}Z`, contents: options.contents });
+    else data = text.toEpub(doc, { id: `urn:uuid:${crypto.randomUUID()}`, modified: `${new Date().toISOString().slice(0, 19)}Z`, contents: options.contents, strings: getT().exports.epubBook });
   }
   return { name: `${fileName(options.name, "mondowrite")}.${format}`, extension: format, mime: MIME[format], data };
 }

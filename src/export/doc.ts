@@ -43,6 +43,8 @@ export interface DocImage {
 export interface Chapter {
   title: string;
   blocks: Block[];
+  /** Page d'avant le récit (titre, mentions légales, dédicace, épigraphe) : le repère « Début » d'un EPUB la saute. */
+  front?: boolean;
 }
 
 export interface ExportDoc {
@@ -66,6 +68,8 @@ export interface ExportDoc {
   shunn?: { running: string; words: string; byline: string };
   /** Images citées par les blocs `image`, chargées avant l'export. Une image absente est ignorée. */
   images?: Record<string, DocImage>;
+  /** Couverture (EPUB seulement, epubCover.ts) ; absente, l'EPUB s'ouvre sur le titre et l'auteur en texte. */
+  cover?: DocImage;
 }
 
 /** Noms des images citées par un document, sans doublon. */
@@ -224,7 +228,7 @@ export function manuscriptDoc(
   cards: CardData[],
   manuscript: Manuscript,
   untitled: string,
-  chapterOf?: (sceneId: string) => { id: string; title: string } | null,
+  chapterOf?: (sceneId: string) => { id: string; title: string; front?: boolean } | null,
 ): ExportDoc {
   const byId = new Map(cards.map((c) => [c.id, c]));
   const chapters: (Chapter & { key?: string })[] = [];
@@ -234,7 +238,7 @@ export function manuscriptDoc(
     if (chapter && last?.key === chapter.id) {
       last.blocks.push({ kind: "paragraph", runs: [{ text: SCENE_BREAK }] }, ...htmlToBlocks(manuscript[id]));
     } else if (chapter) {
-      chapters.push({ key: chapter.id, title: chapter.title, blocks: htmlToBlocks(manuscript[id]) });
+      chapters.push({ key: chapter.id, title: chapter.title, blocks: htmlToBlocks(manuscript[id]), ...(chapter.front ? { front: true } : {}) });
     } else {
       chapters.push({ title: byId.get(id)?.title.trim() || untitled, blocks: htmlToBlocks(manuscript[id]) });
     }

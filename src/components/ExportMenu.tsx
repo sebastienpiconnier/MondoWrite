@@ -19,6 +19,7 @@ import { SCREENPLAY_FILE, storage } from "../storage";
 import { EXPORT_FORMATS, exportScreenplay, type ExportFormat, type ExportedFile } from "../screenplay/export";
 import { MANUSCRIPT_FORMATS, exportDocument, type DocFormat } from "../export";
 import { canvasOf, manuscriptOf, withShunn } from "../export/projectDocs";
+import { projectEpubCover } from "../export/projectCover";
 import { canvasBounds } from "../export/canvas";
 import { boxes, frameBox } from "../projectState";
 import { fileName } from "../screenplay/export";
@@ -163,7 +164,9 @@ export function ExportMenu() {
     const shunned = format === "pdf" ? withShunn(base, useCosmos.getState().manuscript, all, lang, authorName(profile)) : base;
     // Images dans le texte des scènes (#87) : lues dans medias/ ; le Markdown les cite seulement.
     const doc = format === "md" ? shunned : await (await import("../export/images")).withImages(shunned, (n) => storage.mediaUrl(n));
-    return exportDocument(doc, format, { name: doc.title, paper: useCosmos.getState().paper, contents: x.contents });
+    // Couverture de l'EPUB (#257) : le premier plat du livre broché, avec ses réglages.
+    const cover = format === "epub" ? await projectEpubCover(doc.title, doc.author) : null;
+    return exportDocument({ ...doc, ...(cover ? { cover } : {}) }, format, { name: doc.title, paper: useCosmos.getState().paper, contents: x.contents });
   };
 
   const canvasFile = (format: CanvasFormat) => async (): Promise<ExportedFile | null> => {

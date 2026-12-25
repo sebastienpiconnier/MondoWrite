@@ -47,7 +47,7 @@ import { useCosmos } from "../store";
 import { useSettings } from "../settings";
 import { EdgeHandle } from "./EdgeHandle";
 import { fmt, getT, useT } from "../i18n";
-import { checkManuscript, type Finding } from "../review/checks";
+import { checkImages, checkManuscript, type Finding } from "../review/checks";
 import { ReviewPanel, SideTabs, useOpenFindings, type SideTab } from "./ReviewPanel";
 import { CommentsPanel } from "./CommentsPanel";
 import type { Editor } from "@tiptap/react";
@@ -288,8 +288,13 @@ export function Manuscript() {
   const storyFindings = useStoryFindings(reviewOpen);
   const settledManuscript = useSettled(manuscript, REVIEW_PAUSE_MS, reviewOpen);
   const findings = useMemo(
-    () => [...(reviewOpen ? checkManuscript(settledManuscript, order, cards, lang) : []), ...storyFindings],
-    [reviewOpen, settledManuscript, order, cards, lang, storyFindings],
+    () => [
+      ...(reviewOpen ? checkManuscript(settledManuscript, order, cards, lang) : []),
+      // Un roman interactif a déjà ce contrôle dans `storyFindings`.
+      ...(reviewOpen && !interactive ? checkImages(settledManuscript, order, (id) => cards.find((c) => c.id === id)?.title.trim() || m.untitled) : []),
+      ...storyFindings,
+    ],
+    [reviewOpen, settledManuscript, order, cards, lang, storyFindings, interactive, m.untitled],
   );
   const findingsCount = useOpenFindings(findings) + useOpenAiQuestions();
   // Le compteur n'a de sens que relevé : onglet fermé, le bouton n'en montre pas.

@@ -4329,6 +4329,35 @@ const scenarios = [
     },
   },
   {
+    name: "EPUB (#257) : couverture du livre broché en première page, repères et accessibilité, fichier relu",
+    async run(h) {
+      const { page } = h;
+      const fs = await import("node:fs");
+      const { strFromU8, unzipSync } = await import("fflate");
+      const epub = async () => {
+        await page.getByRole("button", { name: "Exporter", exact: true }).click();
+        const download = page.waitForEvent("download", { timeout: 60_000 });
+        await page.locator(".export-panel").getByRole("button", { name: /^Liseuse/ }).first().click();
+        return fs.readFileSync(await (await download).path());
+      };
+      await h.example();
+      const book = await epub();
+      if (process.env.E2E_KEEP) fs.writeFileSync(join(process.env.E2E_KEEP, "exemple.epub"), book);
+      const entries = unzipSync(new Uint8Array(book));
+      const text = (path) => strFromU8(entries[path]);
+      assert(text("OEBPS/content.opf").includes('properties="cover-image"'), "la couverture n'est pas déclarée");
+      assert(text("OEBPS/content.opf").includes("schema:accessibilitySummary"), "pas de résumé d'accessibilité");
+      assert(/<img src="images\/cover.jpg" alt="[^"]+"/.test(text("OEBPS/cover.xhtml")), "la première page ne montre pas la couverture décrite");
+      assert(text("OEBPS/nav.xhtml").includes('epub:type="landmarks"'), "pas de repères de navigation");
+      // Dimensions lues dans le JPEG (marqueur SOF) : le premier plat seul, en hauteur, à 1600 px de large.
+      const jpg = Buffer.from(entries["OEBPS/images/cover.jpg"]);
+      let at = 2;
+      while (jpg[at] === 0xff && !(jpg[at + 1] >= 0xc0 && jpg[at + 1] <= 0xc2)) at += 2 + jpg.readUInt16BE(at + 2);
+      const [height, width] = [jpg.readUInt16BE(at + 5), jpg.readUInt16BE(at + 7)];
+      assert(width === 1600 && height > 2300 && height < 2700, `couverture de ${width} × ${height}`);
+    },
+  },
+  {
     name: "Bible (#52) : une couverture importée sous le titre du projet, enregistrée dans pitch.visuel, retirée par son menu",
     async run(h) {
       const { page } = h;

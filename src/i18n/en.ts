@@ -1075,6 +1075,13 @@ export const en: Messages = {
     md: "Markdown",
     html: "Web page",
     contents: "Contents",
+    epubBook: {
+      cover: "Cover",
+      start: "Start of the story",
+      a11yText: "A text-only book that adapts to the chosen size and font. Navigation by table of contents and chapter headings.",
+      a11yDescribed: "Text that adapts to the chosen size and font. All images have a description. Navigation by table of contents and chapter headings.",
+      a11yMissing: "Text that adapts to the chosen size and font. Some images have no description. Navigation by table of contents and chapter headings.",
+    },
     bibleName: "{title}, bible",
     canvas: "Canvas",
     project: "Project",

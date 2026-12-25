@@ -15,7 +15,7 @@ import { LAYOUTS } from "./screenplay/layout";
 import { paginate } from "./screenplay/paginate";
 import { listScenes } from "./screenplay/scenes";
 import { collectTodos, type TodoKind } from "./todos";
-import { checkManuscript, checkScreenplay, checkStory, type Finding } from "./review/checks";
+import { checkImages, checkManuscript, checkScreenplay, checkStory, type Finding } from "./review/checks";
 import { novelReport, screenplayReport, withPov, type CharacterRow } from "./review/report";
 import { silentCharacters } from "./review/silent";
 import { novelPlaces, screenplayPlaces, settingSummary } from "./review/places";
@@ -197,7 +197,7 @@ const MCP_FIX: Record<string, string> = {
 function review(src: LiveSource, t: Messages): McpAnswer {
   const sp = src.screenplay;
   const found: Finding[] =
-    src.kind === "scenario" ? (sp ? checkScreenplay(sp.elements, LAYOUTS[src.paper], src.cards, src.lang) : []) : checkManuscript(src.manuscript, src.order, src.cards, src.lang);
+    src.kind === "scenario" ? (sp ? checkScreenplay(sp.elements, LAYOUTS[src.paper], src.cards, src.lang) : []) : [...checkManuscript(src.manuscript, src.order, src.cards, src.lang), ...(src.interactive ? [] : checkImages(src.manuscript, src.order, () => ""))];
   // Intrigues et thèmes reliés à aucune scène (#118), comme dans l'app.
   const sceneIds = src.kind === "scenario" ? (sp ? listScenes(sp.elements).flatMap((x) => (x.cardId ? [x.cardId] : [])) : []) : src.order;
   const story = checkStory(src.cards, characterRows(src), src.kind, src.pitch, { unthreaded: unthreaded(src.cards, src.edges, sceneIds).map((c) => c.id), setups: setupProblems(src.edges, sceneIds), causes: causeProblems(src.edges, sceneIds), rereads: src.rereads });

@@ -6,7 +6,7 @@ import type { ProjectKind, CardType } from "../types";
 import { CARD_TYPES } from "../types";
 import { vocab } from "../vocab";
 import { chapterNumbers, chapterOf, type Plan } from "../plan";
-import { bookOrder, isPageKind } from "../book";
+import { bookOrder, isFront, isPageKind } from "../book";
 import { SCENE_BREAK, bibleDoc, htmlToBlocks, manuscriptDoc, type ExportDoc, numberFootnotes } from "./doc";
 import type { BookDoc, BookSection } from "./paperback";
 import { countWords, isBlank } from "../manuscript";
@@ -51,7 +51,8 @@ export function manuscriptOf(s: ProjectDocSource, ctx: DocContext, contact: stri
   return manuscriptDoc({ ...info(s, ctx), ...(contact.length > 0 ? { contact } : {}) }, order, cards, s.manuscript, t.manuscript.untitled, (id) => {
     // Page du livre (dédicace, prologue…) : un chapitre à elle seule, sous son nom.
     const page = cards.find((c) => c.id === id)?.page;
-    if (isPageKind(page)) return { id: `page:${id}`, title: t.book.kinds[page] };
+    // Avant le récit, sauf le prologue qui en fait partie.
+    if (isPageKind(page)) return { id: `page:${id}`, title: t.book.kinds[page], ...(isFront(page) && page !== "prologue" ? { front: true } : {}) };
     const chapter = chapterOf(s.plan, id);
     if (!chapter) return null;
     const n = numbers.get(chapter.id) ?? 0;
