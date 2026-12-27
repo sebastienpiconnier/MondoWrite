@@ -266,7 +266,10 @@ await step("recherche", async () => {
   await fit();
 });
 await step("cartes agrandies", async () => {
-  await cardButton(D.meeting, T("Agrandir la carte", "Expand card", "Ampliar la tarjeta"));
+  // La carte Scène elle-même : celle du lieu cite aussi le titre de la scène, et venait en premier.
+  const scene = page.locator(".react-flow__node:has(.type-scene)", { hasText: D.meeting }).first();
+  await scene.hover();
+  await scene.getByRole("button", { name: T("Agrandir la carte", "Expand card", "Ampliar la tarjeta") }).click();
   await wait(800);
   await shot("carte-agrandie-scene");
   await closeDialog();

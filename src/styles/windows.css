@@ -16,6 +16,8 @@
 .dialog-close button { flex: none; width: 44px; height: 44px; margin: -8px -8px 0 0; display: grid; place-items: center; border: 0; border-radius: 999px; background: var(--ground); color: var(--ink); cursor: pointer; }
 @media (any-hover: hover) { .dialog-close button:hover { background: var(--hover); } }
 .app-dialog:has(> .dialog-close) :is(h2, .photos-head, .stats-part) { padding-inline-end: 52px; }
+/* Le titre a au moins la hauteur de la croix : le champ qui suit ne la touche pas. */
+.app-dialog > .dialog-close ~ h2 { min-height: 36px; margin-bottom: 14px; }
 /* Le ⋯ d'une scène agrandie se pose à gauche de la croix, pas dessous. */
 .app-dialog.is-card .expanded-status { padding-inline-end: 52px; }
 .app-dialog.is-document > .dialog-close { position: absolute; top: 8px; right: 12px; height: auto; }
