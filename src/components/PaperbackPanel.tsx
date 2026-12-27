@@ -15,6 +15,10 @@ import { loadPaperback } from "../export";
 import { KDP_MAX_PAGES, KDP_MIN_PAGES, KDP_TRIMS, PAPER_IDS, TRIM_IDS, type PaperId, type TrimId } from "../export/printOptions";
 import { fileName, type ExportedFile } from "../screenplay/export";
 import type { PreparedPaperback } from "../export/paperbackPdf";
+import type { CoverCheck } from "../export/fullCover";
+import { smallImages, type SmallImage } from "../export/preflight";
+import { bookOrder } from "../book";
+import { ExportChecks, openCheckedScene, type ExtraCheck } from "./ExportChecks";
 import { FullCoverSection } from "./FullCoverSection";
 import { useInteractive } from "../interactive/useInteractive";
 import { numbersKey, sameSpread, usePaperbackSpreads } from "../interactive/spreads";
@@ -41,6 +45,9 @@ export function PaperbackPanel() {
   const [message, setMessage] = useState("");
   const [saving, setSaving] = useState(false);
   const run = useRef(0);
+  // Bilan (#260) : images trop petites du texte, contrôles de la couverture ; gardés pendant une nouvelle mise en page.
+  const [small, setSmall] = useState<SmallImage[]>([]);
+  const [coverChecks, setCoverChecks] = useState<CoverCheck[]>([]);
 
   const title = () => useCosmos.getState().title.trim() || t.home.untitled;
   // Roman interactif : l'intérieur est le livre-jeu (sections numérotées à la suite), pas le texte dans l'ordre du livre.
@@ -73,6 +80,9 @@ export function PaperbackPanel() {
         const prepared = await (await loadPaperback()).preparePaperback(doc, print, k.book, bookStyle);
         if (id !== run.current) return;
         setState({ kind: "ready", prepared });
+        const s = useCosmos.getState();
+        const { PRINT_SIDE } = await import("../export/images");
+        if (id === run.current) setSmall(smallImages(prepared.layout.pages, images.current, PRINT_SIDE, bookOrder(s.nodes, s.plan), s.manuscript));
         // Livre-jeu (lot 13) : les pages de chaque section, lues par « Vérifier » tant que les numéros ne changent pas.
         if (interactive) usePaperbackSpreads.setState({ key: numbersKey(projectSections(useCosmos.getState()).numbers), spans: prepared.layout.sections ?? null });
       } catch (err) {
@@ -115,14 +125,35 @@ export function PaperbackPanel() {
           ? t.screenplay.export.failed
           : fmt(k.summary, { pages: num(state.prepared.pages), spine: num(state.prepared.spine, 3), mm: num(state.prepared.spine * 25.4, 1) });
 
+  // Les réglages de cette fenêtre : le point y amène, sans la quitter.
+  const focusOn = (id: string) => () => {
+    const el = document.getElementById(id);
+    el?.scrollIntoView({ block: "center" });
+    el?.focus({ preventScroll: true });
+  };
+  const lowCover = coverChecks.find((c) => c.kind === "lowRes");
+  const pagesText = state.kind !== "ready" ? "" : state.prepared.tooFew ? fmt(k.tooFew, { n: KDP_MIN_PAGES }) : state.prepared.tooMany ? fmt(k.tooMany, { n: KDP_MAX_PAGES[print.paper] }) : "";
+  const extra: ExtraCheck[] = [
+    ...small.map((img) => ({
+      key: `image-${img.name}`,
+      text: fmt(t.exportChecks.smallImage, { dpi: img.dpi }),
+      where: img.cardId ? fmt(t.todos.inScene, { title: useCosmos.getState().nodes.find((n) => n.id === img.cardId)?.data.title.trim() || t.bible.untitled }) : undefined,
+      go: () => img.cardId && openCheckedScene({ cardId: img.cardId }),
+    })),
+    ...(lowCover?.kind === "lowRes" ? [{ key: "cover", text: fmt(lowCover.severe ? k.full.checks.lowResSevere : k.full.checks.lowRes, { dpi: lowCover.dpi }), go: focusOn("full-cover-heading") }] : []),
+    ...(pagesText ? [{ key: "pages", text: pagesText, go: focusOn("paperback-trim") }] : []),
+    ...(print.isbn.trim() ? [] : [{ key: "isbn", text: t.exportChecks.noIsbn, go: focusOn("paperback-isbn") }]),
+  ];
+
   return (
     <form className="paperback-panel replace-panel" onSubmit={(e) => e.preventDefault()}>
       <h2 id="app-dialog-title">{k.title}</h2>
       <p className="paperback-intro">{k.intro}</p>
+      {state.kind !== "empty" && <ExportChecks extra={extra} />}
       <div className="paperback-grid">
         <label className="replace-field">
           <span>{k.trim}</span>
-          <select value={print.trim} onChange={(e) => setPrint({ trim: e.target.value as TrimId })}>
+          <select id="paperback-trim" value={print.trim} onChange={(e) => setPrint({ trim: e.target.value as TrimId })}>
             {TRIM_IDS.map((id) => (
               <option key={id} value={id}>
                 {`${KDP_TRIMS[id].width} × ${KDP_TRIMS[id].height} in (${KDP_TRIMS[id].mm})`}
@@ -169,7 +200,7 @@ export function PaperbackPanel() {
       )}
       <label className="replace-field">
         <span>{k.isbn}</span>
-        <input type="text" inputMode="numeric" autoComplete="off" value={print.isbn} placeholder={k.isbnHint} onChange={(e) => setPrint({ isbn: e.target.value })} />
+        <input id="paperback-isbn" type="text" inputMode="numeric" autoComplete="off" value={print.isbn} placeholder={k.isbnHint} onChange={(e) => setPrint({ isbn: e.target.value })} />
       </label>
       <div className="replace-options paperback-options paperback-page-options">
         <fieldset>
@@ -230,7 +261,7 @@ export function PaperbackPanel() {
         </p>
       )}
       {/* Couverture complète (#78) : elle attend le nombre de pages de l'intérieur pour la largeur du dos. */}
-      {(state.kind === "ready" || state.kind === "busy") && <FullCoverSection pages={state.kind === "ready" ? state.prepared.pages : null} />}
+      {(state.kind === "ready" || state.kind === "busy") && <FullCoverSection onChecks={setCoverChecks} pages={state.kind === "ready" ? state.prepared.pages : null} />}
       {/* Le gabarit de couverture au-dessus ; Fermer et l'export de l'intérieur sur la même ligne. */}
       <div className="assistant-actions replace-actions paperback-actions">
         <button type="button" disabled={state.kind !== "ready" || saving} onClick={() => void save("cover")}>

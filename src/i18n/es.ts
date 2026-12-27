@@ -924,6 +924,18 @@ export const es = {
     auto: "Buscar actualizaciones al iniciar",
     autoHint: "Como mucho una vez al día. No se instala nada sin tu permiso, y antes se guarda tu proyecto.",
   },
+  // Bilan avant export (#260).
+  exportChecks: {
+    one: "Antes de exportar: 1 punto que mirar",
+    some: "Antes de exportar: {n} puntos que mirar",
+    none: "Nada que señalar antes de exportar.",
+    kinds: { empty: "Escenas vacías", revisit: "Pasajes por revisar", comment: "Comentarios y sugerencias", ia: "Texto de la IA aún sin retomar", noAlt: "Imágenes sin descripción" },
+    print: "Impresión",
+    more: "Ver {n} más",
+    hint: "Nada impide exportar: tú decides.",
+    smallImage: "Imagen a {dpi} DPI al tamaño impreso, KDP pide 300.",
+    noIsbn: "Sin ISBN: KDP puede darte uno.",
+  },
   exports: {
     manuscript: "Manuscrito",
     screenplay: "Guion",

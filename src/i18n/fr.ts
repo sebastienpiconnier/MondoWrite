@@ -850,6 +850,18 @@ export const fr = {
     settingsHint: "Openverse marche sans clé. Pixabay et Unsplash demandent une clé gratuite, gardée sur cet appareil seulement.",
   },
 
+  // Bilan avant export (#260).
+  exportChecks: {
+    one: "Avant d’exporter : 1 point à regarder",
+    some: "Avant d’exporter : {n} points à regarder",
+    none: "Rien à signaler avant d’exporter.",
+    kinds: { empty: "Scènes vides", revisit: "Passages à reprendre", comment: "Commentaires et suggestions", ia: "Texte de l’IA pas encore repris", noAlt: "Images sans description" },
+    print: "Impression",
+    more: "Voir les {n} autres",
+    hint: "Rien n’empêche d’exporter : à toi de voir.",
+    smallImage: "Image à {dpi} DPI à la taille imprimée, KDP en demande 300.",
+    noIsbn: "Pas d’ISBN : KDP peut t’en fournir un.",
+  },
   exports: {
     manuscript: "Manuscrit",
     screenplay: "Scénario",

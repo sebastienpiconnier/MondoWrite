@@ -1065,6 +1065,18 @@ export const en: Messages = {
     autoHint: "At most once a day. Nothing is installed without your OK, and your project is saved first.",
   },
 
+  // Bilan avant export (#260).
+  exportChecks: {
+    one: "Before exporting: 1 thing to look at",
+    some: "Before exporting: {n} things to look at",
+    none: "Nothing to report before exporting.",
+    kinds: { empty: "Empty scenes", revisit: "Passages to revisit", comment: "Comments and suggestions", ia: "AI text not reworked yet", noAlt: "Images with no description" },
+    print: "Printing",
+    more: "Show {n} more",
+    hint: "Nothing stops you from exporting: it’s your call.",
+    smallImage: "Image at {dpi} DPI at its printed size, KDP asks for 300.",
+    noIsbn: "No ISBN: KDP can provide one.",
+  },
   exports: {
     manuscript: "Manuscript",
     screenplay: "Screenplay",

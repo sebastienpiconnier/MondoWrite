@@ -957,6 +957,18 @@ export const ca = {
     auto: "Cerca actualitzacions en iniciar",
     autoHint: "Com a molt un cop al dia. No s’instal·la res sense el teu vistiplau, i el projecte es desa abans.",
   },
+  // Bilan avant export (#260).
+  exportChecks: {
+    one: "Abans d’exportar: 1 punt per mirar",
+    some: "Abans d’exportar: {n} punts per mirar",
+    none: "Res a assenyalar abans d’exportar.",
+    kinds: { empty: "Escenes buides", revisit: "Passatges per revisar", comment: "Comentaris i suggeriments", ia: "Text de la IA encara sense reprendre", noAlt: "Imatges sense descripció" },
+    print: "Impressió",
+    more: "Mostra’n {n} més",
+    hint: "Res no impedeix exportar: tu decideixes.",
+    smallImage: "Imatge a {dpi} PPP a la mida impresa, KDP en demana 300.",
+    noIsbn: "Sense ISBN: KDP te’n pot donar un.",
+  },
   exports: {
     manuscript: "Manuscrit",
     screenplay: "Guió",

@@ -4400,6 +4400,60 @@ const scenarios = [
     },
   },
   {
+    name: "bilan avant export (#260) : dans le menu et le livre broché, chaque point mène à sa place, rien ne bloque",
+    async run(h) {
+      const { page } = h;
+      const shot = async (el, name) => process.env.E2E_KEEP && (await el.screenshot({ path: join(process.env.E2E_KEEP, name) }));
+      await h.create("Le Phare");
+      await h.newCard("La tempête");
+      await h.newCard("L’aube");
+      // Enregistré et refermé avant d'être modifié dans le stockage : l'app ouverte réécrirait ses fichiers.
+      await h.saved((f) => Object.values(f).some((v) => v.includes("L’aube")), "le projet n'a pas été enregistré");
+      await page.locator(".topbar .tb-back").click();
+      await page.locator(".home").waitFor();
+      // Deux scènes : l'une écrite avec un passage à reprendre, l'autre vide.
+      await page.evaluate(() => {
+        const key = Object.keys(localStorage).find((k) => k.startsWith("cosmos:projet:"));
+        const files = JSON.parse(localStorage.getItem(key));
+        let written = false;
+        for (const path of Object.keys(files).filter((p) => p.startsWith("cartes/"))) {
+          files[path] = files[path].replace(/^type: .*$/m, "type: scene");
+          if (!written && files[path].includes("La tempête")) {
+            written = true;
+            files[path.replace("cartes/", "manuscrit/")] = "Il court vers le phare.\n\nPuis <mark>il court</mark> encore.\n";
+          }
+        }
+        localStorage.setItem(key, JSON.stringify(files));
+      });
+      await h.reloadAndOpen();
+      const menu = page.locator(".export-panel");
+      const openMenu = () => page.getByRole("button", { name: "Exporter", exact: true }).click();
+      await openMenu();
+      const inMenu = menu.locator(".export-checks");
+      await inMenu.locator("summary", { hasText: "2 points à regarder" }).click();
+      await shot(menu, "bilan-menu.png");
+      await inMenu.getByRole("button", { name: /il court/ }).click();
+      await until(() => page.evaluate(() => getSelection().toString() === "il court" && getSelection().focusNode.parentElement.closest("mark") !== null), "le passage à reprendre n'est pas sélectionné");
+      assert(!(await menu.isVisible()), "le menu Exporter reste ouvert");
+      await openMenu();
+      await menu.getByRole("button", { name: "Livre broché (KDP)…" }).click();
+      const panel = page.locator(".paperback-panel");
+      const inPanel = panel.locator(".export-checks");
+      // Scène vide, passage, nombre de pages, ISBN.
+      await until(() => inPanel.locator("summary", { hasText: "4 points à regarder" }).isVisible(), "le bilan du livre broché est incomplet", 20_000);
+      await inPanel.locator("summary").click();
+      await shot(panel, "bilan-livre.png");
+      await inPanel.getByRole("button", { name: /Pas d’ISBN/ }).click();
+      const isbn = panel.getByLabel(/^ISBN/);
+      assert(await isbn.evaluate((el) => el === document.activeElement), "le champ ISBN n'a pas le focus");
+      await isbn.fill("978-2-0000-0000-0");
+      await until(() => inPanel.locator("summary", { hasText: "3 points à regarder" }).isVisible(), "l'ISBN écrit, le rappel reste", 20_000);
+      await until(() => panel.getByRole("button", { name: "Enregistrer l’intérieur (PDF)" }).isEnabled(), "le bilan bloque l'export", 20_000);
+      await inPanel.getByRole("button", { name: /L’aube/ }).click();
+      await until(async () => !(await panel.isVisible()), "la fenêtre reste ouverte en allant à la scène vide");
+    },
+  },
+  {
     name: "Bible (#52) : une couverture importée sous le titre du projet, enregistrée dans pitch.visuel, retirée par son menu",
     async run(h) {
       const { page } = h;

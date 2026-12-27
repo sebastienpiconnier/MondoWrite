@@ -845,6 +845,20 @@ kbd { display: inline-block; min-width: 1.6em; padding: 1px 6px; border: 1px sol
 .export-style { display: flex; flex-direction: column; gap: 4px; padding: 6px 8px; font-size: 0.875rem; color: var(--ink-2); }
 .export-style select { min-height: 44px; padding: 0 12px; border: 1px solid var(--line-2); border-radius: 10px; background: var(--surface); color: var(--ink); font: 15px var(--font-ui); }
 .export-style select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+/* Bilan avant export (#260) : une ligne discrète, à déplier. */
+.export-checks { font-size: 0.875rem; color: var(--ink-2); }
+.export-checks summary { min-height: 32px; padding: 6px 8px; border-radius: 8px; color: var(--ink); cursor: pointer; }
+.export-checks summary:focus-visible, .export-checks .todo-item:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.export-checks h4 { margin: 8px 8px 2px; font-size: 0.8125rem; font-weight: 600; color: var(--ink-2); }
+.export-checks ul { margin: 0; padding: 0; list-style: none; }
+.export-checks li { display: flex; }
+.export-checks .todo-item { min-height: 36px; font: inherit; }
+.export-checks .todo-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.export-checks .link-button { padding: 6px 8px; }
+.export-checks-none, .export-checks-hint { margin: 0; padding: 6px 8px; font-size: 0.8125rem; color: var(--ink-2); }
+.paperback-panel .export-checks, .paperback-panel .export-checks-none { margin: 0 -8px; }
+.export-panel .export-checks { width: 0; min-width: 100%; }
+@media (pointer: coarse) { .export-checks summary { min-height: 44px; padding-top: 12px; } .export-checks .todo-item, .export-checks .link-button { min-height: 44px; } }
 .paperback-options { flex-direction: column; gap: 2px; }
 .paperback-options label { min-height: 36px; }
 .paperback-warning { color: var(--danger); font-weight: 600; }

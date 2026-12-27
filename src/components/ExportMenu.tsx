@@ -27,6 +27,7 @@ import { fileName } from "../screenplay/export";
 import { usePhone } from "./usePhone";
 import { bibleOrder } from "../bibleParts";
 import { bibleOf } from "../export/projectDocs";
+import { ExportChecks } from "./ExportChecks";
 import { noteProjectCopy } from "../webCopyReminder";
 
 /** Formats du canevas : image, PDF standard ou grand format, texte des cartes. */
@@ -263,13 +264,13 @@ export function ExportMenu() {
     { key: "ms-gamebook-pdf", label: all.interactive.gamebook.pdf, build: async () => (await import("../interactive/gamebookExport")).gamebookScreenFile() },
   ];
 
-  type Group = { title: string; empty?: string; style?: boolean; items: { key: string; label: string; extension?: string; build?: () => Promise<ExportedFile | null>; open?: () => void }[] };
+  type Group = { title: string; empty?: string; style?: boolean; checks?: boolean; items: { key: string; label: string; extension?: string; build?: () => Promise<ExportedFile | null>; open?: () => void }[] };
   // Roman interactif : l'histoire d'abord (page web, livre-jeu, livre broché, Ink), puis le texte à la suite, qui
   // ne sert qu'à relire (il n'a pas les choix).
   const linearItems = MANUSCRIPT_FORMATS.map((f) => ({ key: `ms-${f}`, extension: f, label: x[f], build: manuscriptFile(f) }));
   const paperbackItem = { key: "ms-paperback", label: all.paperback.menu, open: () => useCosmos.getState().setDialog("paperback") };
   const storyGroups = (withPaperback: boolean): Group[] => [
-    { title: all.interactive.exports.story, items: [webItem, ...gamebookItems, ...(withPaperback ? [paperbackItem] : []), inkItem] },
+    { title: all.interactive.exports.story, items: [webItem, ...gamebookItems, ...(withPaperback ? [paperbackItem] : []), inkItem], checks: true },
     { title: all.interactive.exports.linear, items: linearItems },
   ];
   const phoneGroups: Group[] = [
@@ -277,7 +278,7 @@ export function ExportMenu() {
       ? [{ title: x.screenplay, items: EXPORT_FORMATS.map((f) => ({ key: `sp-${f}`, label: t[f], build: screenplayFile(f) })) }]
       : interactive
         ? storyGroups(false)
-        : [{ title: x.manuscript, items: linearItems, style: true }]),
+        : [{ title: x.manuscript, items: linearItems, style: true, checks: true }]),
     { title: x.bible, empty: x.emptyBible, items: (["docx", "md", "html"] as const).map((f) => ({ key: `bible-${f}`, extension: f, label: x[f], build: bibleFile(f) })) },
     { title: x.project, items: [{ key: "project-zip", extension: "zip", label: x.projectZip, build: () => useCosmos.getState().projectZip() }] },
   ];
@@ -299,6 +300,7 @@ export function ExportMenu() {
               // Livre broché : une fenêtre de réglages, qui enregistre elle-même ses deux PDF.
               items: [...linearItems, paperbackItem],
               style: true,
+              checks: true,
             },
           ]),
     // La Bible a sa fenêtre (pour qui, parties, rendu, aperçu, PDF, Word ou Markdown).
@@ -372,6 +374,8 @@ export function ExportMenu() {
                   </select>
                 </label>
               )}
+              {/* Bilan (#260) : ce menu fabrique l'EPUB directement, le livre broché a le sien dans sa fenêtre. */}
+              {group.checks && <ExportChecks alt onGo={() => setOpen(false)} />}
             </div>
           ))}
         </div>
