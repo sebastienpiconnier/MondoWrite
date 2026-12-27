@@ -230,6 +230,8 @@ src/
     ScriptPdfPanel.tsx  Fenêtre « Exporter le scénario en PDF » : contenu, impressions en plus, en-tête, filigrane, aperçu de la 1re page
     WebPagePanel.tsx    Fenêtre « Page web jouable » d'un roman interactif (#122, #124, #125) : forme (.html ou .zip pour itch.io), qualité des images et poids, retour au choix précédent, thème, CSS personnalisé, enregistrement
     ExportMenu.tsx      Bouton « Exporter » : scénario (PDF, Fountain, FDX, Word et Word pour relecture) ou manuscrit (PDF, Word, EPUB, Markdown), et bible (sa fenêtre)
+    ExportChecks.tsx    « Avant d'exporter » (#260) : la ligne à déplier des fenêtres « Livre numérique » et « Livre broché »
+    EpubPanel.tsx       Fenêtre « Livre numérique (EPUB) » (#260), téléphone compris : bilan, style du livre, lettrine, couverture ; aussi l'EPUB d'un livre-jeu, sans style
     usePagination.ts    Pagination du scénario courant (hook)
     Manuscript.tsx      Vue Manuscrit d'un roman : tout le livre dans un seul éditeur (BookEditor.tsx, scènes à la suite dans l'ordre du Plan), mise en pages comme un livre, statistiques et objectifs, panneau « Dans cette scène »
   screenplay/           Scénario Fountain, sans dépendance à React (testé par Vitest)
@@ -287,6 +289,8 @@ src/
     paperbackPdf.ts     Dessin du livre broché et du gabarit (Crimson Text, motifs `hyphen`, chargés à la demande)
     coverDesign.ts      Réglages de la couverture complète (`coverDesign` de cosmos.json, #78) : cadrage, place du titre, titre déjà sur l'image, fond de la quatrième, couleur du dos, présentation de l'auteur, ombre, police (léger, lu par le store)
     bookStyles.ts       Styles du livre (`bookStyle` de cosmos.json, #258) : polices, interligne, numéro de chapitre, lettrine et séparateur de Classique, Littéraire, Contemporain et Imaginaire (léger, lu par le store)
+    epubFile.ts         L'EPUB d'un roman : manuscrit, images, couverture et style, pour la fenêtre et le texte suivi d'un roman interactif
+    preflight.ts        Bilan avant export (#260), pur : scènes vides, passages à reprendre, commentaires, texte de l'IA, images sans description ou trop petites
     epubStyles.ts       Les mêmes styles dans l'EPUB (#259) : en-tête de chapitre, séparateur, feuilles de style
     coverFonts.ts       Polices du titre et du nom de la couverture complète (#78, lot 2) : six jeux, hauteur des capitales, jeu conseillé par genre (`GENRE_FONTS`), repli sur le classique (`coverFontFor`) (pur)
     fullCover.ts        Couverture complète KDP (#78) : cadrage de l'image, titre et nom du premier plat, texte du dos, quatrième hors du code-barres, contrôles (résolution, texte trop long, titre), encre lisible (pur, testé)

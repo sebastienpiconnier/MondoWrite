@@ -15,15 +15,14 @@ Règles :
 - on ne cite pas le logiciel qui a inspiré une idée ; un nom de logiciel n'apparaît que pour la compatibilité
   (import Scrivener, fichiers Final Draft, Fountain) ou pour du code repris (licence, `THIRD-PARTY-NOTICES.md`).
 
-Dernière mise à jour : 25 décembre 2026 (lot 24, export soigné : #257 à #260 ; #257, #258 et #259 faites).
+Dernière mise à jour : 27 décembre 2026 (lot 24, export soigné : #257 à #260, fait).
 
 ## Ordre / Order
 
 Les issues sont rangées en lots (jalons GitHub), du plus facile au plus dur, par thème. Faits : lots 1 à 4, 7, 9 à 11,
-12 (#78), 13 (#84, #96), 14, 16, 17, 18, 20, 21, 22 et 23. / Issues are grouped in batches (GitHub milestones), easiest
-first, by theme. Done: batches 1 to 4, 7, 9 to 11, 12 (#78), 13 (#84, #96), 14, 16, 17, 18, 20, 21, 22 and 23.
+12 (#78), 13 (#84, #96), 14, 16, 17, 18, 20, 21, 22, 23 et 24. / Issues are grouped in batches (GitHub milestones), easiest
+first, by theme. Done: batches 1 to 4, 7, 9 to 11, 12 (#78), 13 (#84, #96), 14, 16, 17, 18, 20, 21, 22, 23 and 24.
 
-1. Lot 24 · Export soigné / Polished export : #260 bilan avant export
-2. Lot 6 · Import : #28 finitions de l'import Scrivener
-3. Backlog : #19 (univers partagé, peut-être pas gardé / shared world, may not be kept), #217 (thèmes de couleurs
+1. Lot 6 · Import : #28 finitions de l'import Scrivener
+2. Backlog : #19 (univers partagé, peut-être pas gardé / shared world, may not be kept), #217 (thèmes de couleurs
    installables / user-installable colour themes)

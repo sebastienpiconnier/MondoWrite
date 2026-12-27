@@ -824,7 +824,7 @@
 <p>The <span class="ui">Export</span> menu of an interactive novel has two parts. <span class="ui">Interactive story</span>:</p>
 <ul>
   <li><span class="ui">Playable web page…</span>: the story to read in any browser, even offline. It opens on the project’s cover, title and tagline, remembers the reader’s progress and counts the endings they have found (“Endings found: 3 of 7”, good and bad ones apart). Readers choose a light or dark theme and the text size, and can <span class="ui">Export my playthrough</span> to resume it on another device. In the window, you choose the format (<span class="ui">Single page (.html)</span>, or <span class="ui">Archive for itch.io (.zip)</span>, the page with its images alongside, to upload as is as an HTML game), the <span class="ui">Image quality</span> (the estimated size shows before saving), whether readers can go back to the previous choice, the page theme and, in the advanced settings, custom CSS;</li>
-  <li><span class="ui">Gamebook (EPUB)</span>: numbered sections, each choice a link to its section, with the same cover as a novel’s EPUB;</li>
+  <li><span class="ui">Gamebook (EPUB)…</span>: numbered sections, each choice a link to its section, with the same cover as a novel’s EPUB;</li>
   <li><span class="ui">Paperback (KDP)…</span>: the printed gamebook, laid out like a book (front pages, “Before you begin”, sections running on under their number, never cut off from the start of its section; no page numbers or running heads, images without captions, the ending once, centred and in bold). Facts and conditions are written as sentences (“If you have noted The lantern, …”);</li>
   <li><span class="ui">Gamebook (PDF)</span> gives a PDF to read on an e-reader or a computer, with the same layout: references in bold, underlined and clickable, cover on the first page, no binding margin or blank pages. It is not meant for KDP;</li>
   <li>as soon as your choices note facts or counters, the book ends with an <strong>adventure sheet</strong>: a tick box for each fact, lines for each counter. “Before you begin” points to it;</li>
@@ -945,17 +945,33 @@
 <ul>
   <li><span class="ui">PDF, manuscript format</span>: the format agents and editors expect (known as “Shunn”): Courier 12, double spacing, indents, your contact details at the top left of the cover page, the rounded word count on the right, the title in the middle and “by” your name. Each page has the header “Name / TITLE / page”, each chapter starts on a new page, and a “#” separates two scenes. The PDF has a bookmark per chapter.</li>
   <li><span class="ui">Word (.docx)</span>, to rework or send;</li>
-  <li><span class="ui">EPUB (e-reader)</span>, with its table of contents and your cover: the front of the paperback (image, framing, title and name set in <span class="ui">Full cover</span>, below). If the project has no cover image, the book opens on a title page. The EPUB also tells e-readers and stores what helps people read it: text that can be enlarged, a table of contents, images described or not. <span class="ui">Book style (EPUB and paperback)</span>, in the same menu, sets its look (see “Book style”, below);</li>
+  <li><span class="ui">Ebook (EPUB)…</span>, for e-readers, in its own window (see below);</li>
   <li><span class="ui">Markdown</span>, a single text file;</li>
   <li><span class="ui">Web page (HTML)</span>, a single page that opens in any browser, light or dark depending on the reader’s device, with its table of contents and your notes: to read, print or put on a website.</li>
 </ul>
 <p>Scenes of the same chapter form one chapter, separated by “* * *” (in the EPUB and the paperback, the sign follows the book style). Book pages (dedication, prologue…) are in their place.</p>
 
+<h3>The ebook (EPUB)</h3>
+<p><span class="ui">Ebook (EPUB)…</span> prepares the file for e-readers and stores, on iPhone too.</p>
+<figure class="small"><img src="images/en/livre-numerique.jpg"><figcaption>The “Ebook” window.</figcaption></figure>
+<ul>
+  <li><span class="ui">Book style</span> and <span class="ui">Drop cap at the start of chapters</span> set its look; the paperback follows the same choices (see “Book style”, below).</li>
+  <li>The cover is the front of the paperback: <span class="ui">Adjust the cover in “Paperback”</span> leads to its framing, title and your name (not on iPhone). With no cover image, the book opens on a title page, and a link leads to the Bible to add one.</li>
+  <li><span class="ui">Save the EPUB</span> makes the file, with its table of contents. It also tells e-readers and stores what helps people read it: text that can be enlarged, images described or not.</li>
+</ul>
+<h4>Before exporting</h4>
+<p>At the top of the “Ebook” and “Paperback” windows, a line says how many things deserve a look. Unfold it: a click leads to the scene, passage, comment or setting. Nothing blocks the export.</p>
+<ul>
+  <li><strong>In both windows</strong>: empty scenes, passages to revisit, comments and suggestions still open, AI text not reworked yet (Workshop mode).</li>
+  <li><strong>Ebook</strong>: images with no description.</li>
+  <li><strong>Paperback</strong>: images under 300 DPI, in the text or on the cover, a page count KDP would refuse, a missing ISBN (just a reminder: KDP can provide one).</li>
+</ul>
+
 <h3>The paperback (KDP)</h3>
 <p><span class="ui">Paperback (KDP)…</span> prepares your book for print on demand (Amazon KDP): a print-ready interior PDF, and a cover template sized to it.</p>
 <figure class="medium"><img src="images/en/livre-broche.jpg"><figcaption>The “Paperback” window.</figcaption></figure>
 <h4>Book style</h4>
-<p><span class="ui">Book style</span> sets the look of the paperback and the EPUB in a single choice. The preview shows the real page of the first chapter. The same choice is in the <span class="ui">Export</span> menu; it is kept with the project.</p>
+<p><span class="ui">Book style</span> sets the look of the paperback and the EPUB in a single choice. The preview shows the real page of the first chapter. The same choice is in the <span class="ui">Ebook (EPUB)…</span> window; it is kept with the project.</p>
 <ul>
   <li><span class="ui">Classic</span> (the default): Crimson Text, “CHAPTER 1” above the title, drop cap, “***” between scenes;</li>
   <li><span class="ui">Literary</span>: EB Garamond, Roman chapter numbers, no drop cap, blank line between scenes;</li>
@@ -1144,7 +1160,7 @@
 <p>On a touch screen, everything works with a finger: a long press on a card lifts it (it is selected, with a drop shadow) so you can move it, a long press inside an unlocked frame lifts the frame with its cards, tapping a card’s label changes its type, the <span class="ui">Select</span> button lets you draw around cards, and every drag-and-drop action also has a button.</p>
 
 <h3 id="iphone">On iPhone</h3>
-<p>On a phone, the four views are tabs at the bottom of the screen, within thumb’s reach: <span class="ui">Canvas</span>, <span class="ui">Plan</span>, <span class="ui">Bible</span> and <span class="ui">Manuscript</span> (<span class="ui">Outline</span> and <span class="ui">Screenplay</span> for a screenplay), in the same order as on the computer. Ordering the Bible’s sections stays on the iPad and the computer, where it has room. <span class="ui">Export</span> is in the <span class="ui">⋯</span> menu at the top right, with the direct exports only: the manuscript (PDF, Word, EPUB, Markdown, web page) or the screenplay (standard PDF, Fountain, Final Draft), the whole Bible (Word, Markdown, web page) and the complete project; the Files app opens so you can choose where to save it. The exports that have a settings window (screenplay PDF with its options, paperback, Bible as PDF) and the canvas exports stay on the iPad and the computer. The screen width decides: an unfolded foldable iPhone, or a wider window, gets the iPad layout back.</p>
+<p>On a phone, the four views are tabs at the bottom of the screen, within thumb’s reach: <span class="ui">Canvas</span>, <span class="ui">Plan</span>, <span class="ui">Bible</span> and <span class="ui">Manuscript</span> (<span class="ui">Outline</span> and <span class="ui">Screenplay</span> for a screenplay), in the same order as on the computer. Ordering the Bible’s sections stays on the iPad and the computer, where it has room. <span class="ui">Export</span> is in the <span class="ui">⋯</span> menu at the top right, with the direct exports: the manuscript (PDF, Word, Markdown, web page), the ebook (EPUB) and its window, or the screenplay (standard PDF, Fountain, Final Draft), the whole Bible (Word, Markdown, web page) and the complete project; the Files app opens so you can choose where to save it. The other exports that have a settings window (screenplay PDF with its options, paperback, Bible as PDF) and the canvas exports stay on the iPad and the computer. The screen width decides: an unfolded foldable iPhone, or a wider window, gets the iPad layout back.</p>
 <p>On the canvas, two fingers move and zoom. The <span class="ui">+</span> opens the list of types: pick one, and the new card opens right away full screen, its title ready for what you type; the keyboard’s return key moves to the text. Close it with the cross: the card is in place on the canvas, in the Bible, and on your other devices. A card already there opens full screen with its <span class="ui">Expand card</span> button.</p>
 <figure class="small"><img src="images/en/iphone-canevas.jpg"><figcaption>The canvas on iPhone, with its four tabs.</figcaption></figure>
 <figure class="small"><img src="images/en/iphone-carte.jpg"><figcaption>A brand new card, opened full screen to fill it in.</figcaption></figure>

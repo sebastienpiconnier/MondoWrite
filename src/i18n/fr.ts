@@ -850,6 +850,32 @@ export const fr = {
     settingsHint: "Openverse marche sans clé. Pixabay et Unsplash demandent une clé gratuite, gardée sur cet appareil seulement.",
   },
 
+  // Fenêtre « Livre numérique (EPUB) » (#260).
+  epubExport: {
+    menu: "Livre numérique (EPUB)…",
+    title: "Livre numérique",
+    intro: "Un fichier EPUB pour les liseuses et les boutiques de livres numériques.",
+    introGamebook: "Le livre-jeu en EPUB : ses sections numérotées, avec des renvois à toucher.",
+    shared: "Le livre broché suit le même style et la même lettrine.",
+    coverHint: "La couverture est le premier plat du livre broché.",
+    noCover: "Pas d’image de couverture : le livre s’ouvre sur une page de titre.",
+    addCover: "Ajouter une couverture dans la Bible",
+    editCover: "Régler la couverture dans « Livre broché »",
+    coverAlt: "Couverture de « {title} »",
+    save: "Enregistrer l’EPUB",
+  },
+  // Bilan avant export (#260).
+  exportChecks: {
+    one: "Avant d’exporter : 1 point à regarder",
+    some: "Avant d’exporter : {n} points à regarder",
+    none: "Rien à signaler avant d’exporter.",
+    kinds: { empty: "Scènes vides", revisit: "Passages à reprendre", comment: "Commentaires et suggestions", ia: "Texte de l’IA pas encore repris", noAlt: "Images sans description" },
+    print: "Impression",
+    more: "Voir les {n} autres",
+    hint: "Rien n’empêche d’exporter : à toi de voir.",
+    smallImage: "Image à {dpi} DPI à la taille imprimée, KDP en demande 300.",
+    noIsbn: "Pas d’ISBN : KDP peut t’en fournir un.",
+  },
   exports: {
     manuscript: "Manuscrit",
     screenplay: "Scénario",
@@ -861,7 +887,6 @@ export const fr = {
     html: "Page web",
     contents: "Sommaire",
     // Écrit dans l'EPUB : repères de navigation et résumé d'accessibilité (lus par la liseuse et les boutiques).
-    bookStyle: "Style du livre (EPUB et broché)",
     epubBook: {
       cover: "Couverture",
       start: "Début du récit",

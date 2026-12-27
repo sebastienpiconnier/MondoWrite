@@ -1065,6 +1065,32 @@ export const en: Messages = {
     autoHint: "At most once a day. Nothing is installed without your OK, and your project is saved first.",
   },
 
+  // Fenêtre « Livre numérique (EPUB) » (#260).
+  epubExport: {
+    menu: "Ebook (EPUB)…",
+    title: "Ebook",
+    intro: "An EPUB file for e-readers and ebook stores.",
+    introGamebook: "The gamebook as an EPUB: numbered sections, with links to tap.",
+    shared: "The paperback shares the same style and drop cap.",
+    coverHint: "The cover is the front of the paperback.",
+    noCover: "No cover image: the book opens on a title page.",
+    addCover: "Add a cover in the Bible",
+    editCover: "Adjust the cover in “Paperback”",
+    coverAlt: "Cover of “{title}”",
+    save: "Save the EPUB",
+  },
+  // Bilan avant export (#260).
+  exportChecks: {
+    one: "Before exporting: 1 thing to look at",
+    some: "Before exporting: {n} things to look at",
+    none: "Nothing to report before exporting.",
+    kinds: { empty: "Empty scenes", revisit: "Passages to revisit", comment: "Comments and suggestions", ia: "AI text not reworked yet", noAlt: "Images with no description" },
+    print: "Printing",
+    more: "Show {n} more",
+    hint: "Nothing stops you from exporting: it’s your call.",
+    smallImage: "Image at {dpi} DPI at its printed size, KDP asks for 300.",
+    noIsbn: "No ISBN: KDP can provide one.",
+  },
   exports: {
     manuscript: "Manuscript",
     screenplay: "Screenplay",
@@ -1075,7 +1101,6 @@ export const en: Messages = {
     md: "Markdown",
     html: "Web page",
     contents: "Contents",
-    bookStyle: "Book style (EPUB and paperback)",
     epubBook: {
       cover: "Cover",
       start: "Start of the story",
