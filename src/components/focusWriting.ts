@@ -6,6 +6,8 @@ import { Extension } from "@tiptap/react";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
 import { sentenceAt, type FocusHighlight } from "../focusText";
+import { useSettings } from "../settings";
+import { useCosmos } from "../store";
 
 export const focusKey = new PluginKey<DecorationSet>("cosmosFocus");
 
@@ -41,19 +43,70 @@ export function centerCaret(view: EditorView): { top: number; bottom: number } |
   return caret;
 }
 
+/** Machine à écrire hors du mode focus (#267) : réglage de l'appareil, sans effet en mode focus, qui a le sien. */
+export const typewriterOutsideFocus = () => !useCosmos.getState().focusMode && useSettings.getState().writing.typewriterAlways;
+
+/** Touches qui font défiler la page (Mac) ou sauter loin (Windows, Linux) : la page va où l'auteur l'envoie. */
+const SCROLL_KEYS = new Set(["PageUp", "PageDown", "Home", "End"]);
+const MODIFIER_KEYS = new Set(["Shift", "Control", "Alt", "Meta", "CapsLock"]);
+
+/** Ce que dit une touche : vrai, on écrit au clavier ; faux, on fait défiler ; null, rien (touche de modification seule). */
+export function keyFollows(key: string): boolean | null {
+  if (MODIFIER_KEYS.has(key)) return null;
+  return !SCROLL_KEYS.has(key);
+}
+
 export const FocusWriting = Extension.create<{ mode: () => FocusHighlight; typewriter: () => boolean }>({
   name: "cosmosFocus",
   addOptions: () => ({ mode: () => "off" as FocusHighlight, typewriter: () => false }),
   addProseMirrorPlugins() {
     const options = this.options;
+    // Hors du mode focus (#267), on ne recentre que si le dernier geste vient du clavier : un clic, un toucher ou un
+    // défilement ne fait jamais sauter la page, ni une commande cliquée dans une barre (elle rend le focus au texte).
+    let fromKeys = false;
+    const always = () => fromKeys && typewriterOutsideFocus();
     return [
       new Plugin({
         key: focusKey,
+        view(view) {
+          let frame = 0;
+          const pointer = () => {
+            fromKeys = false;
+          };
+          window.addEventListener("pointerdown", pointer, true);
+          window.addEventListener("wheel", pointer, { capture: true, passive: true });
+          return {
+            // Toute mise à jour, pas seulement la frappe : la coupure des pages arrive après et déplace la ligne.
+            update() {
+              if (!always() || !view.hasFocus()) return;
+              cancelAnimationFrame(frame);
+              frame = requestAnimationFrame(() => {
+                if (always() && !view.isDestroyed) centerCaret(view);
+              });
+            },
+            destroy() {
+              cancelAnimationFrame(frame);
+              window.removeEventListener("pointerdown", pointer, true);
+              window.removeEventListener("wheel", pointer, true);
+            },
+          };
+        },
         props: {
+          handleDOMEvents: {
+            keydown(_view, event) {
+              fromKeys = keyFollows(event.key) ?? fromKeys;
+              return false;
+            },
+            // Clavier à l'écran et dictée : pas toujours de touche, mais toujours une saisie.
+            beforeinput() {
+              fromKeys = true;
+              return false;
+            },
+          },
           // Saisie : ProseMirror veut amener le curseur dans la fenêtre (et WebKit le fait de lui-même). En
           // machine à écrire, on prend la main pour le tenir aux deux cinquièmes, après la mise à jour du DOM.
           handleScrollToSelection(view) {
-            if (!options.typewriter()) return false;
+            if (!options.typewriter() && !always()) return false;
             requestAnimationFrame(() => {
               if (!view.isDestroyed) centerCaret(view);
             });

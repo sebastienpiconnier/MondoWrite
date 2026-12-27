@@ -104,6 +104,7 @@
 .screenplay.is-focus .sp-scenes, .screenplay.is-focus .sp-side, .screenplay.is-focus .sp-bar-hint, .screenplay.is-focus .edge-handle { display: none; }
 @media (min-width: 721px) { .screenplay.is-focus .sp-bar { display: none; } }
 .screenplay.is-typewriter .sp-scroll { padding-top: 40vh; padding-bottom: 60vh; }
+.screenplay.is-typewriter-always .sp-scroll { padding-bottom: 60vh; }
 .screenplay.is-focus .sp-page { background: none; box-shadow: none; color: var(--ink); }
 .screenplay.is-focus .sp-page.is-dimmed .sp-editor { color: color-mix(in srgb, var(--ink) 34%, transparent); }
 .screenplay.is-focus .sp-page.is-dimmed .sp-editor .is-focus-on { color: var(--ink); }

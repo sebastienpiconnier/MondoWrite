@@ -167,7 +167,7 @@ export function Settings({ project = true }: { project?: boolean }) {
     return () => q.removeEventListener("change", on);
   }, []);
   const rootRef = useRef<HTMLDivElement>(null);
-  const ids = { panel: useId(), lang: useId(), theme: useId(), palette: useId(), kind: useId(), kindHint: useId(), paper: useId(), paperHint: useId(), numbers: useId(), numbersHint: useId(), author: useId(), pixabay: useId(), unsplash: useId(), photosHint: useId(), ai: useId(), aiModel: useId(), aiHint: useId(), aiEmbed: useId(), aiEmbedHint: useId(), updates: useId(), copies: useId(), copiesHint: useId(), shared: useId(), sharedHint: useId(), typography: useId(), typographyHint: useId(), spell: useId(), spellHint: useId(), suggestions: useId(), suggestionsHint: useId(), glossary: useId(), glossaryHint: useId(), focusHl: useId(), focusTw: useId(), icloud: useId(), icloudHint: useId(), wheel: useId(), plotPalette: useId(), plotPaletteHint: useId(), pageZoom: useId(), textSize: useId(), pageFont: useId(), lineSpacing: useId(), pageLookHint: useId(), atelierHint: useId(), lt: useId(), ltHint: useId(), ltUser: useId(), ltKey: useId(), ltKeyHint: useId(), ltUrl: useId(), ltUrlHint: useId(), ltLive: useId(), ltLiveHint: useId(), informalHint: useId() };
+  const ids = { panel: useId(), lang: useId(), theme: useId(), palette: useId(), kind: useId(), kindHint: useId(), paper: useId(), paperHint: useId(), numbers: useId(), numbersHint: useId(), author: useId(), pixabay: useId(), unsplash: useId(), photosHint: useId(), ai: useId(), aiModel: useId(), aiHint: useId(), aiEmbed: useId(), aiEmbedHint: useId(), updates: useId(), copies: useId(), copiesHint: useId(), shared: useId(), sharedHint: useId(), typography: useId(), typographyHint: useId(), spell: useId(), spellHint: useId(), suggestions: useId(), suggestionsHint: useId(), glossary: useId(), glossaryHint: useId(), focusHl: useId(), focusTw: useId(), typewriterAlways: useId(), typewriterAlwaysHint: useId(), icloud: useId(), icloudHint: useId(), wheel: useId(), plotPalette: useId(), plotPaletteHint: useId(), pageZoom: useId(), textSize: useId(), pageFont: useId(), lineSpacing: useId(), pageLookHint: useId(), atelierHint: useId(), lt: useId(), ltHint: useId(), ltUser: useId(), ltKey: useId(), ltKeyHint: useId(), ltUrl: useId(), ltUrlHint: useId(), ltLive: useId(), ltLiveHint: useId(), informalHint: useId() };
 
   // Fermeture : Échap (retour du focus sur le bouton) ou clic/appui à l'extérieur.
   useEffect(() => {
@@ -631,6 +631,12 @@ export function Settings({ project = true }: { project?: boolean }) {
             </p>
           </SettingsDisclosure>
           <SettingsDisclosure title={t.settings.typingTools} summary={t.settings.typingSummary} name={ids.panel + "-writing-sections"}>
+            {/* Machine à écrire hors du mode focus (#267) ; celle du mode focus se règle dans sa barre. */}
+            <label className="settings-check" htmlFor={ids.typewriterAlways}>
+              <input id={ids.typewriterAlways} type="checkbox" aria-describedby={ids.typewriterAlwaysHint} checked={writing.typewriterAlways} onChange={(e) => setWriting({ ...writing, typewriterAlways: e.target.checked })} />
+              {t.settings.typewriterAlways}
+            </label>
+            <p className="settings-hint" id={ids.typewriterAlwaysHint}>{t.settings.typewriterAlwaysHint}</p>
             {/* Typographie à la frappe (manuscrit, cartes, Bible) : selon la langue, ou choisie, ou aucune. */}
             <div className="settings-field-row">
               <label htmlFor={ids.typography}>{t.settings.typography}</label>

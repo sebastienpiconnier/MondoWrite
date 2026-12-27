@@ -474,6 +474,9 @@ input.plan-section-number[aria-invalid="true"] { border-color: var(--danger); ou
 .manuscript.is-focus { grid-template-columns: minmax(0, 1fr); grid-template-areas: "main"; }
 .manuscript.is-focus .ms-scenes, .manuscript.is-focus .sp-side, .manuscript.is-focus .ms-meta, .manuscript.is-focus .ms-hint { display: none; }
 .manuscript.is-typewriter .ms-main { padding-top: 40vh; padding-bottom: 60vh; }
+/* Hors du mode focus (#267) : de la place sous le texte seulement, pour que la dernière ligne monte à sa hauteur ;
+   pas de vide en haut à l'ouverture (la ligne descend jusqu'à sa hauteur, puis s'y tient). */
+.manuscript.is-typewriter-always .ms-main { padding-bottom: 60vh; }
 .ms-focus-bar { position: fixed; top: max(12px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 30; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: var(--shadow-pop); opacity: 0.6; transition: opacity 0.3s; }
 .ms-focus-bar:focus-within { opacity: 1; }
 @media (any-hover: hover) { .ms-focus-bar:hover { opacity: 1; } }

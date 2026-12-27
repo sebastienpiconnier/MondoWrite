@@ -2276,6 +2276,97 @@ const scenarios = [
     },
   },
   {
+    name: "machine à écrire hors du mode focus (#267) : la ligne tient sa hauteur à la frappe, un clic ou un défilement ne bouge pas la page",
+    async run(h) {
+      const { page } = h;
+      /** Hauteur du curseur dans la zone qui défile (0 en haut, 1 en bas), et son défilement. */
+      const caret = (area) =>
+        page.evaluate((sel) => {
+          const box = document.querySelector(sel);
+          const range = getSelection().getRangeAt(0).cloneRange();
+          const at = range.getClientRects()[0] ?? (range.startContainer.nodeType === 1 ? range.startContainer : range.startContainer.parentElement).getBoundingClientRect();
+          const r = box.getBoundingClientRect();
+          return { at: (at.top - r.top) / r.height, scroll: box.scrollTop };
+        }, area);
+      const held = async (area, message) => {
+        await h.wait(400);
+        const { at } = await caret(area);
+        assert(Math.abs(at - 0.4) < 0.05, `${message} (${at.toFixed(2)})`);
+      };
+      const type = async (lines) => {
+        for (let i = 0; i < lines; i++) {
+          await page.keyboard.type(`Ligne ${i} du texte.`);
+          await page.keyboard.press("Enter");
+        }
+        await page.keyboard.type("Fin.");
+      };
+      const setting = async (on) => {
+        await openSettings(page);
+        await page.getByRole("tab", { name: "Écriture" }).click();
+        const box = page.getByRole("checkbox", { name: "Machine à écrire hors du mode focus" });
+        if (!(await box.isVisible())) await page.getByText("Saisie et correction", { exact: true }).click();
+        await box.setChecked(on);
+        await page.keyboard.press("Escape");
+        await until(async () => !(await box.isVisible()), "les Réglages ne se ferment pas");
+      };
+      const check = async (area, editor, root) => {
+        // Réglage désactivé : la ligne descend jusqu'en bas, comme avant.
+        await type(45);
+        await h.wait(400);
+        const off = (await caret(area)).at;
+        assert(off > 0.6, `réglage désactivé, la ligne devrait descendre en bas (${off.toFixed(2)})`);
+        await setting(true);
+        await page.locator(`${root}.is-typewriter-always`).waitFor();
+        await page.locator(`${editor} p`).last().click();
+        await page.keyboard.press("End");
+        // La frappe, longue d'une page au moins : la ligne tient sa hauteur, saut de page compris.
+        await type(1);
+        await held(area, "la ligne n'est pas à sa hauteur après la frappe");
+        for (let i = 0; i < 6; i++) {
+          await type(8);
+          await held(area, "la ligne ne tient pas sa hauteur");
+        }
+        for (let i = 0; i < 5; i++) await page.keyboard.press("ArrowUp");
+        await held(area, "les flèches ne recentrent pas");
+        // Un clic plus bas ou plus haut, une sélection à la souris : la page ne bouge pas.
+        const before = (await caret(area)).scroll;
+        const box = await page.locator(area).boundingBox();
+        await page.mouse.click(box.x + box.width / 2, box.y + box.height * 0.2);
+        await h.wait(400);
+        assert(Math.abs((await caret(area)).scroll - before) < 2, "un clic a fait sauter la page");
+        await page.mouse.down();
+        await page.mouse.move(box.x + box.width / 2 + 40, box.y + box.height * 0.3, { steps: 5 });
+        await page.mouse.up();
+        await h.wait(400);
+        assert(Math.abs((await caret(area)).scroll - before) < 2, "une sélection à la souris a fait sauter la page");
+        // Un défilement : la page reste où on l'a mise, jusqu'à la frappe suivante.
+        await page.mouse.wheel(0, -300);
+        await h.wait(400);
+        const scrolled = (await caret(area)).scroll;
+        assert(scrolled < before - 100, "la molette ne défile pas");
+        await page.keyboard.press("ArrowRight");
+        await held(area, "la ligne ne revient pas à sa hauteur au clavier");
+        // Mode focus : son propre réglage, resté désactivé.
+        await page.keyboard.press("Control+Shift+F");
+        await page.locator(`${root}.is-focus`).waitFor();
+        assert((await page.locator(`${root}.is-typewriter, ${root}.is-typewriter-always`).count()) === 0, "le réglage passe en mode focus");
+        await page.keyboard.press("Control+Shift+F");
+        await page.locator(`${root}.is-typewriter-always`).waitFor();
+        await setting(false);
+        await until(async () => (await page.locator(`${root}.is-typewriter-always`).count()) === 0, "le réglage ne se retire pas");
+      };
+      await h.example();
+      await h.view(4);
+      await page.locator(".ms-editor p").nth(2).click();
+      await page.keyboard.press("End");
+      await check(".ms-main", ".ms-editor", ".manuscript");
+      await h.create("Film", "scenario");
+      await h.view(4);
+      await page.locator(".sp-editor").click();
+      await check(".sp-scroll", ".sp-editor", ".screenplay");
+    },
+  },
+  {
     name: "actes et séquences = structure (#148) : reprise d'une série, l'acte contient ses séquences sur le canevas, rang « Séquence 1 sur 2 »",
     async run(h) {
       const { page } = h;
