@@ -850,6 +850,20 @@ export const fr = {
     settingsHint: "Openverse marche sans clé. Pixabay et Unsplash demandent une clé gratuite, gardée sur cet appareil seulement.",
   },
 
+  // Fenêtre « Livre numérique (EPUB) » (#260).
+  epubExport: {
+    menu: "Livre numérique (EPUB)…",
+    title: "Livre numérique",
+    intro: "Un fichier EPUB pour les liseuses et les boutiques de livres numériques.",
+    introGamebook: "Le livre-jeu en EPUB : ses sections numérotées, avec des renvois à toucher.",
+    shared: "Le livre broché suit le même style et la même lettrine.",
+    coverHint: "La couverture est le premier plat du livre broché.",
+    noCover: "Pas d’image de couverture : le livre s’ouvre sur une page de titre.",
+    addCover: "Ajouter une couverture dans la Bible",
+    editCover: "Régler la couverture dans « Livre broché »",
+    coverAlt: "Couverture de « {title} »",
+    save: "Enregistrer l’EPUB",
+  },
   // Bilan avant export (#260).
   exportChecks: {
     one: "Avant d’exporter : 1 point à regarder",
@@ -873,7 +887,6 @@ export const fr = {
     html: "Page web",
     contents: "Sommaire",
     // Écrit dans l'EPUB : repères de navigation et résumé d'accessibilité (lus par la liseuse et les boutiques).
-    bookStyle: "Style du livre (EPUB et broché)",
     epubBook: {
       cover: "Couverture",
       start: "Début du récit",

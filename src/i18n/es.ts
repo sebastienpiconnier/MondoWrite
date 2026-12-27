@@ -924,6 +924,20 @@ export const es = {
     auto: "Buscar actualizaciones al iniciar",
     autoHint: "Como mucho una vez al día. No se instala nada sin tu permiso, y antes se guarda tu proyecto.",
   },
+  // Fenêtre « Livre numérique (EPUB) » (#260).
+  epubExport: {
+    menu: "Libro electrónico (EPUB)…",
+    title: "Libro electrónico",
+    intro: "Un archivo EPUB para lectores electrónicos y tiendas de libros digitales.",
+    introGamebook: "El librojuego en EPUB: secciones numeradas, con enlaces que se tocan.",
+    shared: "El libro en rústica comparte el mismo estilo y la misma capitular.",
+    coverHint: "La cubierta es la del libro en rústica.",
+    noCover: "Sin imagen de cubierta: el libro se abre con una página de título.",
+    addCover: "Añadir una cubierta en la Biblia",
+    editCover: "Ajustar la cubierta en la ventana del libro en rústica",
+    coverAlt: "Cubierta de «{title}»",
+    save: "Guardar el EPUB",
+  },
   // Bilan avant export (#260).
   exportChecks: {
     one: "Antes de exportar: 1 punto que mirar",
@@ -946,7 +960,6 @@ export const es = {
     md: "Markdown",
     html: "Página web",
     contents: "Índice",
-    bookStyle: "Estilo del libro (EPUB y rústica)",
     epubBook: {
       cover: "Cubierta",
       start: "Comienzo del relato",

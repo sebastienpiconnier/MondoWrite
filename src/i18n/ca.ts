@@ -957,6 +957,20 @@ export const ca = {
     auto: "Cerca actualitzacions en iniciar",
     autoHint: "Com a molt un cop al dia. No s’instal·la res sense el teu vistiplau, i el projecte es desa abans.",
   },
+  // Fenêtre « Livre numérique (EPUB) » (#260).
+  epubExport: {
+    menu: "Llibre electrònic (EPUB)…",
+    title: "Llibre electrònic",
+    intro: "Un fitxer EPUB per a lectors electrònics i botigues de llibres digitals.",
+    introGamebook: "El llibre-joc en EPUB: seccions numerades, amb enllaços per tocar.",
+    shared: "El llibre en rústica comparteix el mateix estil i la mateixa caplletra.",
+    coverHint: "La portada és la del llibre en rústica.",
+    noCover: "Sense imatge de portada: el llibre s’obre amb una pàgina de títol.",
+    addCover: "Afegeix una portada a la Bíblia",
+    editCover: "Ajusta la portada a la finestra del llibre en rústica",
+    coverAlt: "Portada de «{title}»",
+    save: "Desa l’EPUB",
+  },
   // Bilan avant export (#260).
   exportChecks: {
     one: "Abans d’exportar: 1 punt per mirar",
@@ -979,7 +993,6 @@ export const ca = {
     md: "Markdown",
     html: "Pàgina web",
     contents: "Índex",
-    bookStyle: "Estil del llibre (EPUB i rústica)",
     epubBook: {
       cover: "Coberta",
       start: "Començament del relat",

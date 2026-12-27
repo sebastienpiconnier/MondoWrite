@@ -90,6 +90,7 @@ export const COMMANDS: AppCommandItem[] = [
   { id: "export", group: "file", label: (t) => t.appMenu.exportMenu, enabled: inProject, run: () => sendCommand("export") },
   // Exports qui ont leur fenêtre : directement depuis la palette (le menu passe par « Exporter… »).
   { id: "export-script-pdf", group: "file", menu: false, label: (t) => t.palette.items.scriptPdf, enabled: (c) => inProject(c) && c.kind === "scenario", run: () => s().setDialog("scriptPdf") },
+  { id: "export-epub", group: "file", menu: false, label: (t) => t.epubExport.menu, enabled: (c) => inProject(c) && c.kind === "roman", run: () => s().setDialog("epub") },
   { id: "export-paperback", group: "file", menu: false, label: (t) => t.palette.items.paperback, enabled: (c) => inProject(c) && c.kind === "roman", run: () => s().setDialog("paperback") },
   { id: "export-bible", group: "file", menu: false, label: (t) => t.palette.items.bible, enabled: inProject, run: () => s().setDialog("bibleExport") },
   { id: "trash", group: "file", label: (t) => t.appMenu.trash, enabled: inProject, run: () => s().setDialog("trash") },

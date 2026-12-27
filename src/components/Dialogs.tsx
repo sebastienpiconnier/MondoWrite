@@ -20,6 +20,7 @@ import { PhotoSearch } from "./PhotoSearch";
 import { UpdateSettings } from "./Updates";
 import { ExpandedCard } from "./ExpandedCard";
 import { ReplacePanel } from "./ReplacePanel";
+import { EpubPanel } from "./EpubPanel";
 import { PaperbackPanel } from "./PaperbackPanel";
 import { StatsPanel } from "./StatsPanel";
 import { GoToPanel } from "./GoToPanel";
@@ -41,7 +42,7 @@ import { WebPagePanel } from "./WebPagePanel";
 const REPO = "https://github.com/sebastienpiconnier/MondoWrite";
 
 // Fenêtres qui ont leur propre bouton de fermeture : pas de « Fermer » en bas.
-const OWN_CLOSE = new Set(["document", "paperback", "scriptPdf", "bibleExport", "profile", "card", "stats", "vrac", "cast", "versions", "webPage"]);
+const OWN_CLOSE = new Set(["document", "paperback", "epub", "scriptPdf", "bibleExport", "profile", "card", "stats", "vrac", "cast", "versions", "webPage"]);
 function hasCloseButton(dialog: string): boolean {
   return !OWN_CLOSE.has(dialog);
 }
@@ -85,7 +86,7 @@ export function Dialogs() {
   return (
     <dialog
       ref={ref}
-      className={`app-dialog${dialog === "document" ? " is-document" : dialog === "photos" ? " is-photos" : dialog === "card" ? " is-card" : dialog === "replace" ? " is-replace" : dialog === "paperback" ? " is-replace is-paperback" : dialog === "stats" ? " is-stats" : dialog === "goto" || dialog === "commands" || dialog === "insert" ? " is-goto" : dialog === "synonyms" || dialog === "names" ? " is-replace is-names" : dialog === "scriptPdf" ? " is-stats is-script-pdf" : dialog === "bibleExport" ? " is-stats is-script-pdf is-bible-export" : dialog === "profile" ? " is-replace is-profile" : dialog === "vrac" ? " is-replace is-vrac" : dialog === "cast" ? " is-replace is-vrac is-cast" : dialog === "versions" || dialog === "changes" || dialog === "copies" ? " is-stats is-versions" : dialog === "backups" ? " is-replace is-backups" : dialog === "revisions" ? " is-replace is-revisions" : dialog === "play" ? " is-play" : dialog === "webPage" ? " is-replace is-web-page" : dialog === "synopsis" ? " is-stats is-synopsis" : ""}`}
+      className={`app-dialog${dialog === "document" ? " is-document" : dialog === "photos" ? " is-photos" : dialog === "card" ? " is-card" : dialog === "replace" ? " is-replace" : dialog === "paperback" || dialog === "epub" ? " is-replace is-paperback" : dialog === "stats" ? " is-stats" : dialog === "goto" || dialog === "commands" || dialog === "insert" ? " is-goto" : dialog === "synonyms" || dialog === "names" ? " is-replace is-names" : dialog === "scriptPdf" ? " is-stats is-script-pdf" : dialog === "bibleExport" ? " is-stats is-script-pdf is-bible-export" : dialog === "profile" ? " is-replace is-profile" : dialog === "vrac" ? " is-replace is-vrac" : dialog === "cast" ? " is-replace is-vrac is-cast" : dialog === "versions" || dialog === "changes" || dialog === "copies" ? " is-stats is-versions" : dialog === "backups" ? " is-replace is-backups" : dialog === "revisions" ? " is-replace is-revisions" : dialog === "play" ? " is-play" : dialog === "webPage" ? " is-replace is-web-page" : dialog === "synopsis" ? " is-stats is-synopsis" : ""}`}
       aria-labelledby="app-dialog-title"
       onClose={() => setDialog(null)}
       // Carte agrandie : un clic à côté de la fenêtre (sur le fond) la ferme. Seulement si le bouton a aussi été
@@ -103,6 +104,7 @@ export function Dialogs() {
       {dialog === "shortcuts" && <ShortcutList />}
       {dialog === "trash" && <TrashList />}
       {dialog === "replace" && <ReplacePanel />}
+      {dialog === "epub" && <EpubPanel />}
       {dialog === "paperback" && <PaperbackPanel />}
       {dialog === "stats" && <StatsPanel />}
       {dialog === "versions" && <VersionsDialog />}

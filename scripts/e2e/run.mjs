@@ -4336,8 +4336,11 @@ const scenarios = [
       const { strFromU8, unzipSync } = await import("fflate");
       const epub = async () => {
         await page.getByRole("button", { name: "Exporter", exact: true }).click();
+        await page.locator(".export-panel").getByRole("button", { name: "Livre numérique (EPUB)…" }).click();
+        await until(() => page.getByRole("img", { name: /^Couverture de/ }).isVisible(), "la fenêtre ne montre pas la couverture", 30_000);
+        if (process.env.E2E_KEEP) await page.screenshot({ path: join(process.env.E2E_KEEP, "fenetre-epub.png") });
         const download = page.waitForEvent("download", { timeout: 60_000 });
-        await page.locator(".export-panel").getByRole("button", { name: /^Liseuse/ }).first().click();
+        await page.getByRole("button", { name: "Enregistrer l’EPUB" }).click();
         return fs.readFileSync(await (await download).path());
       };
       await h.example();
@@ -4386,9 +4389,10 @@ const scenarios = [
         keep(`${style}.pdf`, await download(() => interior.click()));
         await panel.getByRole("button", { name: "Fermer" }).click();
         await page.getByRole("button", { name: "Exporter", exact: true }).click();
-        assert((await menu.getByLabel("Style du livre (EPUB et broché)").inputValue()) === style, "le menu Exporter ne montre pas le style choisi");
-        if (process.env.E2E_KEEP) await menu.screenshot({ path: join(process.env.E2E_KEEP, "menu.png") });
-        const book = await download(() => menu.getByRole("button", { name: /^(Liseuse|EPUB)/ }).first().click());
+        await menu.getByRole("button", { name: "Livre numérique (EPUB)…" }).click();
+        assert((await panel.getByLabel("Style du livre").inputValue()) === style, "la fenêtre de l'EPUB ne montre pas le style choisi");
+        const book = await download(() => panel.getByRole("button", { name: "Enregistrer l’EPUB" }).click());
+        await panel.getByRole("button", { name: "Fermer" }).click();
         keep(`${style}.epub`, book);
         const entries = unzipSync(new Uint8Array(book));
         assert(Object.entries(entries).some(([path, data]) => /ch\d+\.xhtml$/.test(path) && strFromU8(data).includes(h1)), `l'EPUB n'a pas l'en-tête du style ${style}`);
@@ -4400,7 +4404,7 @@ const scenarios = [
     },
   },
   {
-    name: "bilan avant export (#260) : dans le menu et le livre broché, chaque point mène à sa place, rien ne bloque",
+    name: "bilan avant export (#260) : dans les fenêtres de l'EPUB et du livre broché, chaque point mène à sa place, rien ne bloque",
     async run(h) {
       const { page } = h;
       const shot = async (el, name) => process.env.E2E_KEEP && (await el.screenshot({ path: join(process.env.E2E_KEEP, name) }));
@@ -4429,20 +4433,20 @@ const scenarios = [
       const menu = page.locator(".export-panel");
       const openMenu = () => page.getByRole("button", { name: "Exporter", exact: true }).click();
       await openMenu();
-      const inMenu = menu.locator(".export-checks");
-      await inMenu.locator("summary", { hasText: "2 points à regarder" }).click();
-      await shot(menu, "bilan-menu.png");
-      await inMenu.getByRole("button", { name: /il court/ }).click();
-      await until(() => page.evaluate(() => getSelection().toString() === "il court" && getSelection().focusNode.parentElement.closest("mark") !== null), "le passage à reprendre n'est pas sélectionné");
-      assert(!(await menu.isVisible()), "le menu Exporter reste ouvert");
-      await openMenu();
-      await menu.getByRole("button", { name: "Livre broché (KDP)…" }).click();
       const panel = page.locator(".paperback-panel");
       const inPanel = panel.locator(".export-checks");
+      await menu.getByRole("button", { name: "Livre numérique (EPUB)…" }).click();
+      await inPanel.locator("summary", { hasText: "2 points à regarder" }).click();
+      await shot(page, "bilan-epub.png");
+      await inPanel.getByRole("button", { name: /il court/ }).click();
+      await until(() => page.evaluate(() => getSelection().toString() === "il court" && getSelection().focusNode.parentElement.closest("mark") !== null), "le passage à reprendre n'est pas sélectionné");
+      assert(!(await panel.isVisible()), "la fenêtre de l'EPUB reste ouverte");
+      await openMenu();
+      await menu.getByRole("button", { name: "Livre broché (KDP)…" }).click();
       // Scène vide, passage, nombre de pages, ISBN.
       await until(() => inPanel.locator("summary", { hasText: "4 points à regarder" }).isVisible(), "le bilan du livre broché est incomplet", 20_000);
       await inPanel.locator("summary").click();
-      await shot(panel, "bilan-livre.png");
+      await shot(page, "bilan-livre.png");
       await inPanel.getByRole("button", { name: /Pas d’ISBN/ }).click();
       const isbn = panel.getByLabel(/^ISBN/);
       assert(await isbn.evaluate((el) => el === document.activeElement), "le champ ISBN n'a pas le focus");
@@ -5308,7 +5312,15 @@ const scenarios = [
       await reader.getByRole("button", { name: "Continuer" }).click();
       await until(() => reader.getByText("L’eau est noire.").isVisible(), "après rechargement, la page web n'a pas gardé la lecture");
       await reader.close();
-      const epub = await exportFile("Livre-jeu (EPUB)");
+      // L'EPUB passe par sa fenêtre (#260), sans style : un livre-jeu garde sa mise en page.
+      await page.getByRole("button", { name: "Exporter", exact: true }).click();
+      await page.locator(".export-panel").getByRole("button", { name: "Livre-jeu (EPUB)…" }).click();
+      assert((await page.getByLabel("Style du livre").count()) === 0, "le livre-jeu EPUB propose un style");
+      const gotEpub = page.waitForEvent("download", { timeout: 30_000 });
+      await page.getByRole("button", { name: "Enregistrer l’EPUB" }).click();
+      const epubFile = await gotEpub;
+      const epub = { name: epubFile.suggestedFilename(), data: fs.readFileSync(await epubFile.path()) };
+      await page.locator(".paperback-panel").getByRole("button", { name: "Fermer" }).click();
       assert(epub.name.endsWith(".epub") && epub.data.subarray(0, 2).toString() === "PK" && epub.data.includes("mimetype"), `EPUB du livre-jeu : ${epub.name}, ${epub.data.length} octets`);
       assert(epub.data.includes("rendez-vous au"), "le livre-jeu EPUB n'écrit pas « rendez-vous au »");
       // Livre-jeu imprimé : le livre broché (KDP) d'un roman interactif compose les sections à la suite.

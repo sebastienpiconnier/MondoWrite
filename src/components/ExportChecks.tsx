@@ -1,4 +1,4 @@
-// « Avant d'exporter » (#260) : une ligne à déplier dans le menu Exporter (EPUB) et la fenêtre « Livre broché ».
+// « Avant d'exporter » (#260) : une ligne à déplier dans les fenêtres « Livre numérique » et « Livre broché ».
 // Elle lit ce qui existe déjà (export/preflight.ts) ; chaque point mène au passage ou au réglage. Rien ne bloque.
 
 import { useMemo, useState } from "react";
@@ -27,7 +27,7 @@ export function openCheckedScene(check: Pick<SceneCheck, "cardId"> & Partial<Sce
   if (check.kind === "comment" && check.markId) s.setCommentFocus({ cardId: check.cardId, id: check.markId, reveal: true });
 }
 
-export function ExportChecks({ alt = false, extra = [], onGo }: { alt?: boolean; extra?: ExtraCheck[]; onGo?: () => void }) {
+export function ExportChecks({ alt = false, extra = [] }: { alt?: boolean; extra?: ExtraCheck[] }) {
   const t = useT();
   const k = t.exportChecks;
   const nodes = useCosmos((s) => s.nodes);
@@ -63,10 +63,7 @@ export function ExportChecks({ alt = false, extra = [], onGo }: { alt?: boolean;
             </h4>
             <ul>
               {shown.map((c, i) =>
-                item(`${c.cardId}-${i}`, c.text || sceneTitle(c.cardId), c.text ? fmt(t.todos.inScene, { title: sceneTitle(c.cardId) }) : undefined, () => {
-                  onGo?.();
-                  openCheckedScene(c);
-                }),
+                item(`${c.cardId}-${i}`, c.text || sceneTitle(c.cardId), c.text ? fmt(t.todos.inScene, { title: sceneTitle(c.cardId) }) : undefined, () => openCheckedScene(c)),
               )}
             </ul>
             {items.length > shown.length && (
