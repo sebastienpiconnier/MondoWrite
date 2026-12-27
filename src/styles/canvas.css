@@ -65,7 +65,7 @@
 /* Le cadre est derrière les cartes et son intérieur laisse passer les clics (créer une carte dedans,
    tirer le canevas) : seuls son en-tête et ses poignées répondent. */
 .react-flow__node-frame { pointer-events: none !important; }
-.frame { width: 100%; height: 100%; border: 2px dashed var(--line-2); border-radius: 16px; background: var(--dropzone); }
+.frame { width: 100%; height: 100%; border: 2px dashed var(--line-2); border-radius: var(--r-dialog); background: var(--dropzone); }
 .frame.is-selected { border-color: var(--accent); }
 /* Zone Recherche : le cadre où atterrissent les sources collées ou déposées. */
 .frame.is-research { border-color: var(--type-lien); border-style: solid; }
@@ -84,7 +84,7 @@
 .frame.is-beat { border-color: var(--accent); border-style: solid; }
 .frame.is-beat.is-level-0 { border-width: 3px; }
 .frame.is-beat.is-level-0, .frame-label.is-beat.is-level-0 { --frame-title: 30px; }
-.frame-handle { pointer-events: all; display: flex; flex-wrap: wrap; align-items: center; gap: 0.25em 0.4em; width: max-content; max-width: 100%; box-sizing: border-box; padding: 0.35em 0.6em; border-radius: 14px; font-size: var(--frame-title); cursor: grab; }
+.frame-handle { pointer-events: all; display: flex; flex-wrap: wrap; align-items: center; gap: 0.25em 0.4em; width: max-content; max-width: 100%; box-sizing: border-box; padding: 0.35em 0.6em; border-radius: var(--r-float); font-size: var(--frame-title); cursor: grab; }
 /* De loin, le titre est dans la couche des titres (FrameLabels), au-dessus des cartes : l'en-tête garde sa place sans texte. */
 .frame.is-far .frame-title, .frame.is-far .frame-kicker { visibility: hidden; }
 /* De loin, l'aide d'une case vide est illisible et le titre agrandi la recouvrirait. */
@@ -120,7 +120,7 @@
 @media (any-hover: hover) { .frame:hover .card-delete { opacity: 1; } }
 .frame .react-flow__resize-control { pointer-events: all; }
 /* Verrou : discret tant que le cadre est libre (visible au survol, à la sélection, au clavier), toujours visible une fois verrouillé. */
-.frame-lock { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); cursor: pointer; opacity: 0; }
+.frame-lock { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border: 0; border-radius: var(--r-control); background: transparent; color: var(--muted); cursor: pointer; opacity: 0; }
 .frame.is-selected .frame-lock, .frame-lock:focus-visible, .frame-lock[aria-pressed="true"] { opacity: 1; }
 @media (any-hover: hover) { .frame:hover .frame-lock { opacity: 1; } }
 @media (any-hover: hover) { .frame-lock:hover { background: var(--hover); color: var(--ink); } }
@@ -129,25 +129,25 @@
 .frame.is-lifted { border-color: var(--accent); border-style: solid; box-shadow: 0 22px 38px -10px rgba(0, 0, 0, 0.5), 0 0 0 3px var(--accent-soft); cursor: grabbing; }
 .frame.is-locked .frame-handle { cursor: default; }
 .frame-resize-line { border-color: transparent !important; }
-.frame-resize-handle { width: 12px !important; height: 12px !important; border-radius: 4px !important; background: var(--surface) !important; border: 2px solid var(--accent) !important; }
+.frame-resize-handle { width: 12px !important; height: 12px !important; border-radius: var(--r-mark) !important; background: var(--surface) !important; border: 2px solid var(--accent) !important; }
 .react-flow__minimap-node.minimap-frame { fill: none; stroke: var(--line-2); stroke-width: 6; }
 
 /* ---------- Carte ---------- */
 .card {
   --type: var(--muted);
-  position: relative; background: var(--surface); border-radius: 12px; box-shadow: var(--shadow-card);
-  border: 2px solid transparent; transition: border-color 0.15s;
+  position: relative; background: var(--surface); border-radius: var(--r-float); box-shadow: var(--shadow-card);
+  border: 2px solid transparent; transition: border-color var(--duree-vif);
 }
 .card.is-selected { border-color: var(--accent); box-shadow: var(--shadow-card), 0 0 0 3px var(--accent-soft); }
 /* Soulevée par un appui long : une ombre portée derrière la carte (et un halo d'accent, visible aussi en mode sombre). */
-.card { -webkit-touch-callout: none; transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s; }
+.card { -webkit-touch-callout: none; transition: border-color var(--duree-vif), box-shadow var(--duree-vif), transform var(--duree-vif); }
 .card.is-lifted, .card.is-lifted * { user-select: none; -webkit-user-select: none; cursor: grabbing; }
 .card.is-lifted { transform: scale(1.015); box-shadow: 0 22px 38px -10px rgba(0, 0, 0, 0.5), 0 8px 16px -8px rgba(0, 0, 0, 0.4), 0 0 0 3px var(--accent-soft), 0 0 30px 4px var(--accent-soft); }
 .card-handle { -webkit-user-select: none; user-select: none; }
 /* Liseré du type, à gauche, à l'intérieur de la bordure : la sélection (bordure et halo d'accent) reste entière. */
 .card::before {
   content: ""; position: absolute; z-index: 1; left: 0; top: 0; bottom: 0; width: 4px;
-  border-radius: 10px 0 0 10px; background: var(--type); pointer-events: none;
+  border-radius: var(--r-control) 0 0 var(--r-control); background: var(--type); pointer-events: none;
 }
 .card-handle { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 10px 12px 2px; cursor: grab; }
 /* Le type à gauche, toujours en entier (il se tronquait : « PERSONN… ») ; les boutons à droite, qui passent à
@@ -158,23 +158,23 @@
 .react-flow__node-card:not(.draggable) :is(.card-handle, .card-image) { cursor: default; }
 .card-type {
   display: inline-flex; align-items: center; gap: 6px; min-height: 28px; margin-left: -6px; padding: 0 6px;
-  border: 0; border-radius: 6px; background: transparent; cursor: pointer;
+  border: 0; border-radius: var(--r-mark); background: transparent; cursor: pointer;
   font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--type);
 }
 @media (any-hover: hover) { .card-type:hover { background: var(--ground); } }
 .card-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--type); flex-shrink: 0; display: inline-block; }
-.card-delete { width: 28px; height: 28px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font-size: 18px; line-height: 1; cursor: pointer; opacity: 0; }
+.card-delete { width: 28px; height: 28px; border: 0; border-radius: var(--r-control); background: transparent; color: var(--muted); font-size: 18px; line-height: 1; cursor: pointer; opacity: 0; }
 .card.is-selected .card-delete, .card-delete:focus-visible { opacity: 1; }
 @media (any-hover: hover) { .card:hover .card-delete { opacity: 1; } }
 @media (any-hover: hover) { .card-delete:hover { background: var(--ground); color: var(--ink); } }
 
 /* Image d'une carte, en tête */
 /* L'image garde ses proportions ; si elle laisse des bandes, un fond flou tiré d'elle-même les comble. */
-.card-image { position: relative; overflow: hidden; border-radius: 10px 10px 0 0; cursor: grab; }
+.card-image { position: relative; overflow: hidden; border-radius: var(--r-control) var(--r-control) 0 0; cursor: grab; }
 .card-image:active { cursor: grabbing; }
 .card-image-main { position: relative; display: block; width: 100%; max-height: 220px; object-fit: contain; }
 .card-image-backdrop { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: blur(18px) saturate(1.1); transform: scale(1.25); opacity: 0.85; pointer-events: none; }
-.card-image-remove { position: absolute; top: 6px; right: 6px; width: 28px; height: 28px; border: 0; border-radius: 8px; background: var(--surface); color: var(--ink); font-size: 18px; line-height: 1; cursor: pointer; opacity: 0; box-shadow: var(--shadow-card); }
+.card-image-remove { position: absolute; top: 6px; right: 6px; width: 28px; height: 28px; border: 0; border-radius: var(--r-control); background: var(--surface); color: var(--ink); font-size: 18px; line-height: 1; cursor: pointer; opacity: 0; box-shadow: var(--shadow-card); }
 .card.is-selected .card-image-remove, .card-image-remove:focus-visible { opacity: 1; }
 @media (any-hover: hover) { .card:hover .card-image-remove { opacity: 1; } }
 .card-bible, .card-expand, .card-actions > .card-delete { display: grid; place-items: center; font-size: 0; }
@@ -184,15 +184,15 @@
 .react-flow__node:has(.card-actions-menu) { z-index: 1000 !important; }
 .card-actions-menu {
   position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; min-width: 220px; padding: 6px;
-  display: flex; flex-direction: column; gap: 2px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: var(--shadow-pop);
+  display: flex; flex-direction: column; gap: 2px; border: 1px solid var(--line); border-radius: var(--r-float); background: var(--surface); box-shadow: var(--shadow-pop);
 }
-.card-actions-menu button { min-height: 40px; padding: 8px 12px; border: 0; border-radius: 8px; background: transparent; color: var(--ink); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+.card-actions-menu button { min-height: 40px; padding: 8px 12px; border: 0; border-radius: var(--r-control); background: transparent; color: var(--ink); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
 .card-actions-menu button:focus-visible { background: var(--ground); outline: none; }
 @media (any-hover: hover) { .card-actions-menu button:hover { background: var(--ground); outline: none; } }
 .card-actions-menu button:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
 /* Coin bas droit d'une carte sélectionnée : on le tire pour changer sa largeur.
    Le milieu du bord droit reste au point d'accroche des fils. */
-.card-resize.react-flow__resize-control.handle { width: 14px; height: 14px; border: 2px solid var(--accent); border-radius: 4px; background: var(--surface); cursor: ew-resize; z-index: 4; }
+.card-resize.react-flow__resize-control.handle { width: 14px; height: 14px; border: 2px solid var(--accent); border-radius: var(--r-mark); background: var(--surface); cursor: ew-resize; z-index: 4; }
 
 .card-title { display: block; width: 100%; border: 0; outline: none; background: transparent; padding: 2px 12px; font: 600 16px/1.35 var(--font-ui); color: var(--ink); resize: none; overflow: hidden; field-sizing: content; }
 /* Scénario : en-tête de scène (INT./EXT. DÉCOR - MOMENT) */
@@ -209,7 +209,7 @@
 @media (any-hover: hover) { .card-more:hover { text-decoration: underline; } }
 .card-editor, .card-editor:focus-visible { padding: 4px 12px 12px; min-height: 28px; outline: none; font: 15px/1.5 var(--font-text); color: var(--ink); cursor: text; }
 /* Mention d'une autre carte (@), dans une carte, dans la Bible et dans le panneau du scénario. */
-[data-mention] { background: var(--accent-soft); border-radius: 4px; padding: 0 3px; font-weight: 500; white-space: nowrap; }
+[data-mention] { background: var(--accent-soft); border-radius: var(--r-mark); padding: 0 3px; font-weight: 500; white-space: nowrap; }
 /* Texte d'une carte sans éditeur (créé au premier clic) : mêmes règles que ProseMirror, rien n'y réagit. */
 .card-static { white-space: pre-wrap; word-wrap: break-word; }
 .card-static input { pointer-events: none; }
@@ -271,7 +271,7 @@
 .card-links-line { min-height: 24px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
 .card-links-label { margin-right: 2px; }
 .card-links.is-open { color: var(--ink-2); }
-.card-link { display: inline; padding: 0; border: 0; border-radius: 4px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.card-link { display: inline; padding: 0; border: 0; border-radius: var(--r-mark); background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .card-links.is-open .card-link.card-links-label { color: var(--muted); }
 .card-links-toggle { display: inline-flex; align-items: center; gap: 5px; min-height: 28px; margin-right: 4px; padding: 2px 8px; border: 1px dashed var(--line); border-radius: 999px; background: transparent; color: var(--ink-2); font: 600 12px var(--font-ui); vertical-align: middle; cursor: pointer; }
 .card-links-toggle.is-on { border-style: solid; border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); }
@@ -284,7 +284,7 @@
 /* Au doigt : les noms se touchent sur toute la hauteur de la ligne, le bouton sur 44 px. */
 @media (pointer: coarse) { .card-links { line-height: 2; } .card-links-line, .card-links-toggle { min-height: 44px; } }
 /* Mise en avant : une carte nette, avec un halo d'accent ; le reste (cartes, cadres, fils, étiquettes) s'estompe. */
-.toile .react-flow__node, .toile .react-flow__edge, .toile .react-flow__edgelabel-renderer > * { transition: opacity 0.2s ease; }
+.toile .react-flow__node, .toile .react-flow__edge, .toile .react-flow__edgelabel-renderer > * { transition: opacity var(--duree-pose) ease; }
 /* Gros canevas : sans transition (Safari créait une couche par carte, fil et étiquette pendant l'animation). */
 .toile.is-large .react-flow__node, .toile.is-large .react-flow__edge, .toile.is-large .react-flow__edgelabel-renderer > * { transition: none; }
 .toile.has-spotlight .react-flow__node:not(.is-spotlit),
@@ -302,35 +302,35 @@
 .canvas-filter { position: relative; }
 .canvas-filter-panel {
   position: absolute; left: 0; bottom: calc(100% + 8px); z-index: 20; min-width: 230px; padding: 10px;
-  display: flex; flex-direction: column; gap: 2px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); box-shadow: var(--shadow-pop);
+  display: flex; flex-direction: column; gap: 2px; border: 1px solid var(--line); border-radius: var(--r-float); background: var(--surface); box-shadow: var(--shadow-pop);
 }
 .canvas-filter-title { margin: 0 4px 4px; font-size: 0.875rem; font-weight: 600; color: var(--ink); }
-.canvas-filter-item { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 8px; border-radius: 8px; color: var(--ink); font-size: 0.875rem; cursor: pointer; }
+.canvas-filter-item { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 8px; border-radius: var(--r-control); color: var(--ink); font-size: 0.875rem; cursor: pointer; }
 @media (any-hover: hover) { .canvas-filter-item:hover { background: var(--ground); } }
 .canvas-filter-item input { order: 1; width: 18px; height: 18px; margin: 0; margin-inline-start: auto; accent-color: var(--accent); }
 .canvas-type-filter { min-width: min(17rem, calc(100vw - 24px)); max-height: calc(100dvh - 9rem); overflow-y: auto; }
 .canvas-type-filter > * { flex-shrink: 0; }
 .canvas-filter-actions { position: sticky; bottom: 0; background: var(--surface); display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-top: 6px; padding-top: 8px; border-top: 1px solid var(--line); }
 .canvas-filter-panel .ghost-button { margin-top: 6px; min-height: 40px; }
-.canvas-filter-actions .ghost-button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; margin: 0; padding: 0 8px; border-radius: 8px; font-size: 0.8125rem; white-space: nowrap; }
+.canvas-filter-actions .ghost-button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; margin: 0; padding: 0 8px; border-radius: var(--r-control); font-size: 0.8125rem; white-space: nowrap; }
 .canvas-filter-actions svg { flex: none; }
 @media (pointer: coarse) { .canvas-filter-actions .ghost-button { min-height: 44px; } }
-.card-port { width: 12px; height: 12px; background: var(--surface); border: 2px solid var(--accent); opacity: 0; transition: opacity 0.15s; z-index: 3; }
+.card-port { width: 12px; height: 12px; background: var(--surface); border: 2px solid var(--accent); opacity: 0; transition: opacity var(--duree-vif); z-index: 3; }
 .card.is-selected .card-port, .react-flow__node.connecting .card-port { opacity: 1; }
 @media (any-hover: hover) { .card:hover .card-port { opacity: 1; } }
 
-.card-dropzone { position: absolute; inset: 0; width: auto; height: auto; transform: none; border: 0; border-radius: 12px; background: transparent; z-index: 5; }
+.card-dropzone { position: absolute; inset: 0; width: auto; height: auto; transform: none; border: 0; border-radius: var(--r-float); background: transparent; z-index: 5; }
 .card-dropzone.connectingto { background: var(--dropzone); outline: 2px dashed var(--accent); outline-offset: 2px; }
 @media (any-hover: hover) { .card-dropzone:hover { background: var(--dropzone); outline: 2px dashed var(--accent); outline-offset: 2px; } }
 
 .slash-menu {
   position: absolute; left: 12px; top: calc(100% + 6px); z-index: 20; width: 220px;
-  background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 6px; box-shadow: var(--shadow-pop);
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-float); padding: 6px; box-shadow: var(--shadow-pop);
   display: flex; flex-direction: column;
 }
 .slash-menu.opens-up { top: auto; bottom: calc(100% + 6px); }
 .slash-title { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); padding: 6px 10px; }
-.slash-item { display: flex; align-items: center; gap: 10px; text-align: left; border: 0; background: transparent; border-radius: 8px; padding: 9px 10px; font-size: 14px; cursor: pointer; }
+.slash-item { display: flex; align-items: center; gap: 10px; text-align: left; border: 0; background: transparent; border-radius: var(--r-control); padding: 9px 10px; font-size: 14px; cursor: pointer; }
 .slash-item.is-active { background: var(--accent-soft); }
 @media (any-hover: hover) { .slash-item:hover { background: var(--accent-soft); } }
 .slash-hint { margin-left: auto; padding-left: 12px; font-size: 12px; color: var(--ink-2); white-space: nowrap; }
@@ -349,8 +349,8 @@
 
 /* Barre de mise en forme (texte sélectionné) */
 .format-bar { z-index: 40; }
-.format-bar [role="toolbar"] { display: flex; gap: 2px; padding: 4px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); box-shadow: var(--shadow-pop); }
-.format-bar button { min-width: 32px; height: 32px; padding: 0 6px; border: 0; border-radius: 6px; background: transparent; color: var(--ink); font: 600 14px var(--font-text); cursor: pointer; }
+.format-bar [role="toolbar"] { display: flex; gap: 2px; padding: 4px; border: 1px solid var(--line); border-radius: var(--r-control); background: var(--surface); box-shadow: var(--shadow-pop); }
+.format-bar button { min-width: 32px; height: 32px; padding: 0 6px; border: 0; border-radius: var(--r-mark); background: transparent; color: var(--ink); font: 600 14px var(--font-text); cursor: pointer; }
 @media (any-hover: hover) { .format-bar button:hover { background: var(--ground); } }
 .format-bar button.is-active { background: var(--accent-soft); color: var(--accent-ink); }
 .format-bar .format-italic span { font-style: italic; }
@@ -378,14 +378,14 @@ ul[data-type="taskList"] li[data-checked="true"] > div { text-decoration: line-t
 .todo-group ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
 .todo-group li { display: flex; align-items: flex-start; gap: 8px; }
 .todo-group li > input { width: 18px; height: 18px; margin-top: 12px; flex-shrink: 0; accent-color: var(--accent); }
-.todo-item { flex: 1; min-width: 0; min-height: 44px; display: flex; flex-direction: column; gap: 2px; padding: 6px 8px; border: 0; border-radius: 8px; background: transparent; color: var(--ink); text-align: left; cursor: pointer; }
+.todo-item { flex: 1; min-width: 0; min-height: 44px; display: flex; flex-direction: column; gap: 2px; padding: 6px 8px; border: 0; border-radius: var(--r-control); background: transparent; color: var(--ink); text-align: left; cursor: pointer; }
 @media (any-hover: hover) { .todo-item:hover { background: var(--accent-soft); } }
 .todo-text { font-size: 0.875rem; }
 .todo-where { display: flex; align-items: center; gap: 6px; font-size: 0.75rem; color: var(--ink-2); }
 
 /* Recherche */
 .search-panel { width: min(360px, calc(100vw - 32px)); }
-.search-input { min-height: 44px; padding: 0 12px; border: 1px solid var(--line-2); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; font-size: 0.9375rem; }
+.search-input { min-height: 44px; padding: 0 12px; border: 1px solid var(--line-2); border-radius: var(--r-control); background: var(--surface); color: var(--ink); font: inherit; font-size: 0.9375rem; }
 .search-input::placeholder { color: var(--placeholder); }
 /* Champ et nombre de résultats à côté (#160) ; le nombre passe dessous si la place manque (langue plus longue). */
 .search-field { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
@@ -396,7 +396,7 @@ ul[data-type="taskList"] li[data-checked="true"] > div { text-decoration: line-t
 .search-commands { display: flex; align-items: center; gap: 8px; margin: 8px 0 0; padding-top: 8px; border-top: 1px solid var(--line); font-size: 0.8125rem; color: var(--ink-2); }
 .search-commands .link-button { min-height: 44px; }
 .search-results { list-style: none; margin: 0; padding: 0; max-height: min(50vh, 420px); overflow: auto; display: flex; flex-direction: column; gap: 2px; }
-.search-result { width: 100%; min-height: 44px; display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border: 0; border-radius: 8px; background: transparent; text-align: left; cursor: pointer; }
+.search-result { width: 100%; min-height: 44px; display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border: 0; border-radius: var(--r-control); background: transparent; text-align: left; cursor: pointer; }
 .search-result.is-active { background: var(--accent-soft); }
 @media (any-hover: hover) { .search-result:hover { background: var(--accent-soft); } }
 .search-result-head { display: grid; gap: 3px; min-width: 0; }
@@ -405,11 +405,6 @@ ul[data-type="taskList"] li[data-checked="true"] > div { text-decoration: line-t
 .search-result mark { background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
 .search-result-text { font-size: 0.8125rem; line-height: 1.4; color: var(--ink-2); }
 /* Recherche par le sens (service d'IA local) : deux modes, bouton Chercher ou Annuler, progression de la lecture. */
-.search-modes { display: flex; gap: 4px; padding: 3px; border: 1px solid var(--line-2); border-radius: 10px; }
-.search-mode { flex: 1 1 0; min-height: 36px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; color: var(--ink-2); font: inherit; font-size: 0.875rem; cursor: pointer; }
-.search-mode.is-on { background: var(--strong-bg); color: var(--strong-fg); font-weight: 600; }
-@media (any-hover: hover) { .search-mode:not(.is-on):hover { background: var(--hover); color: var(--ink); } }
-@media (pointer: coarse) { .search-mode { min-height: 44px; } }
 .search-sense-bar { display: flex; justify-content: flex-end; }
 .search-progress { width: 100%; height: 6px; accent-color: var(--accent); }
 
@@ -425,13 +420,13 @@ ul[data-type="taskList"] li[data-checked="true"] > div { text-decoration: line-t
 @media (any-hover: hover) { .add-card > button:hover { background: var(--strong-hover); } }
 .add-card-menu {
   position: absolute; left: 0; bottom: calc(100% + 8px); z-index: 20; width: 370px; max-width: calc(100vw - 40px); max-height: calc(100vh - 220px); max-height: calc(100dvh - 220px); overflow-y: auto; padding: 10px 12px;
-  display: flex; flex-direction: column; gap: 6px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); box-shadow: var(--shadow-pop);
+  display: flex; flex-direction: column; gap: 6px; border: 1px solid var(--line); border-radius: var(--r-float); background: var(--surface); box-shadow: var(--shadow-pop);
 }
 .add-card-group { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .add-card-group + .add-card-group { border-top: 1px solid var(--line); padding-top: 6px; }
 .add-card-group h3 { grid-column: 1 / -1; margin: 5px 8px; font: 600 0.8125rem var(--font-ui); color: var(--ink-2); }
 .add-card-group:first-child button:first-of-type, .add-card-group:last-child button { grid-column: 1 / -1; }
-.add-card-item { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 5px 8px; border: 0; border-radius: 10px; background: transparent; color: var(--ink); text-align: left; cursor: pointer; font: inherit; }
+.add-card-item { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 5px 8px; border: 0; border-radius: var(--r-control); background: transparent; color: var(--ink); text-align: left; cursor: pointer; font: inherit; }
 .add-card-item:focus-visible { background: var(--ground); outline: none; }
 @media (any-hover: hover) { .add-card-item:hover { background: var(--ground); outline: none; } }
 .add-card-item:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
@@ -461,7 +456,6 @@ ul[data-type="taskList"] li[data-checked="true"] > div { text-decoration: line-t
   /* Barre d'éléments : en haut de la feuille comme sur ordinateur (cibles de 44 px) ; seul le téléphone la pose en bas, voir plus bas. */
   .sp-bar button { min-height: 44px; padding: 0 14px; }
   .sq-moves button { width: 44px; height: 44px; }
-  .sq-modes button { min-height: 44px; }
   .synopsis-show { min-height: 36px; }
   .sq-scene { cursor: default; }
   /* Tablette : les types d'éléments centrés sur une ligne, puis Chutier, Orthographe, Mode focus et Remplacer sur la suivante.
@@ -482,7 +476,7 @@ ul[data-type="taskList"] li[data-checked="true"] > div { text-decoration: line-t
 }
 
 /* Source collée ou déposée : annoncée quelques secondes, avec « Voir » (elle arrive souvent hors de la vue). */
-.toile-notice { position: absolute; z-index: 6; left: 50%; bottom: 140px; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; padding: 6px 6px 6px 16px; border-radius: 12px; background: var(--strong-bg); color: var(--strong-fg); box-shadow: var(--shadow-pop); font-size: 0.875rem; }
+.toile-notice { position: absolute; z-index: 6; left: 50%; bottom: 140px; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; padding: 6px 6px 6px 16px; border-radius: var(--r-float); background: var(--strong-bg); color: var(--strong-fg); box-shadow: var(--shadow-pop); font-size: 0.875rem; }
 .toile-notice .ghost-button { min-height: 44px; background: transparent; color: var(--strong-fg); border-color: var(--strong-fg); }
 @media (any-hover: hover) { .toile-notice .ghost-button:hover { background: var(--strong-hover); color: var(--strong-bg); } }
 /* Cartes Lien et Image de la zone Recherche : un corps vide ne s'affiche que quand on écrit dans la carte. */
@@ -546,7 +540,7 @@ ul[data-type="taskList"] li[data-checked="true"] > div { text-decoration: line-t
 .inbox-hint { margin: 0 4px 6px; color: var(--muted); font-size: 0.8125rem; line-height: 1.4; }
 .inbox-list { display: grid; gap: 2px; margin: 0 0 4px; padding: 0; list-style: none; }
 .inbox-item { display: flex; align-items: center; gap: 6px; }
-.inbox-show { flex: 1; min-width: 0; min-height: 40px; display: flex; align-items: center; gap: 8px; padding: 0 8px; border: 0; border-radius: 8px; background: none; color: var(--ink); font: inherit; font-size: 0.875rem; text-align: left; cursor: pointer; }
+.inbox-show { flex: 1; min-width: 0; min-height: 40px; display: flex; align-items: center; gap: 8px; padding: 0 8px; border: 0; border-radius: var(--r-control); background: none; color: var(--ink); font: inherit; font-size: 0.875rem; text-align: left; cursor: pointer; }
 .inbox-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .inbox-kind { flex: none; color: var(--muted); font-size: 0.75rem; }
 .inbox-item .ghost-button { min-height: 40px; }
@@ -556,7 +550,7 @@ ul[data-type="taskList"] li[data-checked="true"] > div { text-decoration: line-t
 
 /* « Transformer en… » ouvert depuis l'étiquette du type : accroché à l'étiquette, posé dans <body> (CardNode).
    Taille de l'interface (rem), pas celle du canevas : lisible même quand on a beaucoup dézoomé. */
-.type-menu-float { position: fixed; z-index: 2000; display: flex; overflow: auto; border-radius: 12px; box-shadow: var(--shadow-pop); font-family: var(--font-ui); }
+.type-menu-float { position: fixed; z-index: 2000; display: flex; overflow: auto; border-radius: var(--r-float); box-shadow: var(--shadow-pop); font-family: var(--font-ui); }
 .type-menu-float.is-up { transform: translateY(-100%); }
 .type-menu-float .slash-menu.is-floating { position: static; width: 15rem; max-height: none; box-shadow: none; }
 .type-menu-float .slash-title { font-size: 0.6875rem; }

@@ -7,7 +7,7 @@
 .usage-detail { padding-block: 4px; }
 .usage-detail button { display: block; }
 
-.ai-panel .menu-usage { align-self: stretch; padding: 0 12px; border-radius: 10px; background: var(--ground); border: 1px solid var(--line); }
+.ai-panel .menu-usage { align-self: stretch; padding: 0 12px; border-radius: var(--r-control); background: var(--ground); border: 1px solid var(--line); }
 .menu-usage > button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 38px; color: var(--ink); text-align: start; }
 .menu-usage > button svg { color: var(--accent); }
 .menu-usage > button span { margin-inline-start: auto; font-variant-numeric: tabular-nums; }

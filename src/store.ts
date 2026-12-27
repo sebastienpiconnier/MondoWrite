@@ -892,6 +892,10 @@ export interface CosmosState {
   load: () => Promise<void>;
   openFolder: () => Promise<void>;
   save: () => Promise<void>;
+  /** Enregistrement demandé par l'auteur (bouton, Cmd ou Ctrl + S) : une fois fait, le bouton trace une coche (#265). */
+  saveNow: () => Promise<void>;
+  /** Enregistrements demandés qui ont abouti depuis l'ouverture. */
+  savesDone: number;
   /**
    * Fichiers changés hors de l'app des deux côtés : la version du disque reste en place, celle de l'app
    * est écrite à côté (« … (MondoWrite).md »), jusqu'au choix de l'auteur. Jamais enregistré dans le projet.
@@ -4769,6 +4773,11 @@ export const useCosmos = create<CosmosState>((set, get) => {
     // Un seul enregistrement à la fois. Demandé pendant qu'un autre tourne (sauvegarde auto, Cmd/Ctrl+S,
     // « Projets »), il est refait une fois à la fin, et l'appelant attend la fin des deux. Sans cela, deux
     // enregistrements qui se chevauchaient voyaient trois versions d'un fichier et annonçaient un faux conflit.
+    savesDone: 0,
+    saveNow: async () => {
+      await get().save();
+      if (get().status === "enregistre") set({ savesDone: get().savesDone + 1 });
+    },
     save: () => {
       flushPendingEdits();
       if (saving) {

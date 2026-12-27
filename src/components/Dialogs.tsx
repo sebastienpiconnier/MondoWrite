@@ -4,9 +4,11 @@
 import { CoauthorChangesDialog } from "./CoauthorChanges";
 import { ServiceCopiesDialog } from "./ServiceCopies";
 import { SynopsisDialog } from "./SynopsisDialog";
+import { closeExpandedCard } from "../motion";
+import { DialogClose } from "./DialogClose";
 import { BrandMark, Wordmark } from "./BrandMark";
 import { useEffect, useRef, useState } from "react";
-import { useCosmos } from "../store";
+import { useCosmos, type CosmosState } from "../store";
 import { useT } from "../i18n";
 import { shortcutScore } from "../shortcutSearch";
 import { shortcutKeyName, SHORTCUT_GROUPS, type ShortcutGroup } from "../shortcuts";
@@ -41,11 +43,40 @@ import { WebPagePanel } from "./WebPagePanel";
 
 const REPO = "https://github.com/sebastienpiconnier/MondoWrite";
 
-// Fenêtres qui ont leur propre bouton de fermeture : pas de « Fermer » en bas.
-const OWN_CLOSE = new Set(["document", "paperback", "epub", "scriptPdf", "bibleExport", "profile", "card", "stats", "vrac", "cast", "versions", "webPage"]);
-function hasCloseButton(dialog: string): boolean {
-  return !OWN_CLOSE.has(dialog);
-}
+type DialogName = NonNullable<CosmosState["dialog"]>;
+
+// Fenêtres où l'on ne remplit rien (#263) : un clic à côté les ferme aussi. Ailleurs, une saisie se perdrait.
+const READ_ONLY = new Set<DialogName>(["about", "backups", "card", "changes", "commands", "copies", "document", "goto", "insert", "names", "shortcuts", "stats", "synonyms", "synopsis", "trash", "versions"]);
+// Fenêtres ouvertes sur leur croix : on y lit d'abord. Les autres s'ouvrent sur leur premier champ ou bouton.
+const FOCUS_CLOSE = new Set<DialogName>(["about", "card", "document", "play", "stats", "versions"]);
+
+const DIALOG_CLASS: Partial<Record<DialogName, string>> = {
+  document: "is-document",
+  photos: "is-photos",
+  card: "is-card",
+  replace: "is-replace",
+  paperback: "is-replace is-paperback",
+  epub: "is-replace is-paperback",
+  stats: "is-stats",
+  goto: "is-goto",
+  commands: "is-goto",
+  insert: "is-goto",
+  synonyms: "is-replace is-names",
+  names: "is-replace is-names",
+  scriptPdf: "is-stats is-script-pdf",
+  bibleExport: "is-stats is-script-pdf is-bible-export",
+  profile: "is-replace is-profile",
+  vrac: "is-replace is-vrac",
+  cast: "is-replace is-vrac is-cast",
+  versions: "is-stats is-versions",
+  changes: "is-stats is-versions",
+  copies: "is-stats is-versions",
+  backups: "is-replace is-backups",
+  revisions: "is-replace is-revisions",
+  play: "is-play",
+  webPage: "is-replace is-web-page",
+  synopsis: "is-stats is-synopsis",
+};
 
 export function Dialogs() {
   const dialog = useCosmos((s) => s.dialog);
@@ -58,14 +89,19 @@ export function Dialogs() {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    if (dialog && !el.open) el.showModal?.();
+    const cross = closeRef.current;
+    const onCross = !!dialog && (FOCUS_CLOSE.has(dialog) || (dialog === "shortcuts" && isTouch()));
+    if (dialog && !el.open) {
+      // showModal donne le focus au premier bouton de la fenêtre. La croix, première dans la page, se retire le temps
+      // de l'ouverture : « Aller à » ou « Rechercher » s'ouvrent toujours dans leur champ.
+      if (cross && !onCross) cross.disabled = true;
+      el.showModal?.();
+      if (cross) cross.disabled = false;
+    }
     if (!dialog && el.open) el.close();
-    // Fenêtre sans champ à remplir (raccourcis, À propos…) : showModal donne le focus au bouton « Fermer », tout en
-    // bas, et la fenêtre s'ouvrait défilée jusqu'à lui. On le focalise sans défiler et on remonte en haut. Un champ
-    // qui a pris le focus (Aller à, Photos) le garde.
-    const active = document.activeElement;
-    if (dialog && hasCloseButton(dialog) && dialog !== "replace" && (!el.contains(active) || active === closeRef.current)) {
-      closeRef.current?.focus({ preventScroll: true });
+    // Fenêtre sans rien d'autre à focaliser : la croix, sans défiler.
+    if (dialog && (onCross || !el.contains(document.activeElement) || document.activeElement === el)) {
+      cross?.focus({ preventScroll: true });
       el.scrollTop = 0;
     }
   }, [dialog]);
@@ -81,15 +117,22 @@ export function Dialogs() {
     if (dialog === "card" && !expanded) setDialog(null);
   }, [dialog, expanded, setDialog]);
 
+  const close = () => (dialog === "card" ? closeExpandedCard() : setDialog(null));
   const downOnBackdrop = useRef(false);
 
   return (
     <dialog
       ref={ref}
-      className={`app-dialog${dialog === "document" ? " is-document" : dialog === "photos" ? " is-photos" : dialog === "card" ? " is-card" : dialog === "replace" ? " is-replace" : dialog === "paperback" || dialog === "epub" ? " is-replace is-paperback" : dialog === "stats" ? " is-stats" : dialog === "goto" || dialog === "commands" || dialog === "insert" ? " is-goto" : dialog === "synonyms" || dialog === "names" ? " is-replace is-names" : dialog === "scriptPdf" ? " is-stats is-script-pdf" : dialog === "bibleExport" ? " is-stats is-script-pdf is-bible-export" : dialog === "profile" ? " is-replace is-profile" : dialog === "vrac" ? " is-replace is-vrac" : dialog === "cast" ? " is-replace is-vrac is-cast" : dialog === "versions" || dialog === "changes" || dialog === "copies" ? " is-stats is-versions" : dialog === "backups" ? " is-replace is-backups" : dialog === "revisions" ? " is-replace is-revisions" : dialog === "play" ? " is-play" : dialog === "webPage" ? " is-replace is-web-page" : dialog === "synopsis" ? " is-stats is-synopsis" : ""}`}
+className={`app-dialog${dialog && DIALOG_CLASS[dialog] ? ` ${DIALOG_CLASS[dialog]}` : ""}`}
       aria-labelledby="app-dialog-title"
       onClose={() => setDialog(null)}
-      // Carte agrandie : un clic à côté de la fenêtre (sur le fond) la ferme. Seulement si le bouton a aussi été
+      // Échap sur la carte agrandie : elle retourne sur le canevas, comme par la croix.
+      onCancel={(e) => {
+        if (dialog !== "card" || e.target !== e.currentTarget) return;
+        e.preventDefault();
+        close();
+      }}
+      // Fenêtre à lire : un clic à côté (sur le fond) la ferme. Seulement si le bouton a aussi été
       // enfoncé sur le fond : une sélection de texte qui finit hors de la fenêtre n'est pas un clic à côté.
       onPointerDown={(e) => {
         downOnBackdrop.current = e.target === e.currentTarget;
@@ -97,9 +140,10 @@ export function Dialogs() {
       onClick={(e) => {
         const fromBackdrop = downOnBackdrop.current;
         downOnBackdrop.current = false;
-        if (dialog === "card" && fromBackdrop && e.target === e.currentTarget) setDialog(null);
+        if (dialog && READ_ONLY.has(dialog) && fromBackdrop && e.target === e.currentTarget) close();
       }}
     >
+      {dialog && <DialogClose buttonRef={closeRef} label={dialog === "card" ? t.card.closeExpanded : undefined} onClose={close} />}
       {dialog === "card" && expanded && <ExpandedCard card={expanded} />}
       {dialog === "shortcuts" && <ShortcutList />}
       {dialog === "trash" && <TrashList />}
@@ -174,15 +218,6 @@ export function Dialogs() {
               {REPO}
             </a>
           </p>
-        </div>
-      )}
-      {/* La liseuse a son bouton « Fermer » en haut : la place en bas va aux pages. Les fenêtres d'export ont le leur, à côté du bouton d'export. */}
-      {/* La carte agrandie et les statistiques ont leur croix en haut : un bouton en bas, focalisé à l'ouverture, faisait descendre la fenêtre tout en bas. */}
-      {dialog && hasCloseButton(dialog) && (
-        <div className="assistant-actions app-dialog-actions">
-          <button ref={closeRef} type="button" className={dialog === "replace" ? "" : "is-primary"} onClick={() => setDialog(null)}>
-            {t.gallery.close}
-          </button>
         </div>
       )}
     </dialog>

@@ -14,8 +14,8 @@
 .settings-check + .settings-hint { margin: -4px 0 6px 26px; }
 .settings-group-heading { margin: 6px 0 0; padding-top: 10px; border-top: 1px solid var(--line); font-size: .9375rem; font-weight: 600; }
 .screenplay-mark { margin-left: auto; color: var(--ink-2); font: 400 .75rem var(--font-mono, monospace); white-space: nowrap; }
-.appearance-modes { display: flex; align-self: flex-start; flex-wrap: wrap; gap: 3px; border-radius: 9px; padding: 3px; background: var(--ground); }
-.appearance-modes button, .appearance-palettes button { padding: 6px 10px; min-height: 34px; border-radius: 6px; color: var(--ink); font: inherit; font-size: .8125rem; cursor: pointer; }
+.appearance-modes { display: flex; align-self: flex-start; flex-wrap: wrap; gap: 3px; border-radius: var(--r-control); padding: 3px; background: var(--ground); }
+.appearance-modes button, .appearance-palettes button { padding: 6px 10px; min-height: 34px; border-radius: var(--r-mark); color: var(--ink); font: inherit; font-size: .8125rem; cursor: pointer; }
 .appearance-modes button { background: transparent; border: 0; }
 .appearance-modes button[aria-pressed="true"] { background: var(--strong-bg); color: var(--strong-fg); }
 .appearance-palettes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }

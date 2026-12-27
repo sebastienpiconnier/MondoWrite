@@ -95,12 +95,12 @@ export function ProfileDialog({ onDone }: { onDone: () => void }) {
             )}
           </div>
         </SettingsDisclosure>
-        <div className="home-buttons">
-          <button type="submit" className="home-create">
-            {t.save}
-          </button>
-          <button type="button" className="ghost-button" onClick={onDone}>
+        <div className="assistant-actions app-dialog-actions">
+          <button type="button" onClick={onDone}>
             {t.cancel}
+          </button>
+          <button type="submit" className="is-primary">
+            {t.save}
           </button>
         </div>
       </form>

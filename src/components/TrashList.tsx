@@ -1,7 +1,9 @@
 // Contenu de la fenêtre « Corbeille » : les cartes supprimées, à remettre à leur place ou à supprimer
 // pour de bon. Chaque geste est une étape d'annulation, comme la suppression elle-même.
 
-import { useEffect, useState } from "react";
+import { TrashBin } from "./TrashBin";
+import { flyFromBin, flyToBin, lookOfCard } from "../motion";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useCosmos } from "../store";
 import { fmt, useT } from "../i18n";
 import { useSettings } from "../settings";
@@ -82,6 +84,34 @@ export function TrashNotice() {
     }, TRASH_NOTICE_MS);
     return () => window.clearTimeout(timer);
   }, [notice, clear, held]);
+  // Carte supprimée du canevas (#265) : au moment où l'état change, la page la montre encore. Sa place et son allure sont
+  // lues là ; sa copie devient ensuite la corbeille du message. Une seule copie, même pour plusieurs cartes.
+  const binRef = useRef<HTMLSpanElement>(null);
+  const gone = useRef<{ at: number; id: string; look: NonNullable<ReturnType<typeof lookOfCard>> } | null>(null);
+  const [filling, setFilling] = useState(0);
+  useEffect(
+    () =>
+      useCosmos.subscribe((s, prev) => {
+        if (s.trashNotice === prev.trashNotice) return;
+        gone.current = null;
+        if (!s.trashNotice || s.trashNotice.merged) return;
+        const kept = new Set(s.nodes.map((n) => n.id));
+        for (const n of prev.nodes) {
+          const look = kept.has(n.id) ? null : lookOfCard(n.id);
+          if (look) {
+            gone.current = { at: s.trashNotice.at, id: n.id, look };
+            break;
+          }
+        }
+      }),
+    [],
+  );
+  useLayoutEffect(() => {
+    const from = gone.current;
+    if (!notice || from?.at !== notice.at || !binRef.current) return;
+    setFilling(notice.at);
+    void flyToBin(from.look, binRef.current);
+  }, [notice]);
   if (!notice) return null;
   const merged = notice.merged;
   const text = merged?.inserted
@@ -102,11 +132,14 @@ export function TrashNotice() {
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setPaused((p) => ({ ...p, focus: false }));
       }}
     >
+      {!merged && <TrashBin binRef={binRef} filling={filling === notice.at} />}
       <span>{text}</span>
       <button
         type="button"
         className="ghost-button trash-undo"
         onClick={() => {
+          const back = gone.current;
+          if (back?.at === notice.at) flyFromBin(back.id, binRef.current);
           if (merged) useCosmos.getState().undoMerge(merged.undo);
           else useCosmos.getState().undo();
           clear();

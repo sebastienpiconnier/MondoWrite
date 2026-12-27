@@ -257,15 +257,23 @@ export function PlayDialog() {
       ? closedChoices(manuscript[current], choices.map((c) => c.text), facts, { ifFact: m.edgeIf, ifNot: m.edgeIfNot, ifCond: m.edgeIfCond, cond: condWords(t.interactive.choices) }, m.defaultLabel)
       : [];
 
-  // 1 à 9 choisissent, comme dans un livre qu'on lit au clavier.
-  const onKeyDown = (e: React.KeyboardEvent) => {
-    if (e.metaKey || e.ctrlKey || e.altKey || (e.target as HTMLElement).closest("input, textarea")) return;
-    const n = Number(e.key);
-    if (n >= 1 && n <= choices.length) {
-      e.preventDefault();
-      choose(choices[n - 1].index, choices[n - 1].text);
-    }
-  };
+  // 1 à 9 choisissent, comme dans un livre qu'on lit au clavier. Écouté sur toute la fenêtre : à l'ouverture, le focus
+  // est sur la croix, hors de ce panneau.
+  const panelRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const win = panelRef.current?.closest("dialog");
+    if (!win) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || (e.target as HTMLElement).closest("input, textarea")) return;
+      const n = Number(e.key);
+      if (n >= 1 && n <= choices.length) {
+        e.preventDefault();
+        choose(choices[n - 1].index, choices[n - 1].text);
+      }
+    };
+    win.addEventListener("keydown", onKeyDown);
+    return () => win.removeEventListener("keydown", onKeyDown);
+  });
 
   const close = () => useCosmos.getState().setDialog(null);
   const write = (id: string | null) => {
@@ -312,12 +320,7 @@ export function PlayDialog() {
   };
 
   return (
-    <div className="play-panel" onKeyDown={onKeyDown}>
-      <button type="button" className="expanded-close" aria-label={t.gallery.close} title={t.gallery.close} onClick={close}>
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-          <path d="M6 6l12 12M18 6L6 18" />
-        </svg>
-      </button>
+    <div className="play-panel" ref={panelRef}>
       <h2 id="app-dialog-title">{fmt(p.title, { title: title.trim() || t.home.untitled })}</h2>
       <div className="play-bar">
         {from && <span className="play-from">{fmt(p.from, { title: titleOf(from) })}</span>}

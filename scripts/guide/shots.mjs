@@ -67,11 +67,10 @@ async function scrollToText(text, offset = 70) {
 }
 const step = async (name, fn) => { try { await fn(); } catch (e) { console.log("ÉCHEC", name, e.message.split("\n").slice(0, 3).join(" | ")); } };
 const view = async (v) => { await page.locator("nav button, [aria-label] button", { hasText: v }).first().click(); await wait(1000); };
-// Les fenêtres d'export ont leur propre « Fermer », à côté du bouton d'export.
-// Carte agrandie : sa croix (.expanded-close). Échap en dernier recours, pour qu'une fenêtre restée ouverte
+// Toutes les fenêtres ont la même croix (.dialog-close, #263). Échap en dernier recours, pour qu'une fenêtre restée ouverte
 // ne bloque pas les étapes suivantes.
 async function closeDialog() {
-  const b = page.locator("dialog[open] .expanded-close, dialog[open] .app-dialog-actions button, dialog[open] .spdf-close, dialog[open] .paperback-row button:not(.is-primary)").first();
+  const b = page.locator("dialog[open] .dialog-close button").first();
   if (await b.count()) await b.click({ timeout: 3000 }).catch(() => {});
   for (let i = 0; i < 3 && (await page.locator("dialog[open]").count()); i++) { await page.keyboard.press("Escape"); await wait(200); }
 }
@@ -267,7 +266,10 @@ await step("recherche", async () => {
   await fit();
 });
 await step("cartes agrandies", async () => {
-  await cardButton(D.meeting, T("Agrandir la carte", "Expand card", "Ampliar la tarjeta"));
+  // La carte Scène elle-même : celle du lieu cite aussi le titre de la scène, et venait en premier.
+  const scene = page.locator(".react-flow__node:has(.type-scene)", { hasText: D.meeting }).first();
+  await scene.hover();
+  await scene.getByRole("button", { name: T("Agrandir la carte", "Expand card", "Ampliar la tarjeta") }).click();
   await wait(800);
   await shot("carte-agrandie-scene");
   await closeDialog();

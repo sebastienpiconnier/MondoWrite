@@ -171,6 +171,7 @@ src/
     iaMark.ts           Marque TipTap `ia` (<span data-ia>), commande `unsetIa`, `selectionHasIa`
     Updates.tsx         Bandeau « MondoWrite x.y.z est disponible », vérification au lancement (useLaunchUpdateCheck), réglage et bouton « Rechercher les mises à jour » (Réglages, À propos)
     Dialogs.tsx         Fenêtres « Raccourcis clavier » (Cmd/Ctrl+/), « À propos de MondoWrite », corbeille, liseuse, photos libres
+    DialogClose.tsx     Croix commune des fenêtres (#263)
     GoToPanel.tsx       Fenêtre « Aller à » (dialogue `goto`) : champ, liste des endroits, Entrée et flèches
     InsertIntoScene.tsx Fenêtre d'insertion (dialogue `insert`, #240) : « Insérer dans une scène… » (fin ou début, scènes dans l'ordre du récit) ou « Insérer une idée ici… » (Idées écrites, au curseur du Manuscrit) ; ce qui est relié par un fil en tête
     CommandPalette.tsx  Palette de commandes (dialogue `commands`, Cmd/Ctrl + K) : les commandes possibles ici, Entrée et flèches
@@ -204,6 +205,9 @@ src/
     FullCoverSection.tsx  Couverture complète dans la fenêtre « Livre broché (KDP) » (#78) : réglages, contrôles, aperçu du vrai PDF (pdf.js), enregistrement
     ReplacePanel.tsx    Fenêtre « Rechercher et remplacer » (Cmd/Ctrl+Maj+H) et « Renommer partout » (menu d'une carte)
     TrashList.tsx       Fenêtre « Corbeille » (remettre, supprimer pour de bon, vider) et message « … est dans la corbeille · Annuler »
+    TrashBin.tsx        Dessin de la corbeille du message (couvercle et bac)
+    ViewPill.tsx        Pastille des vues, qui s'étire vers la vue choisie (#265)
+    useSaveTick.ts      Coche montrée après un enregistrement demandé
     TrashIcon.tsx       Icône des boutons « Mettre à la corbeille »
     MoreMenu.tsx        Menu « ⋯ » commun (1.11.1) : actions secondaires des barres et des lignes, la corbeille en dernier et en rouge
     FocusBar.tsx        Mode focus à la iA Writer (1.11.0) : barre qui s'efface à la frappe, compteur, plein écran (useFocusChrome)
@@ -323,7 +327,8 @@ src/
     tauri.ts            Vrais dossiers sur disque : un par projet (choisi sur ordinateur, privé sur mobile)
     webFolder.ts        Version web (#222, `--mode web`) : vrais dossiers choisis dans Chrome, Edge, ChromeOS (poignées gardées dans IndexedDB)
     webLocal.ts         Version web sans accès aux dossiers (#223, Safari, Firefox) : projets dans IndexedDB, reprise des projets de localStorage
-  styles.css            Jetons de couleur (clair, sombre), base, accueil, barre du haut ; puis styles/ : canvas.css, bible.css, screenplay.css, writing.css, importés dans cet ordre par main.tsx
+  motion.ts             Animations que le CSS ne sait pas faire : listes réordonnées, carte agrandie, corbeille (#265)
+  styles.css            Jetons de couleur (clair, sombre), base, accueil, barre du haut ; puis styles/ : canvas.css, bible.css, screenplay.css, writing.css…, puis pieces.css (boutons, onglets communs), windows.css (fenêtres), motion.css (animations) et phone.css, importés dans cet ordre par main.tsx
   assets/fonts/         Courier Prime (PDF manuscrit et scénario) et Crimson Text (livre broché) en TTF, licences OFL jointes
   assets/demo/          Trois gravures de Gustave Doré (1862, domaine public), en JPEG réduit, pour le projet d'exemple
 scripts/pwa/            Version web installable (#224) : plugin.mjs (manifeste, icônes, listes du cache, .htaccess d'OVH, seulement avec --mode web), sw.js (service worker), icons.mjs (icônes depuis icon.svg)
