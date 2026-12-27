@@ -2363,6 +2363,78 @@ const scenarios = [
     },
   },
   {
+    name: "saut de page à la frappe : la ligne en cours reste à l'écran, au Manuscrit et au Scénario",
+    async run(h) {
+      const { page } = h;
+      const check = async (area, message) => {
+        let breaks = await page.locator(".sp-pagebreak").count();
+        let crossed = 0;
+        for (let i = 0; i < 400 && crossed < 2; i++) {
+          await page.keyboard.type("Une phrase courante ici.");
+          await page.keyboard.press("Enter");
+          await h.wait(60);
+          const low = await page.evaluate((sel) => {
+            const { anchorNode: n } = getSelection();
+            const el = n.nodeType === 1 ? n : n.parentElement;
+            // Haut de la ligne : un paragraphe vide peut porter une aide plus haute que son texte.
+            return el.getBoundingClientRect().top - document.querySelector(sel).getBoundingClientRect().bottom;
+          }, area);
+          assert(low < 0, `${message} (${Math.round(low)} px sous le bord)`);
+          const now = await page.locator(".sp-pagebreak").count();
+          if (now > breaks) crossed++;
+          breaks = now;
+        }
+        assert(crossed === 2, "aucun saut de page traversé");
+      };
+      await h.example();
+      await h.view(4);
+      await page.locator(".ms-editor p").nth(2).click();
+      await page.keyboard.press("End");
+      await check(".ms-main", "Manuscrit : la ligne sort de l'écran au saut de page");
+      await h.create("Film", "scenario");
+      await h.view(4);
+      await page.locator(".sp-editor").click();
+      await check(".sp-scroll", "Scénario : la ligne sort de l'écran au saut de page");
+    },
+  },
+  {
+    name: "flèche bas et césure : le curseur traverse tout le Manuscrit sans rester bloqué sur un mot coupé",
+    async run(h) {
+      const { page } = h;
+      await h.example();
+      await h.view(4);
+      await h.wait(800);
+      const offset = () =>
+        page.evaluate(() => {
+          const { focusNode, focusOffset } = getSelection();
+          const range = document.createRange();
+          range.setStart(document.querySelector(".ms-editor"), 0);
+          range.setEnd(focusNode, focusOffset);
+          return { at: range.toString().length, last: !!focusNode.parentElement.closest(".ms-editor > p:last-of-type") };
+        });
+      for (const [width, key] of [[1440, "ArrowDown"], [1000, "ArrowDown"], [1440, "Shift+ArrowDown"]]) {
+        await page.setViewportSize({ width, height: 900 });
+        await h.wait(600);
+        // Début du premier paragraphe : là où la colonne visée tombe sur les débuts de ligne.
+        await page.evaluate(() => {
+          const text = document.createTreeWalker(document.querySelector(".ms-editor > p"), NodeFilter.SHOW_TEXT).nextNode();
+          document.querySelector(".ms-editor").focus();
+          getSelection().collapse(text, 0);
+        });
+        await h.wait(200);
+        let now = await offset();
+        for (let i = 0; i < 300 && !now.last; i++) {
+          await page.keyboard.press(key);
+          await h.wait(40);
+          const next = await offset();
+          assert(next.at > now.at, `le curseur reste bloqué (${key}, ${width} px, position ${now.at})`);
+          now = next;
+        }
+        assert(now.last, "le curseur n'arrive pas au dernier paragraphe");
+      }
+    },
+  },
+  {
     name: "scène en cours (#156) : un trait dans la marge le long de la scène du curseur (scénario, manuscrit), aucun en mode focus, barre dans la liste",
     async run(h) {
       const { page } = h;

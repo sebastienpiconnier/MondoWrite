@@ -18,6 +18,7 @@ import { FootnotePopover } from "./FootnotePopover";
 import { MentionNode } from "./MentionNode";
 import { FormatBar } from "./FormatBar";
 import { FocusWriting, focusKey } from "./focusWriting";
+import { HyphenArrows } from "./hyphenArrows";
 import { BookKeys, BookUndo, BookStructure, SceneMark, type BookHandlers } from "./bookExtensions";
 import { BOOK_MOVE, MoveBlocks } from "./moveBlocks";
 import { Pages } from "../screenplay/editor/pages";
@@ -243,6 +244,8 @@ export function BookEditor({
         },
       }),
       BookUndo,
+      // Flèche bas bloquée par une césure (Chromium).
+      HyphenArrows,
       BookKeys.configure({ handlers: () => handlers.current }),
       // Alt Maj ↑ ↓ : le paragraphe (ou la sélection) monte ou descend, et peut passer dans la scène voisine (#145).
       MoveBlocks.configure({ rules: BOOK_MOVE }),

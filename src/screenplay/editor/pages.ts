@@ -7,6 +7,7 @@ import { Extension } from "@tiptap/react";
 import { Plugin, PluginKey, Selection } from "@tiptap/pm/state";
 import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
 import type { Node as PMNode } from "@tiptap/pm/model";
+import { scrollParent } from "../../components/focusWriting";
 import { hasContd } from "../export/typeset";
 import { pageLabels, resolveLock, type PageStart } from "../lockedPages";
 import type { LockedPage } from "../revisions";
@@ -228,6 +229,17 @@ function lineStart(view: EditorView, offset: number, node: PMNode, dom: HTMLElem
   return pos;
 }
 
+/** La ligne du curseur est-elle à l'écran, dans la zone qui défile ? (à deux pixels près : elle se tient souvent au bord) */
+function caretVisible(view: EditorView): boolean {
+  try {
+    const caret = view.coordsAtPos(view.state.selection.head);
+    const box = scrollParent(view.dom)?.getBoundingClientRect();
+    return caret.top >= Math.max(0, box?.top ?? 0) - 2 && caret.bottom <= Math.min(window.innerHeight, box?.bottom ?? Infinity) + 2;
+  } catch {
+    return false;
+  }
+}
+
 export const Pages = Extension.create<PagesOptions>({
   name: "screenplayPages",
   addOptions: () => ({ geometry: () => ({ lines: 55, pageLines: 66, marginTop: 6 }), enabled: () => true }) as PagesOptions,
@@ -402,7 +414,11 @@ export const Pages = Extension.create<PagesOptions>({
             const at = new Map(shown.map((d) => [d.spec.key as string, d.from]));
             if (next === signature && shown.length === decorations.length && decorations.every((d) => at.get(d.spec.key as string) === d.from)) return;
             signature = next;
+            // Un saut de page posé au-dessus du curseur pousse sa ligne vers le bas, après la frappe : elle sortait de
+            // l'écran jusqu'à la touche suivante. Si elle s'y voyait, on l'y ramène ; si l'auteur regarde ailleurs, rien.
+            const wasVisible = view.hasFocus() && caretVisible(view);
             view.dispatch(view.state.tr.setMeta(pagesKey, decorations).setMeta("addToHistory", false));
+            if (wasVisible && !view.isDestroyed && !caretVisible(view)) view.dispatch(view.state.tr.scrollIntoView().setMeta("addToHistory", false));
           };
 
           const schedule = () => {
