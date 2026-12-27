@@ -824,7 +824,7 @@
 <p>Le menu <span class="ui">Exporter</span> d’un roman interactif a deux parties. <span class="ui">Histoire interactive</span> :</p>
 <ul>
   <li><span class="ui">Page web jouable…</span> : l’histoire à lire dans n’importe quel navigateur, même hors ligne. Elle s’ouvre sur la couverture du projet, son titre et son accroche, garde la progression du lecteur et compte les fins qu’il a trouvées (« Fins découvertes : 3 sur 7 », bonnes et mauvaises à part). Le lecteur choisit le thème clair ou sombre et la taille du texte, et peut <span class="ui">Exporter ma partie</span> pour la reprendre sur un autre appareil. Dans la fenêtre, tu choisis la forme (<span class="ui">Une seule page (.html)</span>, ou <span class="ui">Archive pour itch.io (.zip)</span>, la page et ses images à part, à téléverser telle quelle comme jeu HTML), la <span class="ui">Qualité des images</span> (le poids estimé s’affiche avant d’enregistrer), si le lecteur peut revenir au choix précédent, le thème de la page et, dans les réglages avancés, un CSS personnalisé ;</li>
-  <li><span class="ui">Livre-jeu (EPUB)</span> : des sections numérotées, chaque choix est un lien vers sa section, avec la même couverture que l’EPUB d’un roman ;</li>
+  <li><span class="ui">Livre-jeu (EPUB)…</span> : des sections numérotées, chaque choix est un lien vers sa section, avec la même couverture que l’EPUB d’un roman ;</li>
   <li><span class="ui">Livre broché (KDP)…</span> : le livre-jeu imprimé, composé comme un livre (pages de début, « Avant de commencer », sections qui se suivent sous leur numéro, jamais séparé du début de sa section ; ni numéros de page ni titres courants, images sans légende, la fin une seule fois, centrée et en gras). Les faits et les conditions s’y écrivent en phrases (« Si vous avez noté La lanterne, … ») ;</li>
   <li><span class="ui">Livre-jeu (PDF)</span> donne un PDF à lire sur une liseuse ou un ordinateur, dans la même mise en page : renvois en gras, soulignés et cliquables, couverture en première page, sans marge de reliure ni page blanche. Il n’est pas fait pour KDP ;</li>
   <li>dès que tes choix notent des faits ou des compteurs, le livre se termine par une <strong>feuille d’aventure</strong> : une case à cocher par fait, des lignes pour chaque compteur. « Avant de commencer » y renvoie ;</li>
@@ -945,17 +945,33 @@
 <ul>
   <li><span class="ui">PDF, format manuscrit</span> : le format attendu par les agents et les éditeurs (dit « Shunn ») : Courier 12, double interligne, alinéas, tes coordonnées en haut à gauche de la page de garde, le nombre de mots arrondi à droite, le titre au milieu et « par » ton nom. Chaque page porte l’en-tête « Nom / TITRE / page », chaque chapitre commence sur une nouvelle page, et un « # » sépare deux scènes. Le PDF a un signet par chapitre.</li>
   <li><span class="ui">Word (.docx)</span>, à retravailler ou à envoyer ;</li>
-  <li><span class="ui">EPUB (liseuse)</span>, avec sa table des matières et ta couverture : le premier plat du livre broché (image, cadrage, titre et nom réglés dans <span class="ui">Couverture complète</span>, plus bas). Si le projet n’a pas d’image de couverture, le livre s’ouvre sur une page de titre. L’EPUB indique aussi aux liseuses et aux boutiques ce qui aide à le lire : texte qui s’agrandit, table des matières, images décrites ou non. <span class="ui">Style du livre (EPUB et broché)</span>, dans le même menu, choisit son allure (voir « Le style du livre », plus bas) ;</li>
+  <li><span class="ui">Livre numérique (EPUB)…</span>, pour les liseuses, dans sa propre fenêtre (voir plus bas) ;</li>
   <li><span class="ui">Markdown</span>, un seul fichier texte ;</li>
   <li><span class="ui">Page web (HTML)</span>, une seule page qui s’ouvre dans tout navigateur, claire ou sombre selon l’appareil du lecteur, avec son sommaire et tes notes : à lire, à imprimer ou à poser sur un site.</li>
 </ul>
 <p>Les scènes d’un même chapitre forment un chapitre, séparées par « * * * » (dans l’EPUB et le livre broché, le signe suit le style du livre). Les pages du livre (dédicace, prologue…) sont à leur place.</p>
 
+<h3>Le livre numérique (EPUB)</h3>
+<p><span class="ui">Livre numérique (EPUB)…</span> prépare le fichier pour les liseuses et les boutiques, sur iPhone aussi.</p>
+<figure class="small"><img src="images/fr/livre-numerique.jpg"><figcaption>La fenêtre « Livre numérique ».</figcaption></figure>
+<ul>
+  <li><span class="ui">Style du livre</span> et <span class="ui">Lettrine au début des chapitres</span> donnent son allure ; le livre broché suit les mêmes choix (voir « Le style du livre », plus bas).</li>
+  <li>La couverture est le premier plat du livre broché : <span class="ui">Régler la couverture dans « Livre broché »</span> mène à son cadrage, son titre et ton nom (pas sur iPhone). Sans image de couverture, le livre s’ouvre sur une page de titre, et un lien mène à la Bible pour en ajouter une.</li>
+  <li><span class="ui">Enregistrer l’EPUB</span> fabrique le fichier, avec sa table des matières. Il indique aussi aux liseuses et aux boutiques ce qui aide à le lire : texte qui s’agrandit, images décrites ou non.</li>
+</ul>
+<h4>Avant d’exporter</h4>
+<p>En haut des fenêtres « Livre numérique » et « Livre broché », une ligne dit combien de points méritent un regard. Déplie-la : un clic mène à la scène, au passage, au commentaire ou au réglage. Rien ne bloque l’export.</p>
+<ul>
+  <li><strong>Dans les deux fenêtres</strong> : scènes vides, passages « à reprendre », commentaires et suggestions encore ouverts, texte de l’IA pas encore repris (mode Atelier).</li>
+  <li><strong>Livre numérique</strong> : images sans description.</li>
+  <li><strong>Livre broché</strong> : images sous 300 DPI, dans le texte ou sur la couverture, nombre de pages refusé par KDP, ISBN absent (un simple rappel : KDP peut t’en fournir un).</li>
+</ul>
+
 <h3>Le livre broché (KDP)</h3>
 <p><span class="ui">Livre broché (KDP)…</span> prépare ton livre pour l’impression à la demande (Amazon KDP) : un PDF d’intérieur prêt à téléverser, et un gabarit de couverture à sa mesure.</p>
 <figure class="medium"><img src="images/fr/livre-broche.jpg"><figcaption>La fenêtre « Livre broché ».</figcaption></figure>
 <h4>Le style du livre</h4>
-<p><span class="ui">Style du livre</span> donne en un seul choix l’allure du livre broché et de l’EPUB. L’aperçu montre la vraie page du premier chapitre. Le même choix se trouve dans le menu <span class="ui">Exporter</span> ; il est gardé avec le projet.</p>
+<p><span class="ui">Style du livre</span> donne en un seul choix l’allure du livre broché et de l’EPUB. L’aperçu montre la vraie page du premier chapitre. Le même choix se trouve dans la fenêtre <span class="ui">Livre numérique (EPUB)…</span> ; il est gardé avec le projet.</p>
 <ul>
   <li><span class="ui">Classique</span> (au départ) : Crimson Text, « CHAPITRE 1 » au-dessus du titre, lettrine, « *** » entre deux scènes ;</li>
   <li><span class="ui">Littéraire</span> : EB Garamond, numéro en chiffres romains, sans lettrine, ligne blanche entre deux scènes ;</li>
@@ -1144,7 +1160,7 @@
 <p>Sur un écran tactile, tout se fait au doigt : un appui long sur une carte la soulève (elle est sélectionnée, avec une ombre portée) pour la déplacer, un appui long dans un cadre libre soulève le cadre avec ses cartes, toucher l’étiquette d’une carte change son type, le bouton <span class="ui">Sélection</span> permet d’entourer des cartes, et chaque action déclenchée par un glisser-déposer a aussi un bouton.</p>
 
 <h3 id="iphone">Sur iPhone</h3>
-<p>Sur un téléphone, les quatre vues sont des onglets en bas de l’écran, à portée du pouce : <span class="ui">Canevas</span>, <span class="ui">Plan</span>, <span class="ui">Bible</span> et <span class="ui">Manuscrit</span> (<span class="ui">Séquencier</span> et <span class="ui">Scénario</span> pour un scénario), dans le même ordre que sur l’ordinateur. Le rangement des rubriques de la Bible reste sur l’iPad et l’ordinateur, où il a la place. <span class="ui">Exporter</span> est dans le menu <span class="ui">⋯</span> en haut à droite, avec les exports directs seulement : le manuscrit (PDF, Word, EPUB, Markdown, page web) ou le scénario (PDF au format standard, Fountain, Final Draft), la Bible entière (Word, Markdown, page web) et le projet complet ; l’app Fichiers s’ouvre pour choisir où l’enregistrer. Les exports qui ont leur fenêtre de réglages (PDF du scénario avec ses options, livre broché, Bible en PDF) et ceux du canevas restent sur l’iPad et l’ordinateur. C’est la largeur de l’écran qui décide : un iPhone pliant ouvert, ou une fenêtre élargie, retrouve la disposition de l’iPad.</p>
+<p>Sur un téléphone, les quatre vues sont des onglets en bas de l’écran, à portée du pouce : <span class="ui">Canevas</span>, <span class="ui">Plan</span>, <span class="ui">Bible</span> et <span class="ui">Manuscrit</span> (<span class="ui">Séquencier</span> et <span class="ui">Scénario</span> pour un scénario), dans le même ordre que sur l’ordinateur. Le rangement des rubriques de la Bible reste sur l’iPad et l’ordinateur, où il a la place. <span class="ui">Exporter</span> est dans le menu <span class="ui">⋯</span> en haut à droite, avec les exports directs : le manuscrit (PDF, Word, Markdown, page web), le livre numérique (EPUB) et sa fenêtre, ou le scénario (PDF au format standard, Fountain, Final Draft), la Bible entière (Word, Markdown, page web) et le projet complet ; l’app Fichiers s’ouvre pour choisir où l’enregistrer. Les autres exports qui ont leur fenêtre de réglages (PDF du scénario avec ses options, livre broché, Bible en PDF) et ceux du canevas restent sur l’iPad et l’ordinateur. C’est la largeur de l’écran qui décide : un iPhone pliant ouvert, ou une fenêtre élargie, retrouve la disposition de l’iPad.</p>
 <p>Sur le canevas, on se déplace et on zoome à deux doigts. Le <span class="ui">+</span> ouvre la liste des types : choisis-en un, et la nouvelle carte s’ouvre aussitôt en grand, sur tout l’écran, le titre prêt à recevoir ce que tu tapes ; la touche retour du clavier passe au texte. Ferme avec la croix : la carte est à sa place sur le canevas, dans la Bible, et sur tes autres appareils. Une carte déjà là s’ouvre en grand par son bouton <span class="ui">Agrandir la carte</span>.</p>
 <figure class="small"><img src="images/fr/iphone-canevas.jpg"><figcaption>Le canevas sur iPhone, avec ses quatre onglets.</figcaption></figure>
 <figure class="small"><img src="images/fr/iphone-carte.jpg"><figcaption>Une carte toute neuve, ouverte en grand pour la remplir.</figcaption></figure>

@@ -489,6 +489,12 @@ await step("exporter", async () => {
   await page.getByRole("button", { name: T("Exporter", "Export", "Exportar") }).click();
   await wait(400);
   await shot("exporter", { clip: await union([".export-panel"], 20) });
+  await page.getByRole("button", { name: T("Livre numérique (EPUB)…", "Ebook (EPUB)…", "Libro electrónico (EPUB)…") }).click();
+  await page.waitForSelector("img.epub-cover", { timeout: 20000 });
+  await shot("livre-numerique", { el: "dialog[open]" });
+  await closeDialog();
+  await page.getByRole("button", { name: T("Exporter", "Export", "Exportar") }).click();
+  await wait(400);
   await page.getByRole("button", { name: T("Livre broché (KDP)…", "Paperback (KDP)…", "Libro en rústica (KDP)…") }).click();
   await page.waitForSelector(T("text=pages, dos de", "text=pages, spine", "text=páginas, lomo de"), { timeout: 20000 });
   await page.waitForSelector(".paperback-opening:not(.is-hidden):not(.is-working)", { timeout: 20000 });
