@@ -427,6 +427,8 @@ export const en: Messages = {
     authorNone: "No name yet.",
     focusHighlight: "Focus mode: highlight",
     focusTypewriter: "Focus mode: typewriter",
+    typewriterAlways: "Typewriter mode outside Focus mode",
+    typewriterAlwaysHint: "In the Manuscript and the Screenplay, the current line stays at eye level as you write. Clicking or scrolling doesn’t move the page. Focus mode keeps its own setting.",
     icloud: "Sync projects with iCloud Drive",
     icloudHint: "Projects are kept in iCloud Drive (Files > iCloud Drive > MondoWrite) and found on your other devices. Turning it off leaves them in iCloud and stops syncing this device.",
     icloudOff: "iCloud Drive isn’t turned on on this device: your projects stay on the iPhone or iPad, without syncing. Turn it on in Settings › your name › iCloud › iCloud Drive to find them on your other devices, or choose a Dropbox folder on the projects page.",

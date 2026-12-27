@@ -163,7 +163,7 @@ src/
     BibleBody.tsx       Texte d'une fiche de la Bible, modifiable sur place (le corps de la carte)
     editorKit.ts        Extensions communes des éditeurs de texte : Markdown à la frappe et au collage, cases à cocher, « à reprendre »
     FormatBar.tsx       Barre de mise en forme au-dessus d'un texte sélectionné (gras, italique, listes, case, puis fiche, note, synonymes, commenter, chutier) ; rien sur téléphone, sans mise en forme sur iPad
-    focusWriting.ts     Mode focus : phrase ou paragraphe en pleine encre (décorations ProseMirror)
+    focusWriting.ts     Mode focus : phrase ou paragraphe en pleine encre (décorations ProseMirror) ; machine à écrire, hors du mode focus aussi (#267)
     TodoPanel.tsx       Bouton « À faire » de la barre du haut (Cmd/Ctrl+Maj+L)
     StructureTools.tsx  Lot IA 2 (1.9.0) : « Une question » d'une case vide (BeatQuestion), « Ce que le texte en dit » (RetroBible), dépouillement d'une scène (BreakdownSheet) et onglet « Dépouillement » des Statistiques (BreakdownStats), invitation après un import (RetroInvite)
     ImageGen.tsx        Images de référence générées (1.10.0) : « Générer une image » (fenêtre Photos, galerie), panneau (description sans noms propres, 1 à 4 images, Annuler, Garder), modèle d'image des Réglages, repère « IA » et crédit d'une image gardée, décompte des Statistiques

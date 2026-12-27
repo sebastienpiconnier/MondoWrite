@@ -1662,7 +1662,7 @@ function ScreenplayViewBody({ screenplay }: { screenplay: Screenplay }) {
   return (
     <div
       data-char-filter={charFilter ? "" : undefined}
-      className={`screenplay${panels.scenes ? "" : " hide-scenes"}${panels.side ? "" : " hide-side"}${focusMode ? " is-focus" : ""}${board ? " has-board" : ""}${writing.showSynopsis && !focusMode ? " show-synopsis" : ""}${writing.showNotes ? "" : " hide-notes"}${writing.showStructure ? "" : " hide-structure"}${focusMode && writing.typewriter ? " is-typewriter" : ""}${chrome.quiet ? " is-quiet" : ""}${chrome.typing ? " is-typing" : ""}${chrome.pointerOff ? " is-pointer-off" : ""}`}
+      className={`screenplay${panels.scenes ? "" : " hide-scenes"}${panels.side ? "" : " hide-side"}${focusMode ? " is-focus" : ""}${board ? " has-board" : ""}${writing.showSynopsis && !focusMode ? " show-synopsis" : ""}${writing.showNotes ? "" : " hide-notes"}${writing.showStructure ? "" : " hide-structure"}${focusMode && writing.typewriter ? " is-typewriter" : ""}${!focusMode && writing.typewriterAlways ? " is-typewriter-always" : ""}${chrome.quiet ? " is-quiet" : ""}${chrome.typing ? " is-typing" : ""}${chrome.pointerOff ? " is-pointer-off" : ""}`}
       ref={rootRef}
       // Largeur de la colonne du mode focus, comme dans le Manuscrit : la taille du texte ne change pas, la colonne
       // s'élargit (réglage de l'appareil, en caractères).

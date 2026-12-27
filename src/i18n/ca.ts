@@ -413,6 +413,8 @@ export const ca = {
     authorNone: "Encara sense nom.",
     focusHighlight: "Mode concentració: ressaltat",
     focusTypewriter: "Mode concentració: màquina d’escriure",
+    typewriterAlways: "Màquina d’escriure fora del mode concentració",
+    typewriterAlwaysHint: "Al Manuscrit i al Guió, la línia en curs es queda a l’altura dels ulls mentre escrius. Un clic o un desplaçament no mou la pàgina. El mode concentració conserva el seu propi ajust.",
     icloud: "Sincronitza els projectes amb iCloud Drive",
     icloudHint: "Els projectes es desen a iCloud Drive (Fitxers > iCloud Drive > MondoWrite) i es troben als altres dispositius. Si ho desactives, es queden a iCloud i s’atura la sincronització d’aquest dispositiu.",
     icloudOff: "iCloud Drive no està activat en aquest dispositiu: els projectes es queden a l’iPhone o l’iPad, sense sincronitzar-se. Activa’l a Configuració › el teu nom › iCloud › iCloud Drive per trobar-los als altres dispositius, o tria una carpeta de Dropbox a la pàgina de projectes.",

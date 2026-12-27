@@ -440,6 +440,8 @@ export const fr = {
     authorNone: "Pas encore de nom.",
     focusHighlight: "Mode focus : mise en valeur",
     focusTypewriter: "Mode focus : machine à écrire",
+    typewriterAlways: "Machine à écrire hors du mode focus",
+    typewriterAlwaysHint: "Dans le Manuscrit et le Scénario, la ligne en cours reste à hauteur d’yeux quand tu écris. Un clic ou un défilement ne déplace pas la page. Le mode focus garde son propre réglage.",
     icloud: "Synchroniser les projets avec iCloud Drive",
     icloudHint: "Les projets sont gardés dans iCloud Drive (Fichiers > iCloud Drive > MondoWrite) et retrouvés sur tes autres appareils. En le désactivant, ils restent dans iCloud et ceux de cet appareil ne sont plus synchronisés.",
     icloudOff: "iCloud Drive n’est pas activé sur cet appareil : tes projets restent sur l’iPhone ou l’iPad, sans synchronisation. Active-le dans Réglages › ton nom › iCloud › iCloud Drive pour les retrouver sur tes autres appareils, ou choisis un dossier Dropbox sur la page des projets.",
