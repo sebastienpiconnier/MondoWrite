@@ -9,6 +9,7 @@ import { useSettings } from "../settings";
 import { storage } from "../storage";
 import { bookImageNames, type BookDoc } from "../export/paperback";
 import type { DocImage } from "../export/doc";
+import { BOOK_STYLES, type BookStyle } from "../export/bookStyles";
 import { bookOf } from "../export/projectDocs";
 import { loadPaperback } from "../export";
 import { KDP_MAX_PAGES, KDP_MIN_PAGES, KDP_TRIMS, PAPER_IDS, TRIM_IDS, type PaperId, type TrimId } from "../export/printOptions";
@@ -31,6 +32,10 @@ export function PaperbackPanel() {
   const lang = useSettings((s) => s.lang);
   const print = useCosmos((s) => s.print);
   const setPrint = useCosmos((s) => s.setPrint);
+  const bookStyle = useCosmos((s) => s.bookStyle);
+  const setBookStyle = useCosmos((s) => s.setBookStyle);
+  // Pages avant un changement de style : le dos et la couverture en dépendent, on dit ce qui a changé.
+  const [before, setBefore] = useState<number | null>(null);
   const ownCopyright = useCosmos((s) => s.nodes.some((n) => n.data.page === "copyright" && !!s.manuscript[n.id]?.replace(/<[^>]+>/g, "").trim()));
   const [state, setState] = useState<State>({ kind: "busy" });
   const [message, setMessage] = useState("");
@@ -65,7 +70,7 @@ export function PaperbackPanel() {
         return;
       }
       try {
-        const prepared = await (await loadPaperback()).preparePaperback(doc, print, k.book);
+        const prepared = await (await loadPaperback()).preparePaperback(doc, print, k.book, bookStyle);
         if (id !== run.current) return;
         setState({ kind: "ready", prepared });
         // Livre-jeu (lot 13) : les pages de chaque section, lues par « Vérifier » tant que les numéros ne changent pas.
@@ -77,7 +82,7 @@ export function PaperbackPanel() {
     }, 350);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [print, lang, interactive]);
+  }, [print, lang, interactive, bookStyle]);
 
   const save = async (which: "interior" | "cover") => {
     if (state.kind !== "ready" || saving) return;
@@ -136,6 +141,32 @@ export function PaperbackPanel() {
           </select>
         </label>
       </div>
+      {/* Styles du livre (#258) : un seul choix, valable aussi pour l'EPUB. Un livre-jeu garde la mise en page classique. */}
+      {!interactive && (
+        <div className="paperback-style">
+          <div className="paperback-style-choice">
+            <label className="replace-field">
+              <span>{k.style}</span>
+              <select
+                value={bookStyle}
+                aria-describedby="paperback-style-hint"
+                onChange={(e) => {
+                  setBefore(state.kind === "ready" ? state.prepared.pages : before);
+                  setBookStyle(e.target.value as BookStyle);
+                }}
+              >
+                {BOOK_STYLES.map((id) => (
+                  <option key={id} value={id}>
+                    {k.styles[id]}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <p id="paperback-style-hint" className="paperback-note">{k.styleHints[bookStyle]}</p>
+          </div>
+          <OpeningPreview prepared={state.kind === "ready" ? state.prepared : null} label={k.stylePreview} />
+        </div>
+      )}
       <label className="replace-field">
         <span>{k.isbn}</span>
         <input type="text" inputMode="numeric" autoComplete="off" value={print.isbn} placeholder={k.isbnHint} onChange={(e) => setPrint({ isbn: e.target.value })} />
@@ -182,6 +213,16 @@ export function PaperbackPanel() {
         {state.kind === "ready" && state.prepared.tooFew && <span className="paperback-warning"> {fmt(k.tooFew, { n: KDP_MIN_PAGES })}</span>}
         {state.kind === "ready" && state.prepared.tooMany && <span className="paperback-warning"> {fmt(k.tooMany, { n: KDP_MAX_PAGES[print.paper] })}</span>}
       </p>
+      {state.kind === "ready" && before !== null && before !== state.prepared.pages && (
+        <p className="paperback-note" role="status">
+          {fmt(k.stylePages, { before: num(before), after: num(state.prepared.pages) })}
+        </p>
+      )}
+      {state.kind === "ready" && state.prepared.fontFallback && (
+        <p className="paperback-note" role="status">
+          {k.styleFallback}
+        </p>
+      )}
       {state.kind === "ready" && interactive && <SpreadNote />}
       {message && (
         <p className="replace-count" role="status">
@@ -206,6 +247,39 @@ export function PaperbackPanel() {
       </div>
     </form>
   );
+}
+
+/** Ouverture du premier chapitre, telle qu'elle s'imprimera : la vraie page du PDF. L'ancienne reste pendant le calcul. */
+function OpeningPreview({ prepared, label }: { prepared: PreparedPaperback | null; label: string }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const [drawn, setDrawn] = useState(false);
+  useEffect(() => {
+    if (!prepared) return;
+    let stale = false;
+    void (async () => {
+      try {
+        const data = await prepared.opening();
+        if (stale) return;
+        if (!data) return setDrawn(false);
+        const { openPdf, renderPage } = await import("../pdfDocument");
+        const doc = await openPdf(data);
+        try {
+          if (!stale && canvas.current) await renderPage(doc, 1, canvas.current, 220);
+          if (!stale) setDrawn(true);
+        } finally {
+          void doc.loadingTask.destroy();
+        }
+      } catch (err) {
+        // Un aperçu manqué n'empêche pas d'enregistrer le livre.
+        console.error(err);
+        if (!stale) setDrawn(false);
+      }
+    })();
+    return () => {
+      stale = true;
+    };
+  }, [prepared]);
+  return <canvas ref={canvas} role="img" aria-label={label} className={`paperback-opening${drawn ? "" : " is-hidden"}${prepared ? "" : " is-working"}`} />;
 }
 
 /** Livre-jeu (lot 13) : les choix dont la suite est sur la même double page, dans le livre qu'on vient de composer. */

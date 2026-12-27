@@ -8,6 +8,7 @@ import { useSettings } from "../settings";
 import { useCosmos } from "../store";
 import { INTERACTIVE_RULES, STORY_RULES, groupFindings, type Finding } from "../review/checks";
 import { END_TARGET } from "../interactive/choices";
+import { useInteractive } from "../interactive/useInteractive";
 import { showOnChoiceMap } from "../interactive/mapView";
 import type { PlanBeat } from "../plan";
 import { titleCase } from "../screenplay/editor/autocomplete";
@@ -46,6 +47,8 @@ export function ReviewPanel({ findings, kind, where, onGo, onAiScene }: Props) {
   const all = useT();
   const t = all.review;
   const beats = all.plan.beats;
+  // « Voir sur la carte » n'a de sens que dans un roman interactif : `imageNoAlt` vaut aussi pour un roman (#257).
+  const interactive = useInteractive();
   const lang = useSettings((s) => s.lang);
   const ignored = useIgnored((s) => s.keys);
   const aiActive = useAiReviewActive() && !!onAiScene;
@@ -231,7 +234,7 @@ export function ReviewPanel({ findings, kind, where, onGo, onAiScene }: Props) {
                       {t.addEnd}
                     </button>
                   )}
-                  {INTERACTIVE_RULES.includes(f.rule) && f.rule !== "implicitEnd" && (
+                  {interactive && INTERACTIVE_RULES.includes(f.rule) && f.rule !== "implicitEnd" && (
                     <button type="button" className="review-primary" onClick={() => showOnChoiceMap(f.sceneId)}>
                       {t.showOnMap}
                     </button>

@@ -84,6 +84,7 @@ import { appendJournal, iaAfterPatch, journalLine, unmarkIa, withIaField, withou
 import type { Passage } from "./chutier";
 import { DEFAULT_PRINT, type PrintOptions } from "./export/printOptions";
 import { DEFAULT_BIBLE_EXPORT, type BibleExportState } from "./bibleExport";
+import { BOOK_STYLE_SPECS, DEFAULT_BOOK_STYLE, type BookStyle } from "./export/bookStyles";
 import { DEFAULT_COVER_DESIGN, type CoverDesign } from "./export/coverDesign";
 import { DEFAULT_IMAGE_STYLE, type ImageStyleSetting } from "./imageStyle";
 import { DEFAULT_SCRIPT_PRINT, type ScriptPrint } from "./screenplay/export/scriptPrint";
@@ -573,6 +574,9 @@ export interface CosmosState {
   /** Réglages de la couverture complète du livre broché (`coverDesign` de cosmos.json, #78), hors historique comme `print`. */
   coverDesign: CoverDesign;
   setCoverDesign: (patch: Partial<CoverDesign>) => void;
+  /** Style du livre broché et de l'EPUB (`bookStyle` de cosmos.json, #258) ; le choisir règle aussi la lettrine (`print.dropCap`). */
+  bookStyle: BookStyle;
+  setBookStyle: (style: BookStyle) => void;
   /** Style des images générées du projet (`imageStyle` de cosmos.json, #208, #209), hors historique comme `print`. */
   imageStyle: ImageStyleSetting;
   setImageStyle: (patch: Partial<ImageStyleSetting>) => void;
@@ -2926,6 +2930,12 @@ export const useCosmos = create<CosmosState>((set, get) => {
       const next = { ...get().coverDesign, ...patch };
       if (JSON.stringify(next) === JSON.stringify(get().coverDesign)) return;
       set({ coverDesign: next });
+      touch();
+    },
+    bookStyle: DEFAULT_BOOK_STYLE,
+    setBookStyle: (style) => {
+      if (style === get().bookStyle) return;
+      set({ bookStyle: style, print: { ...get().print, dropCap: BOOK_STYLE_SPECS[style].dropCap } });
       touch();
     },
     bibleExport: DEFAULT_BIBLE_EXPORT,

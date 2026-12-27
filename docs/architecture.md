@@ -278,6 +278,7 @@ src/
   export/               Exports du manuscrit et de la bible, fabriqués dans l'app (aucun outil externe)
     doc.ts              Modèle de document commun (chapitres, blocs) ; HTML des cartes et du manuscrit → blocs
     text.ts             Markdown, Word (.docx) et EPUB 3
+    epubCover.ts        Couverture de l'EPUB (#257) : le premier plat du livre broché en JPEG ; projectCover.ts : celle du projet ouvert
     zip.ts              Archive ZIP sans compression, pour le .docx et le .epub
     prose.ts            Mise en page du PDF au format manuscrit, Shunn si `ExportDoc.shunn` (pure, testée)
     pdf.ts              Dessin du PDF (pdf-lib, chargé à la demande)
@@ -285,6 +286,8 @@ src/
     paperback.ts        Livre broché KDP : césure, lignes justifiées, pages (belles pages, folios, titres courants, sommaire), gabarit de couverture (pur, testé)
     paperbackPdf.ts     Dessin du livre broché et du gabarit (Crimson Text, motifs `hyphen`, chargés à la demande)
     coverDesign.ts      Réglages de la couverture complète (`coverDesign` de cosmos.json, #78) : cadrage, place du titre, titre déjà sur l'image, fond de la quatrième, couleur du dos, présentation de l'auteur, ombre, police (léger, lu par le store)
+    bookStyles.ts       Styles du livre (`bookStyle` de cosmos.json, #258) : polices, interligne, numéro de chapitre, lettrine et séparateur de Classique, Littéraire, Contemporain et Imaginaire (léger, lu par le store)
+    epubStyles.ts       Les mêmes styles dans l'EPUB (#259) : en-tête de chapitre, séparateur, feuilles de style
     coverFonts.ts       Polices du titre et du nom de la couverture complète (#78, lot 2) : six jeux, hauteur des capitales, jeu conseillé par genre (`GENRE_FONTS`), repli sur le classique (`coverFontFor`) (pur)
     fullCover.ts        Couverture complète KDP (#78) : cadrage de l'image, titre et nom du premier plat, texte du dos, quatrième hors du code-barres, contrôles (résolution, texte trop long, titre), encre lisible (pur, testé)
     coverImage.ts       Image du premier plat préparée dans le navigateur : cadrée, en JPEG, couleur du bord, lumière des zones du titre et du nom, fond flouté de la quatrième (chargé à la demande)

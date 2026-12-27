@@ -4329,6 +4329,77 @@ const scenarios = [
     },
   },
   {
+    name: "EPUB (#257) : couverture du livre broché en première page, repères et accessibilité, fichier relu",
+    async run(h) {
+      const { page } = h;
+      const fs = await import("node:fs");
+      const { strFromU8, unzipSync } = await import("fflate");
+      const epub = async () => {
+        await page.getByRole("button", { name: "Exporter", exact: true }).click();
+        const download = page.waitForEvent("download", { timeout: 60_000 });
+        await page.locator(".export-panel").getByRole("button", { name: /^Liseuse/ }).first().click();
+        return fs.readFileSync(await (await download).path());
+      };
+      await h.example();
+      const book = await epub();
+      if (process.env.E2E_KEEP) fs.writeFileSync(join(process.env.E2E_KEEP, "exemple.epub"), book);
+      const entries = unzipSync(new Uint8Array(book));
+      const text = (path) => strFromU8(entries[path]);
+      assert(text("OEBPS/content.opf").includes('properties="cover-image"'), "la couverture n'est pas déclarée");
+      assert(text("OEBPS/content.opf").includes("schema:accessibilitySummary"), "pas de résumé d'accessibilité");
+      assert(/<img src="images\/cover.jpg" alt="[^"]+"/.test(text("OEBPS/cover.xhtml")), "la première page ne montre pas la couverture décrite");
+      assert(text("OEBPS/nav.xhtml").includes('epub:type="landmarks"'), "pas de repères de navigation");
+      // Dimensions lues dans le JPEG (marqueur SOF) : le premier plat seul, en hauteur, à 1600 px de large.
+      const jpg = Buffer.from(entries["OEBPS/images/cover.jpg"]);
+      let at = 2;
+      while (jpg[at] === 0xff && !(jpg[at + 1] >= 0xc0 && jpg[at + 1] <= 0xc2)) at += 2 + jpg.readUInt16BE(at + 2);
+      const [height, width] = [jpg.readUInt16BE(at + 5), jpg.readUInt16BE(at + 7)];
+      assert(width === 1600 && height > 2300 && height < 2700, `couverture de ${width} × ${height}`);
+    },
+  },
+  {
+    name: "styles du livre (#258, #259) : aperçu et intérieur du livre broché, même style dans l'EPUB, choix gardé dans le projet",
+    async run(h) {
+      const { page } = h;
+      const fs = await import("node:fs");
+      const { strFromU8, unzipSync } = await import("fflate");
+      const keep = (name, data) => process.env.E2E_KEEP && fs.writeFileSync(join(process.env.E2E_KEEP, name), data);
+      const download = async (press) => {
+        const got = page.waitForEvent("download", { timeout: 60_000 });
+        await press();
+        return fs.readFileSync(await (await got).path());
+      };
+      await h.example();
+      const menu = page.locator(".export-panel");
+      for (const [style, h1] of [["imaginary", "<h1><span class=\"number\">Chapitre I</span>"], ["contemporary", "<h1><span class=\"number\">1</span>"], ["literary", "<h1><span class=\"number\">I</span>"], ["classic", "<h1><span class=\"number\">Chapitre 1</span>"]]) {
+        await page.getByRole("button", { name: "Exporter", exact: true }).click();
+        await menu.getByRole("button", { name: "Livre broché (KDP)…" }).click();
+        const panel = page.locator(".paperback-panel");
+        await panel.getByLabel("Style du livre").selectOption(style);
+        await page.waitForTimeout(500); // la mise en page repart après un court délai
+        const interior = panel.getByRole("button", { name: "Enregistrer l’intérieur (PDF)" });
+        await until(() => interior.isEnabled(), `le style ${style} ne se compose pas`, 20_000);
+        await until(() => panel.locator(".paperback-opening:not(.is-hidden):not(.is-working)").isVisible(), `pas d'aperçu du style ${style}`, 20_000);
+        assert((await panel.getByLabel("Lettrine au début des chapitres").isChecked()) === ["classic", "imaginary"].includes(style), `la lettrine ne suit pas le style ${style}`);
+        assert(!(await panel.getByText("Une police de ce style").isVisible()), `le style ${style} n'a pas toutes les lettres de l'exemple`);
+        if (process.env.E2E_KEEP) await panel.screenshot({ path: join(process.env.E2E_KEEP, `fenetre-${style}.png`) });
+        keep(`${style}.pdf`, await download(() => interior.click()));
+        await panel.getByRole("button", { name: "Fermer" }).click();
+        await page.getByRole("button", { name: "Exporter", exact: true }).click();
+        assert((await menu.getByLabel("Style du livre (EPUB et broché)").inputValue()) === style, "le menu Exporter ne montre pas le style choisi");
+        if (process.env.E2E_KEEP) await menu.screenshot({ path: join(process.env.E2E_KEEP, "menu.png") });
+        const book = await download(() => menu.getByRole("button", { name: /^(Liseuse|EPUB)/ }).first().click());
+        keep(`${style}.epub`, book);
+        const entries = unzipSync(new Uint8Array(book));
+        assert(Object.entries(entries).some(([path, data]) => /ch\d+\.xhtml$/.test(path) && strFromU8(data).includes(h1)), `l'EPUB n'a pas l'en-tête du style ${style}`);
+        const fonts = Object.keys(entries).filter((path) => path.endsWith(".ttf")).length;
+        assert(fonts === (["imaginary", "contemporary"].includes(style) ? 1 : 0), `${fonts} police(s) dans l'EPUB ${style}`);
+        if (style !== "classic") await h.saved((f) => JSON.parse(f["cosmos.json"] ?? "{}").bookStyle === style, `bookStyle ${style} n'est pas enregistré`);
+      }
+      await h.saved((f) => !("bookStyle" in JSON.parse(f["cosmos.json"] ?? "{}")), "Classique ne devrait rien écrire");
+    },
+  },
+  {
     name: "Bible (#52) : une couverture importée sous le titre du projet, enregistrée dans pitch.visuel, retirée par son menu",
     async run(h) {
       const { page } = h;

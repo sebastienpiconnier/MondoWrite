@@ -6,7 +6,7 @@ import type { ProjectKind, CardType } from "../types";
 import { CARD_TYPES } from "../types";
 import { vocab } from "../vocab";
 import { chapterNumbers, chapterOf, type Plan } from "../plan";
-import { bookOrder, isPageKind } from "../book";
+import { bookOrder, isFront, isPageKind } from "../book";
 import { SCENE_BREAK, bibleDoc, htmlToBlocks, manuscriptDoc, type ExportDoc, numberFootnotes } from "./doc";
 import type { BookDoc, BookSection } from "./paperback";
 import { countWords, isBlank } from "../manuscript";
@@ -51,11 +51,13 @@ export function manuscriptOf(s: ProjectDocSource, ctx: DocContext, contact: stri
   return manuscriptDoc({ ...info(s, ctx), ...(contact.length > 0 ? { contact } : {}) }, order, cards, s.manuscript, t.manuscript.untitled, (id) => {
     // Page du livre (dédicace, prologue…) : un chapitre à elle seule, sous son nom.
     const page = cards.find((c) => c.id === id)?.page;
-    if (isPageKind(page)) return { id: `page:${id}`, title: t.book.kinds[page] };
+    // Avant le récit, sauf le prologue qui en fait partie.
+    if (isPageKind(page)) return { id: `page:${id}`, title: t.book.kinds[page], ...(isFront(page) && page !== "prologue" ? { front: true } : {}) };
     const chapter = chapterOf(s.plan, id);
     if (!chapter) return null;
     const n = numbers.get(chapter.id) ?? 0;
-    return { id: chapter.id, title: chapter.title.trim() ? fmt(t.chapters.numberedTitle, { n, title: chapter.title.trim() }) : fmt(t.chapters.numbered, { n }) };
+    const title = chapter.title.trim();
+    return { id: chapter.id, title: title ? fmt(t.chapters.numberedTitle, { n, title }) : fmt(t.chapters.numbered, { n }), head: { label: fmt(t.chapters.numbered, { n }), title, number: n } };
   });
 }
 
@@ -101,7 +103,7 @@ export function bookOf(s: ProjectDocSource, ctx: DocContext, year: number): Book
     } else if (chapter) {
       const n = numbers.get(chapter.id) ?? 0;
       const title = chapter.title.trim();
-      sections.push({ key: chapter.id, kind: "chapter", label: fmt(t.chapters.numbered, { n }), title, toc: title ? fmt(t.chapters.numberedTitle, { n, title }) : fmt(t.chapters.numbered, { n }), blocks });
+      sections.push({ key: chapter.id, kind: "chapter", label: fmt(t.chapters.numbered, { n }), title, toc: title ? fmt(t.chapters.numberedTitle, { n, title }) : fmt(t.chapters.numbered, { n }), blocks, ...(n ? { number: n } : {}) });
     } else {
       const title = card?.title.trim() || t.manuscript.untitled;
       sections.push({ kind: "chapter", label: "", title, toc: title, blocks });
