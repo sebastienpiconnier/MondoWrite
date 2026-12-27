@@ -1,3 +1,5 @@
+import { ViewPill } from "./ViewPill";
+import { useSaveTick } from "./useSaveTick";
 import { useEffect, useRef, useState } from "react";
 import { useCosmos, type View } from "../store";
 import { BrandMark, Wordmark } from "./BrandMark";
@@ -42,7 +44,8 @@ export function TopBar() {
   const view = useCosmos((s) => s.view);
   const setView = useCosmos((s) => s.setView);
   const status = useCosmos((s) => s.status);
-  const save = useCosmos((s) => s.save);
+  const save = useCosmos((s) => s.saveNow);
+  const tick = useSaveTick();
   const closeProject = useCosmos((s) => s.closeProject);
   const title = useCosmos((s) => s.title);
   const setTitle = useCosmos((s) => s.setTitle);
@@ -100,6 +103,7 @@ export function TopBar() {
       </div>
 
       <nav className="views" aria-label={t.views.aria}>
+        <ViewPill index={VIEWS.indexOf(current)} />
         {VIEWS.map((v) => (
           <button
             key={v}
@@ -130,12 +134,17 @@ export function TopBar() {
         {/* Statut d'enregistrement (l'app enregistre seule) : un clic enregistre tout de suite, comme Ctrl ou Cmd + S.
             Tous les libellés sont empilés (un seul visible) : la largeur ne change pas d'un statut à l'autre.
             Barre compacte : un point seulement quand ce n'est pas enregistré (le nom reste dans l'infobulle). */}
-        <button type="button" className={`status status-${status}`} title={`${t.status[status]} · ${t.actions.saveHint}`} aria-label={`${t.status[status]}, ${t.actions.save}`} onClick={save}>
+        <button type="button" className={`status status-${status}${tick ? " has-tick" : ""}`} title={`${t.status[status]} · ${t.actions.saveHint}`} aria-label={`${t.status[status]}, ${t.actions.save}`} onClick={save}>
           {(Object.keys(t.status) as (keyof typeof t.status)[]).map((key) => (
             <span key={key} aria-hidden="true" className={key === status ? "is-current" : undefined}>
               {t.status[key]}
             </span>
           ))}
+          {tick > 0 && (
+            <svg className="status-tick" key={tick} viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M5 12.5l4.5 4.5L19 7.5" />
+            </svg>
+          )}
           <span className="sr-only" role="status">
             {t.status[status]}
           </span>

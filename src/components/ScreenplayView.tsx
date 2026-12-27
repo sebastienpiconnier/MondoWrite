@@ -2,6 +2,7 @@
 // « Dans cette scène ». Le texte vit dans scenario.fountain (store.screenplay) : l'éditeur en est
 // une lecture, reconvertie en modèle un court instant après chaque modification.
 
+import { useReorderMotion } from "../motion";
 import { HolderFilterSelect, SceneReservation, SceneShareMark } from "./SceneReservation";
 import { deviceId } from "../projectLock";
 import { keptByHolder, sceneHolders, type HolderFilter } from "../reservations";
@@ -607,6 +608,8 @@ function ScreenplayViewBody({ screenplay }: { screenplay: Screenplay }) {
 
   const elements = useMemo(() => screenplay?.elements ?? [], [screenplay]);
   const scenes = useMemo(() => listScenes(elements), [elements]);
+  const sceneListRef = useRef<HTMLElement>(null);
+  useReorderMotion(sceneListRef, useMemo(() => scenes.map((s) => s.cardId ?? "").join(" "), [scenes]));
   // Tout le scénario d'une série : la liste des scènes reprend le découpage en saisons et en épisodes (un épisode
   // encore vide y paraît aussi, on y va d'un clic). Dans un épisode ouvert, ses seules scènes.
   const episodeLabel = useEpisodeLabel();
@@ -1677,7 +1680,7 @@ function ScreenplayViewBody({ screenplay }: { screenplay: Screenplay }) {
           num={num}
         />
       )}
-      <nav className="sp-scenes ms-scenes" data-native-reorder aria-label={sp.scenesAria}>
+      <nav ref={sceneListRef} className="sp-scenes ms-scenes" data-native-reorder aria-label={sp.scenesAria}>
         <EpisodePicker beforeSwitch={emit} onNotice={(text) => setNotice({ text })} />
         {/* Même en-tête que le volet du Manuscrit (#58). */}
         <h2 className="sp-box-title">{sp.scenesTitle}</h2>
@@ -1856,6 +1859,7 @@ function ScreenplayViewBody({ screenplay }: { screenplay: Screenplay }) {
           ) : ((s: (typeof scenes)[number], k: number) => !listed(s) ? null : (
             <li
               key={s.index}
+              data-flip={s.cardId || undefined}
               className={`${dragScene === s.index ? "is-dragged" : ""}${overScene === s.index && dragScene !== s.index ? " is-over" : ""}${plotColor(s.cardId).className}`}
               style={plotColor(s.cardId).style}
               title={plotColor(s.cardId).label}

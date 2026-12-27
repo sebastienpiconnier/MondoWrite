@@ -2,6 +2,7 @@
 // canevas reste léger même avec un long manuscrit), et un éditeur dans la carte agrandie. C'est le même
 // texte que dans la vue Manuscrit (manuscrit/<id>.md) : rien n'est recopié.
 
+import { expandCard } from "../motion";
 import { useHeldBy, useReadOnlyScene } from "./heldScenes";
 import { HeldNote } from "./PersonChip";
 import { useStableEditor } from "./useStableEditor";
@@ -68,7 +69,7 @@ export function DraftPreview({ card, className = "" }: { card: CardData; classNa
       type="button"
       className={`draft-preview ${className}${excerpt ? "" : " is-empty"}`}
       aria-label={fmt(t.draft.write, { title })}
-      onClick={() => useCosmos.getState().expandCard(card.id)}
+      onClick={() => expandCard(card.id)}
     >
       {excerpt ? <span className="draft-text">{excerpt}</span> : <span className="draft-text">{t.draft.empty}</span>}
       {words > 0 && (

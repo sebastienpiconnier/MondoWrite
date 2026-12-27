@@ -9,10 +9,11 @@ const PHONE = 720;
 /** Marge gardée entre les blocs, pour ne pas basculer d'une ligne à deux au pixel près. */
 const SLACK = 8;
 
-/** Largeur naturelle d'une rangée d'éléments : du bord gauche du premier au bord droit du dernier. */
+/** Largeur naturelle d'une rangée d'éléments : du bord gauche du premier au bord droit du dernier. La pastille des vues
+ *  (ViewPill.tsx), posée derrière un seul bouton, ne compte pas : comptée, les vues passaient sur le logo de l'iPad. */
 function rowWidth(el: Element | null): number {
   if (!el || el.children.length === 0) return 0;
-  const kids = [...el.children].filter((k) => (k as HTMLElement).offsetParent !== null);
+  const kids = [...el.children].filter((k) => (k as HTMLElement).offsetParent !== null && !k.classList.contains("view-pill"));
   if (kids.length === 0) return 0;
   const first = kids[0].getBoundingClientRect();
   const last = kids[kids.length - 1].getBoundingClientRect();

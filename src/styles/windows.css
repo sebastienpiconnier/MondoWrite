@@ -1,0 +1,57 @@
+/* Fenêtres (<dialog>), une seule façon de faire (#263) : la croix ferme, le bouton sombre agit. Une fenêtre à lire n'a pas
+   de pied ; une fenêtre avec une action a son bouton en bas à droite, « Annuler » à sa gauche. Le rouge plein est réservé à
+   ce qui ne s'annule pas. Voir « Fenêtres » dans docs/pieges.md. */
+.app-dialog { width: min(var(--dialog-m), calc(100vw - 32px)); max-height: 88vh; max-height: 88dvh; padding: var(--dialog-pad); border: 0; border-radius: var(--r-dialog); background: var(--surface); color: var(--ink); box-shadow: var(--shadow-pop); overflow: auto; }
+.app-dialog::backdrop { background: var(--backdrop); }
+.app-dialog h2 { margin: 0 0 12px; font: 700 22px var(--font-display); }
+.app-dialog h3 { margin: 16px 0 6px; font: 600 12px var(--font-ui); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); }
+
+/* Trois largeurs, pas une de plus (#264). Sans classe ici : la moyenne. */
+.app-dialog:is(.is-replace, .is-goto, .is-confirm, .tpl-manage, .scriv-choice), .app-dialog.is-photos:has(.photos-key) { width: min(var(--dialog-s), calc(100vw - 32px)); }
+.app-dialog:is(.is-paperback, .is-profile, .is-vrac, .is-backups, .is-web-page) { width: min(var(--dialog-m), calc(100vw - 32px)); }
+.app-dialog:is(.is-stats, .is-photos, .is-document) { width: min(var(--dialog-l), calc(100vw - 32px)); }
+
+/* La croix : une rangée sans hauteur, collée en haut de la fenêtre qui défile. Le titre lui laisse sa place. */
+.dialog-close { position: sticky; top: 0; z-index: 5; height: 0; display: flex; justify-content: flex-end; }
+.dialog-close button { flex: none; width: 44px; height: 44px; margin: -8px -8px 0 0; display: grid; place-items: center; border: 0; border-radius: 999px; background: var(--ground); color: var(--ink); cursor: pointer; }
+@media (any-hover: hover) { .dialog-close button:hover { background: var(--hover); } }
+.app-dialog:has(> .dialog-close) :is(h2, .photos-head, .stats-part) { padding-inline-end: 52px; }
+/* Le ⋯ d'une scène agrandie se pose à gauche de la croix, pas dessous. */
+.app-dialog.is-card .expanded-status { padding-inline-end: 52px; }
+.app-dialog.is-document > .dialog-close { position: absolute; top: 8px; right: 12px; height: auto; }
+.app-dialog.is-document > .dialog-close button { margin: 0; }
+.app-dialog.is-document .document-viewer-head { padding-inline-end: 68px; }
+.app-dialog.is-document h2 { padding: 0; }
+/* Exports à deux colonnes : la croix est sur l'aperçu, elle s'en détache. */
+.app-dialog.is-script-pdf .dialog-close button { background: var(--surface); box-shadow: var(--shadow-card); }
+.gallery-dialog .dialog-close button { margin: 6px 6px 0 0; }
+
+/* Pied d'une fenêtre avec une action : collé au bas pendant le défilement, il descend sur la marge de la fenêtre pour que
+   rien ne passe dessous. */
+.app-dialog-actions, .replace-actions { justify-content: flex-end; }
+.app-dialog-actions { grid-column: 1 / -1; margin-top: 18px; }
+.app-dialog :is(.app-dialog-actions, .replace-actions, .spdf-actions) { position: sticky; bottom: calc(var(--dialog-pad) * -1); z-index: 4; margin-inline: -4px; margin-bottom: calc(var(--dialog-pad) * -1); padding: 12px 4px var(--dialog-pad); background: var(--surface); }
+/* Ce qui reçoit le focus au clavier, ou une rangée déposée, s'arrête avant la croix et le pied au lieu de passer dessous. */
+.app-dialog:has(.app-dialog-actions, .replace-actions, .spdf-actions) { scroll-padding-block: 56px 96px; }
+/* Une rangée est en train de glisser (trackReorderDrag.ts) : rien ne couvre celles d'en haut ni d'en bas. */
+.app-dialog[data-reordering] :is(.app-dialog-actions, .replace-actions, .spdf-actions) { position: static; }
+.app-dialog[data-reordering] .dialog-close { visibility: hidden; }
+.app-dialog.is-confirm .app-dialog-actions, .backups-confirm .app-dialog-actions { position: static; margin-inline: 0; margin-bottom: 0; padding: 0; }
+.app-dialog :is(.spdf-actions, .paperback-actions) { border-top: 1px solid var(--line); }
+.assistant-actions button.is-danger { border-color: transparent; background: var(--danger); color: var(--surface); font-weight: 600; }
+
+/* Téléphone : une feuille en bas de l'écran, au-dessus du clavier, à portée du pouce. La carte agrandie, l'export de la Bible et
+   la liseuse gardent tout l'écran. */
+@media (max-width: 720px) {
+  .app-dialog:not(.is-card, .is-bible-export, .is-document) {
+    width: 100vw; max-width: 100vw; margin: auto 0 var(--keyboard-h, 0px); border-radius: var(--r-dialog) var(--r-dialog) 0 0;
+    max-height: calc(100vh - 48px); max-height: calc(100dvh - var(--keyboard-h, 0px) - max(24px, env(safe-area-inset-top)));
+    --dialog-pad: 20px;
+    padding-bottom: max(var(--dialog-pad), env(safe-area-inset-bottom));
+  }
+  /* L'export de la Bible et le PDF occupent tout l'écran. */
+  .app-dialog:is(.is-bible-export, .is-document) { width: 100vw; max-width: 100vw; margin: 0; border-radius: 0; }
+  /* L'action sur toute la largeur, la première sous le pouce ; « Annuler » dessous. */
+  .app-dialog :is(.app-dialog-actions, .replace-actions, .spdf-buttons, .paperback-row) { flex-direction: column-reverse; align-items: stretch; }
+  .app-dialog :is(.app-dialog-actions, .replace-actions, .spdf-buttons, .paperback-row) button { min-height: 48px; }
+}

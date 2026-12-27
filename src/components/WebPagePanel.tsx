@@ -167,9 +167,9 @@ export function WebPagePanel() {
           <p className="spdf-status" role="status">
             {message}
           </p>
-          <div className="spdf-buttons">
-            <button type="button" className="spdf-close" onClick={() => useCosmos.getState().setDialog(null)}>
-              {t.gallery.close}
+          <div className="spdf-buttons assistant-actions">
+            <button type="button" onClick={() => useCosmos.getState().setDialog(null)}>
+              {t.ai.cancel}
             </button>
             <button type="submit" className="is-primary" disabled={saving || !file}>
               {k.save}

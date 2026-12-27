@@ -5,6 +5,7 @@
 // Chapitres : dans chaque case, les scènes se regroupent par chapitre. Le menu « Chapitre » d'une scène
 // la range dans un chapitre, ou en commence un nouveau à cette scène (le précédent s'arrête juste avant).
 
+import { useReorderMotion } from "../motion";
 import { ReorderHandle } from "./ReorderHandle";
 import { usePlotColor } from "./usePlotColor";
 import { useInteractive } from "../interactive/useInteractive";
@@ -154,6 +155,7 @@ export function Plan() {
   };
 
   const order = arranged.beats.flatMap((b) => b.ids);
+  useReorderMotion(rootRef, [...arranged.beats.map((b) => `${b.key}:${b.ids.join(" ")}`), arranged.unplaced.join(" ")].join("|"));
   // Les scènes occupent les premiers indices. Chaque case, même vide, et la zone « À placer »
   // restent des cibles de dépôt pour la poignée, comme pour le glisser de ligne entière.
   const firstBeatTarget = order.length;
@@ -219,6 +221,7 @@ export function Plan() {
       <li
         key={id}
         data-scene={id}
+        data-flip={id}
         data-reorder-index={bySection ? undefined : beat === null ? unplacedTarget : at}
         className={`sq-scene plan-scene${dragged === id ? " is-dragged" : ""}${over === id && dragged !== id ? " is-over" : ""}${plotColor(id).className}`}
         style={plotColor(id).style}
@@ -425,6 +428,7 @@ export function Plan() {
           return (
           <section
             key={beat.key}
+            data-flip={`beat:${beat.key}`}
             data-reorder-index={bySection ? undefined : firstBeatTarget + beatIndex}
             className={`plan-beat${free ? "" : " is-beat"}${isGroup ? " is-group" : ""}${level > 1 ? ` level-${level}` : ""}${over === beat.key ? " is-over" : ""}`}
             aria-labelledby={`plan-${beat.key}`}
@@ -489,7 +493,7 @@ export function Plan() {
         })}
 
         {!free && (
-          <section data-reorder-index={unplacedTarget} className={`plan-beat is-unplaced${over === "unplaced" ? " is-over" : ""}`} aria-labelledby="plan-unplaced" {...dropOn("unplaced", null)}>
+          <section data-flip="unplaced" data-reorder-index={unplacedTarget} className={`plan-beat is-unplaced${over === "unplaced" ? " is-over" : ""}`} aria-labelledby="plan-unplaced" {...dropOn("unplaced", null)}>
             <h2 id="plan-unplaced">
               {p.unplaced}
               {arranged.unplaced.length > 0 && <span className="plan-count">{arranged.unplaced.length}</span>}

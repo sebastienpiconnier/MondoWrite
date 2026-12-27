@@ -142,11 +142,11 @@ export function BackupsDialog() {
       {asking && (
         <div className="backups-confirm" role="alertdialog" aria-labelledby="backups-confirm-text">
           <p id="backups-confirm-text">{asking.text}</p>
-          <div className="app-dialog-actions">
-            <button type="button" className="ghost-button" autoFocus onClick={() => setAsking(null)}>
+          <div className="assistant-actions app-dialog-actions">
+            <button type="button" autoFocus onClick={() => setAsking(null)}>
               {b.removeNo}
             </button>
-            <button type="button" className="ghost-button is-danger" onClick={() => void removeAsked()}>
+            <button type="button" className="is-danger" onClick={() => void removeAsked()}>
               {b.removeYes}
             </button>
           </div>

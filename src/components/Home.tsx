@@ -1,6 +1,7 @@
 // Écran d'accueil : on choisit le projet sur lequel travailler, ou on en crée un.
 // Affiché à chaque lancement et depuis le bouton « Projets » de la barre du haut.
 
+import { DialogClose } from "./DialogClose";
 import { copyNotice, lastProjectCopy, webSince, type CopyNotice } from "../webCopyReminder";
 import { openGuide, openVideos } from "../help";
 import { LoadingProject } from "./LoadingProject";
@@ -23,7 +24,7 @@ import { LIST_TOOLS_MIN, PROJECT_SORTS, hasBothKinds, listProjects, readListPref
 import { readSpot } from "../resume";
 import { vocab } from "../vocab";
 import { useProjectCover } from "../projectCovers";
-import { BookIcon, ClapIcon, CloseIcon, CloudIcon, CloudOffIcon, FolderIcon, GridIcon, HelpIcon, HiddenIcon, HistoryIcon, ImportIcon, ListIcon, PersonIcon, PlayIcon, PlusIcon, SearchIcon, ShelfIcon, SparkIcon, VideoIcon } from "./HomeIcons";
+import { BookIcon, ClapIcon, CloudIcon, CloudOffIcon, FolderIcon, GridIcon, HelpIcon, HiddenIcon, HistoryIcon, ImportIcon, ListIcon, PersonIcon, PlayIcon, PlusIcon, SearchIcon, ShelfIcon, SparkIcon, VideoIcon } from "./HomeIcons";
 
 export function Home() {
   const t = useT();
@@ -517,12 +518,8 @@ export function Home() {
       <dialog ref={newDialog} className="app-dialog home-dialog" aria-labelledby={ids.fresh + "d"} onClose={() => setCreating(false)}>
         {creating && (
           <>
-            <div className="home-dialog-head">
-              <h2 id={ids.fresh + "d"}>{h.newTitle}</h2>
-              <button type="button" className="icon-button" aria-label={h.newClose} title={h.newClose} onClick={() => setCreating(false)}>
-                <CloseIcon />
-              </button>
-            </div>
+            <DialogClose label={h.newClose} onClose={() => setCreating(false)} />
+            <h2 id={ids.fresh + "d"}>{h.newTitle}</h2>
             <p className="sp-empty">{h.newHint}</p>
             {newForm}
           </>
@@ -535,13 +532,13 @@ export function Home() {
           <>
             <h2 id={ids.kind + "c"}>{h.removeTitle}</h2>
             <p>{storage.canPickFolder ? fmt(h.removeAskPc, { title: nameOf(askingProject), folder: storage.kind === "tauri" ? askingProject.id : askingProject.name }) : fmt(h.removeAsk, { title: nameOf(askingProject) })}</p>
-            <div className="home-buttons app-dialog-actions">
-              <button type="button" className="ghost-button" autoFocus onClick={() => setAsking(null)}>
+            <div className="assistant-actions app-dialog-actions">
+              <button type="button" autoFocus onClick={() => setAsking(null)}>
                 {h.removeNo}
               </button>
               <button
                 type="button"
-                className="ghost-button is-danger"
+                className="is-danger"
                 disabled={busy}
                 onClick={() =>
                   run(async () => {

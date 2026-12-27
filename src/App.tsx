@@ -83,7 +83,7 @@ export function App() {
   const saveError = useCosmos((s) => s.saveError);
   const closeProject = useCosmos((s) => s.closeProject);
   const start = useCosmos((s) => s.start);
-  const save = useCosmos((s) => s.save);
+  const save = useCosmos((s) => s.saveNow);
   const lockedBy = useCosmos((s) => s.lockedBy);
   const takeOver = useCosmos((s) => s.takeOver);
   // App de bureau : une nouvelle version est cherchée peu après le lancement (une fois par jour au plus).

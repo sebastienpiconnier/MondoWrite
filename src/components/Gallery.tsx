@@ -5,6 +5,7 @@
 // carte, des notes sur ce qu'elle montre ; pour un personnage, l'âge apparent et l'apparence pour sa fiche
 // (à accepter un par un) et quelques notes. Rien n'entre dans la fiche sans un clic de l'auteur.
 
+import { DialogClose } from "./DialogClose";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useCosmos } from "../store";
 import { aiConfig, useSettings } from "../settings";
@@ -233,6 +234,7 @@ export function Gallery({ card }: { card: CardData }) {
           step(e.key === "ArrowLeft" ? -1 : 1);
         }}
       >
+        {open && <DialogClose label={g.close} onClose={() => setOpen(null)} />}
         {open && openUrl && (
           <div className="gallery-dialog-view">
             <img src={openUrl} alt={fmt(g.photoAlt, { n: photos.indexOf(open) + 1, name })} />
@@ -280,9 +282,6 @@ export function Gallery({ card }: { card: CardData }) {
               {g.remove}
             </button>
           )}
-          <button type="button" onClick={() => setOpen(null)}>
-            {g.close}
-          </button>
         </div>
       </dialog>
     </section>

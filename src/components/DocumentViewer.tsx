@@ -50,11 +50,6 @@ export function DocumentViewer() {
         {state.kind === "ready" && (
           <span className="document-viewer-count">{state.doc.numPages === 1 ? t.onePage : fmt(t.pages, { n: state.doc.numPages })}</span>
         )}
-        <form method="dialog">
-          <button type="submit" className="ghost-button" autoFocus>
-            {t.close}
-          </button>
-        </form>
       </div>
       <div className="document-viewer-pages">
         {state.kind === "loading" && <p className="sp-empty">{t.loading}</p>}

@@ -2,6 +2,7 @@
 // au doigt, ou bouton « + »), on tire un fil d'un point de connexion vers une autre
 // carte, on double-clique (ou touche, sur écran tactile) un fil pour l'étiqueter.
 
+import { expandCard } from "../motion";
 import { useStructureHolder } from "./StructureNotice";
 import { EDITABLE, eventElement } from "../eventTarget";
 import { isCardCopy } from "../cardClipboard";
@@ -109,6 +110,9 @@ const MAX_ZOOM = 2;
 const REVEAL_ZOOM = 1;
 /** Au-delà de ce nombre de cartes, la mise en avant et le recentrage se font sans animation. */
 const LARGE_CANVAS = 150;
+/** Le canevas a déjà montré ses cartes depuis l'ouverture du projet : revenir du Plan ne les rejoue pas (#265). */
+let cardsShown = false;
+const OPENING_MS = 450;
 
 /** Cartes visées par Copier ou Dupliquer : celles choisies, sinon celle qui a le focus. */
 function chosenCards(target: HTMLElement | Element | null): string[] {
@@ -270,6 +274,16 @@ export function Toile() {
   // Carte à montrer dès l'ouverture du canevas : lue une fois, au montage.
   const [arrivedFor] = useState(() => !!useCosmos.getState().focusId);
   const wrapper = useRef<HTMLDivElement>(null);
+  // À l'ouverture d'un projet : la silhouette des cartes, puis leur contenu (motion.css).
+  const [opening, setOpening] = useState(() => !cardsShown);
+  useEffect(() => {
+    cardsShown = true;
+    const timer = window.setTimeout(() => setOpening(false), OPENING_MS);
+    return () => {
+      window.clearTimeout(timer);
+      if (useCosmos.getState().screen !== "project") cardsShown = false;
+    };
+  }, []);
   // Molette et trackpad : un seul gestionnaire (canvasWheel.ts). Pincement = zoom, même sur une carte ;
   // glissement à deux doigts = déplacement, sauf dans un contenu qui défile vraiment.
   useEffect(() => {
@@ -497,7 +511,7 @@ export function Toile() {
         const chosen = useCosmos.getState().nodes.filter((n) => n.selected);
         if (chosen.length === 1) {
           e.preventDefault();
-          useCosmos.getState().expandCard(chosen[0].id);
+          expandCard(chosen[0].id);
         }
         return;
       }
@@ -819,7 +833,7 @@ export function Toile() {
 
   return (
     <div
-      className={`toile${selectedCards + selectedFrames > 1 ? " has-multi" : ""}${spotlightId ? " has-spotlight" : ""}${nodes.length > LARGE_CANVAS ? " is-large" : ""}`}
+      className={`toile${selectedCards + selectedFrames > 1 ? " has-multi" : ""}${spotlightId ? " has-spotlight" : ""}${nodes.length > LARGE_CANVAS ? " is-large" : opening ? " is-opening" : ""}`}
       ref={wrapper}
       onDoubleClick={onDoubleClick}
       onPointerMove={(e) => {
@@ -882,7 +896,7 @@ export function Toile() {
           if (node.type !== "card") return;
           const target = event.target as HTMLElement;
           if (target.closest(".card-title, .card-body:not(.is-scene), textarea, input, button, a, [contenteditable=true], .card-links")) return;
-          useCosmos.getState().expandCard(node.id);
+          expandCard(node.id);
         }}
         // Clic droit sur une carte, hors de son texte (le menu du navigateur y reste, pour l'orthographe) : son menu.
         onNodeContextMenu={(event, node) => {

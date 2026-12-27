@@ -209,7 +209,7 @@ export function VracDialog() {
           </button>
         ) : (
           <button type="button" onClick={() => useCosmos.getState().setDialog(null)}>
-            {t.close}
+            {t.cancel}
           </button>
         )}
         {rows ? (

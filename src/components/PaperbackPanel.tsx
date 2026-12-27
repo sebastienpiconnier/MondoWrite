@@ -269,7 +269,7 @@ export function PaperbackPanel() {
         </button>
         <div className="paperback-row">
           <button type="button" onClick={() => useCosmos.getState().setDialog(null)}>
-            {t.gallery.close}
+            {t.ai.cancel}
           </button>
           <button type="button" className="is-primary" disabled={state.kind !== "ready" || saving} onClick={() => void save("interior")}>
             {k.saveInterior}

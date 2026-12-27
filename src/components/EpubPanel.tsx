@@ -124,7 +124,7 @@ export function EpubPanel() {
       <div className="assistant-actions replace-actions paperback-actions">
         <div className="paperback-row">
           <button type="button" onClick={() => useCosmos.getState().setDialog(null)}>
-            {t.gallery.close}
+            {t.ai.cancel}
           </button>
           <button type="button" className="is-primary" disabled={empty || saving} onClick={() => void save()}>
             {k.save}

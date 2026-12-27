@@ -477,6 +477,7 @@ const scenarios = [
       assert(JSON.stringify(await ids(beats.first())) === JSON.stringify(first.filter((id) => id !== first[4])), "la case de départ a changé d’ordre");
       assert(JSON.stringify(await ids(beats.nth(1))) === JSON.stringify(expected), "la scène n’est pas déposée après la destination");
       assert(await page.getByRole("menu").count() === 0, "le glisser a aussi ouvert le menu de la poignée");
+      await h.wait(400); // la scène déposée glisse encore jusqu'à sa place (#265)
       const moved = await source.boundingBox();
       await page.mouse.move(moved.x + moved.width / 2, moved.y + moved.height / 2);
       await page.mouse.down();
@@ -1301,7 +1302,7 @@ const scenarios = [
       assert((await inCard.count()) === 1, "la question est posée deux fois dans la carte agrandie");
       // Statistiques › Courbes : la courbe de Sarah, en score cumulé (une seule scène notée : trop peu pour la lire).
       // Fermée par sa croix : sous charge, Échap partait avant que la fenêtre ait le focus.
-      await page.locator("dialog[open] .expanded-close").click();
+      await page.locator("dialog[open] .dialog-close button").click();
       await until(async () => (await page.locator("dialog[open]").count()) === 0, "la carte agrandie ne se ferme pas");
       await h.view(4);
       await page.locator(".ms-meta").getByRole("button", { name: "Plus d’actions", exact: true }).click();
@@ -3877,7 +3878,7 @@ const scenarios = [
       await page.keyboard.type("Le bûcheron");
       await page.keyboard.press("Enter");
       await page.keyboard.type("Il coupe du bois.");
-      await page.locator("dialog[open] .expanded-close").tap();
+      await page.locator("dialog[open] .dialog-close button").tap();
       // Une seule carte de plus (pas de seconde carte née d'un double-clic fantôme).
       await until(async () => (await h.cards().count()) === before + 1, "pas exactement une carte de plus");
       await h.saved((f) => Object.values(f).some((v) => v.includes("Le bûcheron") && v.includes("Il coupe du bois.")), "la carte n'est pas enregistrée avec son titre et son texte");
@@ -4550,12 +4551,12 @@ const scenarios = [
         assert(!(await panel.getByText("Une police de ce style").isVisible()), `le style ${style} n'a pas toutes les lettres de l'exemple`);
         if (process.env.E2E_KEEP) await panel.screenshot({ path: join(process.env.E2E_KEEP, `fenetre-${style}.png`) });
         keep(`${style}.pdf`, await download(() => interior.click()));
-        await panel.getByRole("button", { name: "Fermer" }).click();
+        await page.locator("dialog[open] .dialog-close button").click();
         await page.getByRole("button", { name: "Exporter", exact: true }).click();
         await menu.getByRole("button", { name: "Livre numérique (EPUB)…" }).click();
         assert((await panel.getByLabel("Style du livre").inputValue()) === style, "la fenêtre de l'EPUB ne montre pas le style choisi");
         const book = await download(() => panel.getByRole("button", { name: "Enregistrer l’EPUB" }).click());
-        await panel.getByRole("button", { name: "Fermer" }).click();
+        await page.locator("dialog[open] .dialog-close button").click();
         keep(`${style}.epub`, book);
         const entries = unzipSync(new Uint8Array(book));
         assert(Object.entries(entries).some(([path, data]) => /ch\d+\.xhtml$/.test(path) && strFromU8(data).includes(h1)), `l'EPUB n'a pas l'en-tête du style ${style}`);
@@ -5483,7 +5484,7 @@ const scenarios = [
       await page.getByRole("button", { name: "Enregistrer l’EPUB" }).click();
       const epubFile = await gotEpub;
       const epub = { name: epubFile.suggestedFilename(), data: fs.readFileSync(await epubFile.path()) };
-      await page.locator(".paperback-panel").getByRole("button", { name: "Fermer" }).click();
+      await page.locator("dialog[open] .dialog-close button").click();
       assert(epub.name.endsWith(".epub") && epub.data.subarray(0, 2).toString() === "PK" && epub.data.includes("mimetype"), `EPUB du livre-jeu : ${epub.name}, ${epub.data.length} octets`);
       assert(epub.data.includes("rendez-vous au"), "le livre-jeu EPUB n'écrit pas « rendez-vous au »");
       // Livre-jeu imprimé : le livre broché (KDP) d'un roman interactif compose les sections à la suite.
@@ -5502,6 +5503,83 @@ const scenarios = [
       const ink = await exportFile("Ink (.ink)");
       const inkText = ink.data.toString("utf8");
       assert(ink.name.endsWith(".ink") && /^=== la_cour ===$/m.test(inkText) && inkText.includes("Descendre au puits"), `fichier Ink : ${ink.name}\n${inkText.slice(0, 300)}`);
+    },
+  },
+  {
+    name: "fenêtres : la même croix, Échap et le clic à côté (#263)",
+    async run(h) {
+      const { page } = h;
+      await h.example();
+      const store = (id) =>
+        page.evaluate(async (id) => {
+          const { useCosmos } = await import("/src/store.ts");
+          useCosmos.getState().setDialog(id);
+        }, id);
+      const open = page.locator("dialog.app-dialog[open]");
+      // Le voile, dans le coin : hors de toute fenêtre.
+      const outside = () => page.mouse.click(4, 4);
+      for (const id of ["stats", "shortcuts", "replace", "profile", "epub", "paperback", "bibleExport", "trash"]) {
+        await store(id);
+        await open.waitFor();
+        await until(async () => (await open.locator(".dialog-close button").count()) === 1, `la fenêtre « ${id} » n'a pas une croix, et une seule`);
+        const width = await open.evaluate((d) => d.offsetWidth);
+        assert([480, 760, 1040].includes(Math.round(width)), `la fenêtre « ${id} » n'a pas une des trois largeurs : ${width}`);
+        await open.locator(".dialog-close button").click();
+        await until(async () => (await open.count()) === 0, `la croix ne ferme pas « ${id} »`);
+        await store(id);
+        await open.waitFor();
+        await page.keyboard.press("Escape");
+        await until(async () => (await open.count()) === 0, `Échap ne ferme pas « ${id} »`);
+      }
+      // À lire seulement : le clic à côté ferme. Une saisie en cours ne se perd pas.
+      await store("stats");
+      await open.waitFor();
+      await outside();
+      await until(async () => (await open.count()) === 0, "le clic à côté ne ferme pas les statistiques");
+      await store("replace");
+      await open.locator("input").first().fill("loup");
+      await outside();
+      await h.wait(300);
+      assert((await open.locator("input").first().inputValue()) === "loup", "le clic à côté a perdu la saisie");
+      await page.keyboard.press("Escape");
+    },
+  },
+  {
+    name: "animations : elles jouent, puis se taisent si on les réduit (#265)",
+    async run(h) {
+      const { page } = h;
+      await h.example();
+      const id = await page.evaluate(() => [...document.querySelectorAll(".react-flow__node-card")].find((n) => n.getBoundingClientRect().top > 80).dataset.id);
+      const act = (id, what) =>
+        page.evaluate(
+          async ([id, what]) => {
+            const { useCosmos } = await import("/src/store.ts");
+            const s = useCosmos.getState();
+            if (what === "supprimer") s.deleteCard(id);
+            else if (what === "ranger") {
+              const rows = [...document.querySelectorAll(".ms-scenes [data-flip]")].map((e) => e.dataset.flip);
+              s.stepBookScene(rows[1], "up");
+            }
+            await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
+            return { ghost: document.querySelectorAll(".trash-ghost").length, rows: document.getAnimations().filter((a) => a.effect?.target?.dataset?.flip).length };
+          },
+          [id, what],
+        );
+      const undo = page.locator(".trash-notice").getByRole("button", { name: "Annuler" });
+      assert((await act(id, "supprimer")).ghost === 1, "la carte supprimée ne devient pas une corbeille");
+      await until(async () => (await page.locator(".trash-ghost").count()) === 0, "la copie de la carte reste à l'écran");
+      await undo.click();
+      await until(async () => (await h.node(id).count()) === 1, "« Annuler » ne rend pas la carte");
+      await until(async () => (await page.locator(".trash-ghost").count()) === 0, "la copie de la carte reste après « Annuler »");
+      await h.view(4);
+      await page.locator(".ms-scenes [data-flip]").nth(1).waitFor();
+      assert((await act(id, "ranger")).rows >= 2, "les scènes du manuscrit ne glissent pas à leur nouvelle place");
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await h.wait(500);
+      assert((await act(id, "ranger")).rows === 0, "une scène glisse malgré « Réduire les animations »");
+      await h.view(1);
+      await h.node(id).waitFor();
+      assert((await act(id, "supprimer")).ghost === 0, "la corbeille s'anime malgré « Réduire les animations »");
     },
   },
 ];

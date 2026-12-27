@@ -4563,7 +4563,7 @@ export const en: Messages = {
       sectionAria: "Section {n}",
       makeStart: "Make it the start",
     },
-    kindHint: "Scenes linked by choices, to read on screen or print as a gamebook. Experimental.",
+    kindHint: "Scenes linked by choices, to read on screen or print as a gamebook.",
     settingLabel: "Interactive novel",
     projectNote: "Interactive novel. Add choices at the end of a scene (⋯ menu of the Manuscript) or draw them on the canvas: drag an arrow from one scene to another, or drop it on empty space to create the next scene.",
     informal: "Address the reader informally",

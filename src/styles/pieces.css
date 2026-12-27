@@ -1,0 +1,27 @@
+/* Pièces communes (#264) : une seule version du bouton principal et des onglets, où qu'ils soient. Un nouvel endroit ajoute son
+   sélecteur ici, il ne redessine pas la pièce. */
+
+/* Bouton principal : un seul par fenêtre ou par groupe. */
+.home-create, .ghost-button.is-primary, .assistant-actions button.is-primary { min-height: 44px; padding: 0 18px; border: 1px solid transparent; border-radius: var(--r-control); background: var(--strong-bg); color: var(--strong-fg); font: inherit; font-size: 0.9375rem; font-weight: 600; cursor: pointer; }
+@media (any-hover: hover) { :is(.home-create, .ghost-button.is-primary, .assistant-actions button.is-primary):not(:disabled):hover { border-color: transparent; background: var(--strong-hover); } }
+:is(.home-create, .ghost-button.is-primary, .assistant-actions button.is-primary):disabled { opacity: 0.45; cursor: default; }
+
+/* Onglets : la pastille sombre sur une piste claire, comme la barre des vues. Trop longs, ils passent à la ligne. */
+.settings-tabs, .sq-modes, .search-modes, .side-tabs, .photos-sources, .bexp-themes { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 26px; background: var(--ground); }
+/* Sur le fond de l'app (Plan, Bible), la piste prend la couleur des surfaces. */
+.sq-modes { background: var(--surface); }
+.app-dialog .sq-modes, .assistant-panel .sq-modes { background: var(--ground); }
+:is(.settings-tabs, .sq-modes, .search-modes, .side-tabs, .photos-sources, .bexp-themes) button { min-height: 36px; padding: 4px 14px; border: 0; border-radius: 999px; background: transparent; color: var(--ink); font: inherit; font-size: 0.875rem; cursor: pointer; }
+@media (any-hover: hover) { :is(.settings-tabs, .sq-modes, .search-modes, .side-tabs, .photos-sources, .bexp-themes) button:not(:disabled, .is-current, .is-on, [aria-pressed="true"], [aria-checked="true"]):hover { background: var(--hover); } }
+:is(.settings-tabs, .sq-modes, .search-modes, .side-tabs, .photos-sources, .bexp-themes) button:is(.is-current, .is-on, [aria-pressed="true"], [aria-checked="true"]) { background: var(--strong-bg); color: var(--strong-fg); font-weight: 600; }
+:is(.search-modes, .side-tabs, .bexp-themes) button { flex: 1 1 auto; min-width: 0; padding-inline: 8px; white-space: nowrap; }
+.stats-tabs, .photos-sources { align-self: flex-start; width: fit-content; max-width: 100%; }
+@media (pointer: coarse) { :is(.settings-tabs, .sq-modes, .search-modes, .side-tabs, .photos-sources, .bexp-themes) button { min-height: 44px; } }
+
+/* Bulles posées sur le texte (note, glossaire, correcteur, réservation) : la même boîte ; le filet de couleur dit de quoi il s'agit. */
+.footnote-pop, .glossary-bubble, .lt-bubble, .held-bubble { border-radius: var(--r-float); box-shadow: var(--shadow-pop); }
+
+/* Champs des révisions : le style commun, plus celui du navigateur. */
+.rev-form :is(select, input) { padding: 0 12px; border: 1px solid var(--line-2); border-radius: var(--r-control); background: var(--surface); color: var(--ink); font: inherit; }
+.rev-form .revision-color-field select { padding-inline-start: 34px; }
+.rev-form :is(select, input):focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }

@@ -39,7 +39,7 @@ export function ConfirmChapter() {
             </button>
             <button
               type="button"
-              className="is-danger"
+              className="is-primary"
               onClick={() => {
                 useCosmos.getState().deletePlanChapter(chapter.id);
                 close();

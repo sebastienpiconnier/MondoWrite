@@ -9,6 +9,7 @@
 // scène encore vide, en fait l'ouverture d'un nouveau chapitre. Retour arrière dans la scène vide annule
 // la coupure. Une scène peut aussi devenir une page du livre (page de titre, dédicace, prologue…, voir book.ts).
 
+import { useReorderMotion } from "../motion";
 import { canInsertIntoScene, setCaretInserter } from "../insertCard";
 import { HolderFilterSelect, SceneReservation, SceneShareMark } from "./SceneReservation";
 import { deviceId } from "../projectLock";
@@ -179,6 +180,8 @@ export function Manuscript() {
   const cards = useMemo(() => nodes.map((n) => n.data), [nodes]);
   // Tout le livre : pages de début, récit dans l'ordre du Plan, pages de fin.
   const order = useMemo(() => bookOrder(nodes, plan), [nodes, plan]);
+  const sceneListRef = useRef<HTMLElement>(null);
+  useReorderMotion(sceneListRef, order.join(" "));
   const trash = useCosmos((s) => s.trash);
   const orphans = useMemo(() => orphanTexts(manuscript, order, trash.map((c) => c.id)), [manuscript, order, trash]);
   // Point de vue (1.13.0) : « Ses scènes en point de vue » ne garde dans le volet que les scènes d'un narrateur
@@ -772,7 +775,7 @@ export function Manuscript() {
       {focusMode && <FocusBar />}
       {focusMode && <FocusCounter text={words(sceneWords)} words={stats.words} num={num} />}
       <LanguageToolStatus status={lt.status} />
-      <nav className="sp-scenes ms-scenes" data-native-reorder aria-label={m.scenesAria}>
+      <nav ref={sceneListRef} className="sp-scenes ms-scenes" data-native-reorder aria-label={m.scenesAria}>
         <h2 className="sp-box-title">{m.scenesTitle}</h2>
         <p className="ms-total">{words(stats.words)}</p>
         <p className="ms-drag-hint">{m.sceneHint}</p>
@@ -914,6 +917,7 @@ export function Manuscript() {
                 return (
                   <li
                     key={id}
+                    data-flip={id}
                     className={`${sceneDrag === id ? "is-dragged" : ""}${drop}${plotColor(id).className}`}
                     style={plotColor(id).style}
                     title={plotColor(id).label}

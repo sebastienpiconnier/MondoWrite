@@ -4,6 +4,7 @@
 // (souris, doigt, et sans clavier physique sur mobile).
 // « @ » dans le texte cite une autre carte : un menu propose les cartes du projet, et un fil est tiré.
 
+import { expandCard } from "../motion";
 import { SceneHolderChip, useSceneHolder } from "./PersonChip";
 import { sceneNumbers } from "../sceneNumbers";
 import { isInteractiveMeta } from "../interactive";
@@ -537,7 +538,7 @@ function CardNodeImpl({ id, data, selected, width }: NodeProps<CardNodeT>) {
           className="card-delete card-expand nodrag"
           aria-label={t.card.expand}
           title={t.card.expand}
-          onClick={() => useCosmos.getState().expandCard(id)}
+          onClick={() => expandCard(id)}
         >
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7" />
@@ -574,7 +575,7 @@ function CardNodeImpl({ id, data, selected, width }: NodeProps<CardNodeT>) {
             e.preventDefault();
             // Carte Lien sans adresse : l'adresse tapée dans le titre devient son lien.
             if (useCosmos.getState().linkFromTitle(id)) return;
-            if (novelScene) useCosmos.getState().expandCard(id);
+            if (novelScene) expandCard(id);
             else if (editor) editor.commands.focus("start");
             else goLive("start");
           }
