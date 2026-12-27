@@ -159,6 +159,7 @@ src/
     FloatingEdge.tsx    Fil qui part du bord le plus proche (pas de point d'accroche fixe)
     BibleToc.tsx        Sommaire de la Bible, en cinq parties numérotées (« Pour vous » à part), et mode « Choisir et ranger » par partie
     Bible.tsx           Toutes les rubriques sur une page, groupées (le sommaire y mène), fiches modifiables, images, liens (délier), création d'une fiche ; portrait rond des personnages
+    hyphenArrows.ts     Flèche bas qui restait bloquée sur un mot coupé par la césure (Chromium)
     BibleBody.tsx       Texte d'une fiche de la Bible, modifiable sur place (le corps de la carte)
     editorKit.ts        Extensions communes des éditeurs de texte : Markdown à la frappe et au collage, cases à cocher, « à reprendre »
     FormatBar.tsx       Barre de mise en forme au-dessus d'un texte sélectionné (gras, italique, listes, case, puis fiche, note, synonymes, commenter, chutier) ; rien sur téléphone, sans mise en forme sur iPad
