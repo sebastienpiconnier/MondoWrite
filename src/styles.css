@@ -2,6 +2,9 @@
    Règle : aucune couleur en dur dans les composants, uniquement ces variables.
    Le thème est posé sur <html data-theme="light|dark"> par settings.ts. */
 :root {
+  /* Bords occupés par le système (#273) : heure et caméra à droite ou à gauche sur l'iPhone pliant, 0 ailleurs. */
+  --safe-l: env(safe-area-inset-left, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
   --swatch-check: #fff; /* Coche sur les teintes imprimées, identiques en modes clair et sombre. */
   --ink: #1b1e2e;
   /* Identité : traits et étoile du logo (l'icône de l'app garde ses couleurs : #141B2D, #F4F0E8, #F2C14E) */

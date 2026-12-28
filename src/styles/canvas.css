@@ -470,7 +470,8 @@ ul[data-type="taskList"] li[data-checked="true"] > div { text-decoration: line-t
 
 /* Boutons du canevas qui portent une action peu évidente : l'icône et un mot, lisible au doigt comme à la souris. */
 .history-buttons .icon-button.has-label { width: auto; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px 0 10px; font-size: 0.875rem; }
-@media (max-width: 560px) {
+/* Même seuil que la rangée d'outils du téléphone (phone.css) : entre 561 et 720 px, les mots se chevauchaient (#273). */
+@media (max-width: 720px) {
   .history-buttons .icon-button.has-label { width: 44px; padding: 0; }
   .history-buttons .tool-label { display: none; }
 }

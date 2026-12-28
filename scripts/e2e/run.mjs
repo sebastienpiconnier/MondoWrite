@@ -3986,6 +3986,63 @@ const scenarios = [
     },
   },
   {
+    name: "iPhone pliant (#273) : un seul volet à côté du texte, bords du système libres, outils lisibles, place gardée en dépliant",
+    context: { viewport: { width: 466, height: 678 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 },
+    async run(h) {
+      const { page } = h;
+      const cdp = await page.context().newCDPSession(page);
+      // Tailles relevées dans le simulateur ; largeur du bord estimée (heure et caméra).
+      const pose = async (width, height, insets) => {
+        await page.setViewportSize({ width, height });
+        await cdp.send("Emulation.setSafeAreaInsetsOverride", { insets: { top: 0, left: 0, right: 0, bottom: 0, ...insets } });
+        await h.wait(1200);
+      };
+      const box = (q) => page.locator(q).first().boundingBox();
+      await pose(466, 678, { right: 62 });
+      await h.example();
+      // Ouvert à la verticale : les outils du canevas n'ont que leur icône, sans mot qui déborde.
+      await pose(669, 951, { top: 62 });
+      assert(!(await page.locator(".history-buttons .tool-label").first().isVisible()), "les noms des outils se chevauchent encore");
+      await pose(466, 678, { right: 62 });
+      await h.view(4);
+      await page.locator(".ms-editor p").first().waitFor();
+      const handle = await box(".edge-handle.is-right");
+      assert(handle.x + handle.width <= 466 - 62 + 2, "la poignée de droite passe sous le bord du système");
+      // Déplier, replier : le même paragraphe reste en haut de l'écran.
+      const top = () =>
+        page.evaluate(() => {
+          const line = document.querySelector(".ms-meta").getBoundingClientRect().bottom + 8;
+          const p = [...document.querySelectorAll(".ms-main .ms-editor > :not(.sp-pagebreak)")].find((e) => e.getBoundingClientRect().height > 0 && e.getBoundingClientRect().bottom > line);
+          return p?.textContent.slice(0, 60);
+        });
+      await page.evaluate(() => (document.querySelector(".ms-main").scrollTop = 1500));
+      await h.wait(400);
+      const before = await top();
+      assert(before, "aucun paragraphe en vue");
+      await pose(951, 669, { right: 62 });
+      assert((await top()) === before, `déplier a décalé le texte : « ${await top()} »`);
+      await pose(466, 678, { right: 62 });
+      assert((await top()) === before, `replier a décalé le texte : « ${await top()} »`);
+      // Ouvert à l'horizontale : un volet à la fois, le texte garde la plus grande part.
+      await pose(951, 669, { right: 62 });
+      if (!(await page.locator(".ms-scenes").isVisible())) await page.locator(".edge-handle.is-left").click();
+      await page.locator(".ms-scenes").waitFor();
+      assert(!(await page.locator(".manuscript > .sp-side").isVisible()), "les deux volets sont ouverts ensemble");
+      await page.locator(".edge-handle.is-right").click();
+      await page.locator(".manuscript > .sp-side").waitFor();
+      await until(async () => !(await page.locator(".ms-scenes").isVisible()), "ouvrir les infos ne ferme pas le plan");
+      assert((await box(".ms-main")).width > 600, "le texte n'a pas la plus grande part");
+      const part = await box(".manuscript > .sp-side button");
+      assert(part.x + part.width <= 951 - 62 + 1, "le volet de droite passe sous le bord du système");
+      assert((await page.locator(".ms-meta").evaluate((e) => e.getBoundingClientRect().height)) < 80, "la barre de la scène tient sur plusieurs rangées");
+      // Écran partagé, bord à gauche : la pastille de l'onglet suit son bouton.
+      await pose(475, 669, { left: 62 });
+      const pill = await box(".view-pill");
+      const tab = await box(".views button.is-current");
+      assert(Math.abs(pill.x - tab.x) < 2, "la pastille n'est plus sous l'onglet choisi");
+    },
+  },
+  {
     name: "iPad : toucher une scène dans la liste « + » d'une intrigue la relie, même si le champ perd le focus avant le clic",
     context: { viewport: { width: 1194, height: 834 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 },
     async run(h) {

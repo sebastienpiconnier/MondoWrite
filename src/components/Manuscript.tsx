@@ -41,6 +41,9 @@ import { SynopsisField } from "./SynopsisField";
 import { DirectionsSuggest, novelSceneText } from "./Atelier";
 import { MoreMenu, sections as menuGroupsOf, useKeyHint } from "./MoreMenu";
 import { usePhone } from "./usePhone";
+import { useMediaQuery } from "./useMediaQuery";
+import { useReadingPlace } from "./useReadingPlace";
+import { ONE_PANEL_QUERY, SHORT_QUERY, shownPanels, togglePanels } from "../sidePanels";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSettled } from "./useSettled";
 import { setCaretSource } from "../resume";
@@ -120,10 +123,12 @@ export function Manuscript() {
   const t = useT();
   const m = t.manuscript;
   // Volets escamotables (plan à gauche, infos à droite) : on garde le choix d'une fois sur l'autre.
-  const [savedPanels, setPanels] = useState(readPanels);
+  const onePanel = useMediaQuery(ONE_PANEL_QUERY);
+  const [chosenPanels, setPanels] = useState(readPanels);
+  const savedPanels = shownPanels(chosenPanels, onePanel);
   const toggleSaved = (key: keyof Panels) =>
     setPanels((p) => {
-      const next = { ...p, [key]: !p[key] };
+      const next = togglePanels(p, key, onePanel);
       try {
         localStorage.setItem(PANELS_KEY, JSON.stringify(next));
       } catch {
@@ -159,8 +164,10 @@ export function Manuscript() {
   const rootRef = useRef<HTMLDivElement>(null);
   const chrome = useFocusChrome(focusMode, rootRef);
   useNoScroll(rootRef);
+  useReadingPlace(rootRef, ".ms-main", ".ms-editor");
   const key = useKeyHint();
   const phone = usePhone();
+  const short = useMediaQuery(SHORT_QUERY);
   const setFocusMode = useCosmos((s) => s.setFocusMode);
   // Au doigt (iPhone, iPad) : écarter deux doigts entre en mode focus, les pincer en sort ; glisser un doigt de côté
   // ouvre ou ferme les volets.
@@ -1042,8 +1049,9 @@ export function Manuscript() {
           <div className="ms-meta" role="toolbar" aria-label={b.toolbar}>
             {/* Ruban du récit, en tête de la barre (il reste en vue en défilant) : chaque case du gabarit à la place
                 que ses scènes prennent. */}
-            {/* Pas de ruban sur téléphone : la place va au texte. */}
-            {!interactive && !board && !phone && <StoryRibbon currentId={current} onGo={go} />}
+            {/* Pas de ruban sur téléphone ni sur un écran tactile peu haut : la place va au texte (« Agrandir le ruban »
+                reste dans le menu ⋯). */}
+            {!interactive && !board && !phone && !short && <StoryRibbon currentId={current} onGo={go} />}
             <button type="button" className="icon-button" disabled={!prevId} aria-label={m.previous} title={m.previous} onClick={() => prevId && go(prevId)}>
               <span aria-hidden="true">←</span>
             </button>

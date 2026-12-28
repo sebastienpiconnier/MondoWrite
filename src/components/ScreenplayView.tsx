@@ -99,6 +99,9 @@ import { MoreMenu, sections, useKeyHint } from "./MoreMenu";
 import { colorFor, currentSet, setOf } from "../screenplay/revisions";
 import { revisionName, revisionVar } from "../revisionsText";
 import { usePhone } from "./usePhone";
+import { useMediaQuery } from "./useMediaQuery";
+import { useReadingPlace } from "./useReadingPlace";
+import { SHORT_QUERY } from "../sidePanels";
 import { useVocab } from "../vocab";
 import { isTouch } from "../platform";
 import { EDITABLE_TYPES, type Screenplay, type ScreenplayElement } from "../screenplay/model";
@@ -583,6 +586,7 @@ function ScreenplayViewBody({ screenplay }: { screenplay: Screenplay }) {
   const chrome = useFocusChrome(focusMode, rootRef);
   const key = useKeyHint();
   const phone = usePhone();
+  const short = useMediaQuery(SHORT_QUERY);
   // Scène glissée dans la liste (ref : le dépôt peut arriver avant le rendu suivant).
   const dragRef = useRef<number | null>(null);
   // Acte, séquence ou sous-séquence glissés dans la liste (#159) : rang de leur section.
@@ -1271,6 +1275,7 @@ function ScreenplayViewBody({ screenplay }: { screenplay: Screenplay }) {
     (!heldKeep || (!!s.cardId && heldKeep.has(s.cardId)) || (holderFilter === "free" && !s.cardId));
 
   useNoScroll(rootRef, true);
+  useReadingPlace(rootRef, ".sp-scroll", ".sp-editor");
 
   const plural = (n: number, one: string, many: string) =>
     fmt(new Intl.PluralRules(lang).select(n) === "one" ? one : many, { n });
@@ -2125,7 +2130,7 @@ function ScreenplayViewBody({ screenplay }: { screenplay: Screenplay }) {
         </div>
 
         {/* Ruban du récit : chaque case du gabarit à la place que ses scènes prennent (caché en mode focus). */}
-        {!focusMode && !board && !phone && <StoryRibbon currentId={ribbonCurrent} onGo={goToRibbon} />}
+        {!focusMode && !board && !phone && !short && <StoryRibbon currentId={ribbonCurrent} onGo={goToRibbon} />}
         <div className="sp-scroll">
           {!focusMode && !charFilter && <TitlePage paper={paper} onChange={setTitleField} />}
           <div

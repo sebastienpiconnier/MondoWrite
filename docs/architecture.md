@@ -15,6 +15,7 @@ src/
   platform.ts           isTauri, isTouch, isMobileOS
   keyboard.ts           Clavier virtuel : hauteur masquée (hiddenByKeyboard, pure, testée) et variable --keyboard-h sur <html> (watchKeyboard)
   touchGestures.ts      Gestes au doigt des vues d'écriture et de la Bible : écarter ou pincer (mode focus, aussi au trackpad : scaleKind, isTrackpadPinch, wheelPinchKind), glisser (volets), décisions pures (pinchKind, swipeDir, panelAfterSwipe) et branchement (attachTouchGestures)
+  sidePanels.ts         Volets du Manuscrit et du Scénario quand la place manque (#273) : un seul à la fois sur un écran tactile de 1000 px au plus (shownPanels, togglePanels), requêtes ONE_PANEL_QUERY et SHORT_QUERY
   formatBar.ts          Bulle de mise en forme selon l'appareil : sans les mises en forme au doigt (FORMAT_KEYS, bubbleActions, pur)
   canvasCenter.ts       Centre de la vue du canevas (Toile s'y inscrit), pour une fenêtre ouverte hors de lui
   placement.ts          Emplacement libre pour une nouvelle carte (jamais de chevauchement à la création)
@@ -130,6 +131,8 @@ src/
     TopBar.tsx          Logo et slogan, titre du projet, vues (sur téléphone : onglets en bas, avec une icône), statut, « À faire », bouton « Projets »
     InboxMenu.tsx       Bouton « À ranger · N » du canevas : cartes à ranger (montrer, rangé)
     usePhone.ts         Écran de téléphone (largeur ≤ 720 px) et vue affichée (`shownView` : l'ancienne vue `carnet` est le canevas)
+    useMediaQuery.ts    Requête média suivie en direct (fenêtre, appareil déplié ou tourné)
+    useReadingPlace.ts  Déplier, replier ou tourner l'appareil garde le même paragraphe en haut de l'écran (#273, tactile seulement)
     McpSettings.tsx     Assistant externe (#62) : « Autoriser un assistant externe », Connecter à Claude Desktop, Copier la configuration (onglet IA) ; accès du projet ouvert (onglet Ce projet)
     SystemFontField.tsx « Une police de l'ordinateur » (Réglages › Écriture) : nom tapé (champ affiché dans la police) ou choisi dans une liste maison où chaque nom s'écrit dans sa propre police
     Settings.tsx        Menu Réglages en colonnes (projet, appareil et photos, IA) : type de projet, langue, apparence, nom d'auteur (lu dans le profil), clés de photos, service d'IA

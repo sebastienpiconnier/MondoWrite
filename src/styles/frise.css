@@ -88,11 +88,11 @@
   position: absolute; grid-row: 1 / -1; grid-column: 1 / -1; top: 0; bottom: 0; z-index: 12; width: min(var(--board-panel-w), 85vw); background: var(--ground);
 }
 .has-board { --board-panel-w: 300px; }
-.manuscript.has-board > .ms-scenes, .screenplay.has-board > .sp-scenes { left: 0; box-shadow: var(--shadow-pop); clip-path: inset(0 -32px 0 0); }
-.manuscript.has-board > .sp-side, .screenplay.has-board > .sp-side { right: 0; box-shadow: var(--shadow-pop); clip-path: inset(0 0 0 -32px); }
+.manuscript.has-board > .ms-scenes, .screenplay.has-board > .sp-scenes { left: 0; width: calc(min(var(--board-panel-w), 85vw) + var(--safe-l)); box-shadow: var(--shadow-pop); clip-path: inset(0 -32px 0 0); }
+.manuscript.has-board > .sp-side, .screenplay.has-board > .sp-side { right: 0; width: calc(min(var(--board-panel-w), 85vw) + var(--safe-r)); box-shadow: var(--shadow-pop); clip-path: inset(0 0 0 -32px); }
 .has-board > .edge-handle.is-left, .has-board > .edge-handle.is-right { z-index: 13; }
-.has-board:not(.hide-scenes) > .edge-handle.is-left { left: calc(min(var(--board-panel-w), 85vw) - 1px); }
-.has-board:not(.hide-side) > .edge-handle.is-right { right: calc(min(var(--board-panel-w), 85vw) - 1px); }
+.has-board:not(.hide-scenes) > .edge-handle.is-left { left: calc(min(var(--board-panel-w), 85vw) + var(--safe-l) - 1px); }
+.has-board:not(.hide-side) > .edge-handle.is-right { right: calc(min(var(--board-panel-w), 85vw) + var(--safe-r) - 1px); }
 
 /* Fiche de la scène (volet de la frise du Plan). */
 .frise-sheet { display: flex; flex-direction: column; gap: 10px; }

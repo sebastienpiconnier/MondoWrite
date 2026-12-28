@@ -4,7 +4,7 @@
 /* ---------- Scénario : liste des scènes, feuille, panneau « Dans cette scène » ---------- */
 /* La feuille passe d'abord : la colonne du milieu prend la largeur d'une page (850px) tant qu'il reste
    de quoi loger les deux panneaux à leur largeur minimale ; ce sont eux qui se resserrent. */
-.screenplay { position: absolute; inset: 0; overflow: hidden; display: grid; grid-template-columns: minmax(200px, 300px) minmax(min(850px, calc(100% - 400px)), 1fr) minmax(200px, 300px); grid-template-areas: "scenes center side"; }
+.screenplay { position: absolute; inset: 0; overflow: hidden; display: grid; grid-template-columns: minmax(calc(200px + var(--safe-l)), calc(300px + var(--safe-l))) minmax(min(850px, calc(100% - 400px - var(--safe-l) - var(--safe-r))), 1fr) minmax(calc(200px + var(--safe-r)), calc(300px + var(--safe-r))); grid-template-areas: "scenes center side"; }
 .screenplay > .sp-scenes { grid-area: scenes; }
 .screenplay > .sp-center { grid-area: center; }
 .screenplay > .sp-side { grid-area: side; }
@@ -12,8 +12,8 @@
 /* Volets escamotables : poignées sur les bords, comme dans le manuscrit. */
 /* Un seul volet ouvert : une colonne vide de la même largeur de l'autre côté garde la feuille au centre de la
    fenêtre. Elle part de 0 et grandit au même pas que le volet : quand la place manque, c'est elle qui cède. */
-.screenplay.hide-scenes { grid-template-columns: minmax(0, 300px) minmax(min(850px, calc(100% - 200px)), 1fr) minmax(200px, 300px); grid-template-areas: "scenes center side"; }
-.screenplay.hide-side { grid-template-columns: minmax(200px, 300px) minmax(min(850px, calc(100% - 200px)), 1fr) minmax(0, 300px); grid-template-areas: "scenes center side"; }
+.screenplay.hide-scenes { grid-template-columns: minmax(0, 300px) minmax(min(850px, calc(100% - 200px - var(--safe-l) - var(--safe-r))), 1fr) minmax(calc(200px + var(--safe-r)), calc(300px + var(--safe-r))); grid-template-areas: "scenes center side"; }
+.screenplay.hide-side { grid-template-columns: minmax(calc(200px + var(--safe-l)), calc(300px + var(--safe-l))) minmax(min(850px, calc(100% - 200px - var(--safe-l) - var(--safe-r))), 1fr) minmax(0, 300px); grid-template-areas: "scenes center side"; }
 /* La poignée du volet fermé reste au bord de la fenêtre, pas au bord de la colonne vide. */
 @media (min-width: 901px) {
   .screenplay.hide-scenes:not(.hide-side):not(.has-board):not(.is-focus) > .edge-handle.is-left { grid-column: scenes-start / center-end; }
@@ -26,8 +26,8 @@
 .screenplay > .sp-scenes { box-shadow: 3px 0 14px -4px rgba(20, 24, 40, 0.3); }
 .screenplay > .sp-side { box-shadow: -3px 0 14px -4px rgba(20, 24, 40, 0.3); }
 .sp-scenes, .sp-side { overflow: auto; padding: 20px 14px; display: flex; flex-direction: column; gap: 10px; }
-.sp-scenes { border-right: 1px solid var(--line); }
-.sp-side { border-left: 1px solid var(--line); }
+.sp-scenes { border-right: 1px solid var(--line); padding-left: calc(14px + var(--safe-l)); }
+.sp-side { border-left: 1px solid var(--line); padding-right: calc(14px + var(--safe-r)); }
 .sp-empty { margin: 0; font-size: 0.875rem; line-height: 1.5; color: var(--ink-2); }
 .sp-detail { margin: 0; font-size: 0.8125rem; color: var(--ink-2); }
 .sp-scene-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }

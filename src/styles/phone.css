@@ -128,11 +128,11 @@
 @media (max-width: 900px) {
   /* Bible : le sommaire est un tiroir qui reste en place ; un choix de rubrique le referme (voir Bible.tsx). */
   .bible-frame { transform: translateZ(0); }
-  .bible-toc { position: fixed; top: 0; bottom: 0; left: 0; z-index: 9; width: min(320px, 85vw); max-width: none; margin: 0; overflow: auto; border-radius: 0 var(--r-dialog) var(--r-dialog) 0; box-shadow: var(--shadow-pop); padding-bottom: 24px; }
+  .bible-toc { position: fixed; top: 0; bottom: 0; left: 0; z-index: 9; width: calc(min(320px, 85vw) + var(--safe-l)); padding-left: calc(18px + var(--safe-l)); max-width: none; margin: 0; overflow: auto; border-radius: 0 var(--r-dialog) var(--r-dialog) 0; box-shadow: var(--shadow-pop); padding-bottom: 24px; }
   /* Pas de fond : un rectangle opaque se posait sur la couverture et débordait du tiroir (décembre 2026).
      Le trait seul, à l'encre et cerné de la surface, se lit sur la page comme sur la jaquette sombre. */
   .bible-frame > .edge-handle::before { background: var(--ink-2); box-shadow: 0 0 0 1.5px var(--surface); }
-  .bible-frame:not(.hide-toc) > .edge-handle { left: calc(min(320px, 85vw) - 1px); z-index: 10; }
+  .bible-frame:not(.hide-toc) > .edge-handle { left: calc(min(320px, 85vw) + var(--safe-l) - 1px); z-index: 10; }
 }
 
 /* Téléphone : la barre d'éléments est un volet replié en haut de la feuille (elle couvrait le texte au-dessus du

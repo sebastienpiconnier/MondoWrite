@@ -39,15 +39,15 @@
 .chip.is-plain { background: var(--ground); color: var(--ink-2); }
 
 /* ---------- Manuscrit d'un roman : une scène à la fois ---------- */
-.manuscript { position: absolute; inset: 0; display: grid; grid-template-columns: minmax(200px, 300px) minmax(0, 1fr) minmax(200px, 300px); grid-template-areas: "scenes main side"; }
+.manuscript { position: absolute; inset: 0; display: grid; grid-template-columns: minmax(calc(200px + var(--safe-l)), calc(300px + var(--safe-l))) minmax(0, 1fr) minmax(calc(200px + var(--safe-r)), calc(300px + var(--safe-r))); grid-template-areas: "scenes main side"; }
 .manuscript > .ms-scenes { grid-area: scenes; display: block; } /* écrase « .sp-scenes { display: none } » du scénario sous 1000 px */
 .manuscript > .ms-main { grid-area: main; }
 .manuscript > .sp-side { grid-area: side; }
 .manuscript > .edge-handle { grid-area: main; }
 /* Volets de même largeur ; un seul ouvert, une colonne vide de l'autre côté garde la page au centre (comme le
    Scénario). Elle part de 0 et cède la première : la page garde au moins sa largeur pleine (780 px, 23 px × 34). */
-.manuscript.hide-scenes { grid-template-columns: minmax(0, 300px) minmax(min(780px, calc(100% - 200px)), 1fr) minmax(200px, 300px); grid-template-areas: "scenes main side"; }
-.manuscript.hide-side { grid-template-columns: minmax(200px, 300px) minmax(min(780px, calc(100% - 200px)), 1fr) minmax(0, 300px); grid-template-areas: "scenes main side"; }
+.manuscript.hide-scenes { grid-template-columns: minmax(0, 300px) minmax(min(780px, calc(100% - 200px - var(--safe-l) - var(--safe-r))), 1fr) minmax(calc(200px + var(--safe-r)), calc(300px + var(--safe-r))); grid-template-areas: "scenes main side"; }
+.manuscript.hide-side { grid-template-columns: minmax(calc(200px + var(--safe-l)), calc(300px + var(--safe-l))) minmax(min(780px, calc(100% - 200px - var(--safe-l) - var(--safe-r))), 1fr) minmax(0, 300px); grid-template-areas: "scenes main side"; }
 @media (min-width: 901px) {
   .manuscript.hide-scenes:not(.hide-side):not(.has-board):not(.is-focus) > .edge-handle.is-left { grid-column: scenes-start / main-end; }
   .manuscript.hide-side:not(.hide-scenes):not(.has-board):not(.is-focus) > .edge-handle.is-right { grid-column: main-start / side-end; }
@@ -96,6 +96,9 @@ html[data-scrollbars] .edge-handle.is-left { margin-left: 6px; }
   .edge-handle.is-top { width: 88px; height: 22px; }
   .edge-handle.is-top::before { left: 28px; right: 28px; }
 }
+/* Volet fermé : sa poignée s'écarte du bord occupé par le système (#273). */
+.manuscript.hide-scenes > .edge-handle.is-left, .screenplay.hide-scenes > .edge-handle.is-left, .bible-frame.hide-toc > .edge-handle.is-left { left: calc(var(--safe-l) - 1px); }
+.manuscript.hide-side > .edge-handle.is-right, .screenplay.hide-side > .edge-handle.is-right { right: calc(var(--safe-r) - 1px); }
 .manuscript.is-focus .edge-handle { display: none; }
 /* La barre de la scène reste en haut quand on défile : mode focus, remplacer, scène suivante sont toujours à portée. */
 .ms-meta-wrap { position: sticky; top: 0; z-index: 6; margin: 0 0 8px; animation: ms-meta-in 0.24s ease-out; width: calc(34 * clamp(12px, calc((100cqw - 8px) / 34), 23px) * var(--page-zoom, 1)); max-width: 100%; align-self: center; }
@@ -111,6 +114,11 @@ html[data-scrollbars] .edge-handle.is-left { margin-left: 6px; }
 .manuscript > .ms-scenes { box-shadow: 3px 0 14px -4px rgba(20, 24, 40, 0.3); }
 .manuscript > .sp-side { box-shadow: -3px 0 14px -4px rgba(20, 24, 40, 0.3); }
 .ms-main { overflow: auto; padding: 32px max(24px, env(safe-area-inset-right)) calc(96px + env(safe-area-inset-bottom) + var(--keyboard-h, 0px)) max(24px, env(safe-area-inset-left)); container: ms / inline-size; }
+/* Un volet ouvert à côté du texte tient déjà le bord du système : la page n'a pas à s'en écarter une seconde fois. */
+@media (min-width: 901px) {
+  .manuscript:not(.hide-side):not(.has-board):not(.is-focus) > .ms-main { padding-right: 24px; }
+  .manuscript:not(.hide-scenes):not(.has-board):not(.is-focus) > .ms-main { padding-left: 24px; }
+}
 .ms-sheet { max-width: min(100%, 900px); margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
 /* La scène mise en page comme un livre : format 2:3, marges, alinéas, texte justifié.
    Les sauts de page viennent de l'éditeur (extension Pages, voir .sp-pagebreak). */
@@ -222,10 +230,10 @@ html[data-scrollbars] .edge-handle.is-left { margin-left: 6px; }
   /* Petit écran : le plan et les infos sont des tiroirs posés sur la page (poignées sur les bords). */
   .manuscript, .manuscript.hide-scenes, .manuscript.hide-side, .manuscript.hide-scenes.hide-side { grid-template-columns: minmax(0, 1fr); grid-template-areas: "main"; }
   .manuscript > .ms-scenes, .manuscript > .sp-side { grid-area: main; position: absolute; top: 0; bottom: 0; z-index: 12; width: min(320px, 85vw); overflow: auto; background: var(--surface); box-shadow: var(--shadow-pop); border: 0; padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
-  .manuscript > .ms-scenes { left: 0; }
-  .manuscript > .sp-side { right: 0; }
-  .manuscript:not(.hide-scenes) > .edge-handle.is-left { left: calc(min(320px, 85vw) - 1px); }
-  .manuscript:not(.hide-side) > .edge-handle.is-right { right: calc(min(320px, 85vw) - 1px); }
+  .manuscript > .ms-scenes { left: 0; width: calc(min(320px, 85vw) + var(--safe-l)); }
+  .manuscript > .sp-side { right: 0; width: calc(min(320px, 85vw) + var(--safe-r)); }
+  .manuscript:not(.hide-scenes) > .edge-handle.is-left { left: calc(min(320px, 85vw) + var(--safe-l) - 1px); }
+  .manuscript:not(.hide-side) > .edge-handle.is-right { right: calc(min(320px, 85vw) + var(--safe-r) - 1px); }
   .ms-main { padding: 20px max(16px, env(safe-area-inset-right)) calc(32px + env(safe-area-inset-bottom) + var(--keyboard-h, 0px)) max(16px, env(safe-area-inset-left)); }
   .ms-editor, .ms-editor:focus-visible { min-height: 40vh; font-size: 18px; }
 }
@@ -419,10 +427,10 @@ input.plan-section-number[aria-invalid="true"] { border-color: var(--danger); ou
   /* Petit écran : les scènes et les infos du scénario sont des tiroirs posés sur la feuille (poignées sur les bords). */
   .screenplay, .screenplay.hide-scenes, .screenplay.hide-side, .screenplay.hide-scenes.hide-side { grid-template-columns: minmax(0, 1fr); grid-template-areas: "center"; }
   .screenplay > .sp-scenes, .screenplay > .sp-side { grid-area: center; position: absolute; top: 0; bottom: 0; z-index: 12; width: min(320px, 85vw); overflow: auto; background: var(--surface); box-shadow: var(--shadow-pop); border: 0; padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
-  .screenplay > .sp-scenes { left: 0; }
-  .screenplay > .sp-side { right: 0; }
-  .screenplay:not(.hide-scenes) > .edge-handle.is-left { left: calc(min(320px, 85vw) - 1px); }
-  .screenplay:not(.hide-side) > .edge-handle.is-right { right: calc(min(320px, 85vw) - 1px); }
+  .screenplay > .sp-scenes { left: 0; width: calc(min(320px, 85vw) + var(--safe-l)); }
+  .screenplay > .sp-side { right: 0; width: calc(min(320px, 85vw) + var(--safe-r)); }
+  .screenplay:not(.hide-scenes) > .edge-handle.is-left { left: calc(min(320px, 85vw) + var(--safe-l) - 1px); }
+  .screenplay:not(.hide-side) > .edge-handle.is-right { right: calc(min(320px, 85vw) + var(--safe-r) - 1px); }
 }
 
 /* ---------- Vues vides ---------- */
@@ -498,6 +506,8 @@ input.plan-section-number[aria-invalid="true"] { border-color: var(--danger); ou
 .ms-page .ms-chapter-heading { margin: 0; font-size: 0.62em; }
 .ms-chapter-input { width: 100%; min-height: 1.8em; padding: 0 0.4em; border: 1px solid transparent; border-radius: var(--r-control); background: transparent; color: var(--page-ink); font: 500 1.2em/1.4 var(--font-display); text-align: center; }
 .ms-chapter-remove { position: absolute; top: 0; right: -3.4em; width: 36px; height: 36px; border-color: transparent; background: transparent; color: var(--ink-2); }
+/* Téléphone : la marge de la page est plus étroite que ce retrait, le bouton sortait de la page (#273). */
+@media (max-width: 720px) { .ms-chapter-remove { right: -1.5em; } }
 .manuscript.is-focus .ms-chapter-remove { display: none; }
 @media (any-hover: hover) { .ms-chapter-input:hover { border-color: var(--line); } }
 .ms-chapter-input:focus-visible { border-color: var(--line-2); }
