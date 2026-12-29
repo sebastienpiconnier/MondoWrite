@@ -24,6 +24,8 @@ html[data-morph] .app-dialog.is-card[open], html[data-morph] .app-dialog.is-card
 .views button { position: relative; transition: color var(--duree-pose); }
 .view-pill { position: absolute; border-radius: 999px; background: var(--strong-bg); opacity: 0; pointer-events: none; }
 .view-pill.is-placed { opacity: 1; }
+/* Témoin de la largeur du bord gauche du système (ViewPill.tsx), jamais visible. */
+.view-pill-edge { position: absolute; left: 0; top: 0; width: var(--safe-l); height: 0; visibility: hidden; }
 .view-pill.is-forward { transition: right 240ms var(--courbe-elan), left 260ms var(--courbe-rattrapage) 60ms; }
 .view-pill.is-back { transition: left 240ms var(--courbe-elan), right 260ms var(--courbe-rattrapage) 60ms; }
 .views:has(> .view-pill.is-placed) button.is-current { background: transparent; }

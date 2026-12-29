@@ -15,6 +15,7 @@ interface Place {
 
 export function ViewPill({ index }: { index: number }) {
   const ref = useRef<HTMLSpanElement>(null);
+  const edgeRef = useRef<HTMLSpanElement>(null);
   const [place, setPlace] = useState<Place | null>(null);
   useLayoutEffect(() => {
     const bar = ref.current?.parentElement;
@@ -34,8 +35,15 @@ export function ViewPill({ index }: { index: number }) {
     if (typeof ResizeObserver === "undefined") return;
     const watch = new ResizeObserver(measure);
     watch.observe(bar);
+    // Le bord occupé par le système passe de droite à gauche (iPhone pliant, #273) : les boutons glissent sans changer
+    // de taille. Le témoin, large comme ce bord, change, lui.
+    if (edgeRef.current) watch.observe(edgeRef.current);
     for (const button of bar.querySelectorAll(":scope > button")) watch.observe(button);
     return () => watch.disconnect();
   }, [index]);
-  return <span ref={ref} aria-hidden="true" className={`view-pill${place ? ` is-placed ${place.way}` : ""}`} style={place ? { left: place.left, right: place.right, top: place.top, height: place.height } : undefined} />;
+  return (
+    <span ref={ref} aria-hidden="true" className={`view-pill${place ? ` is-placed ${place.way}` : ""}`} style={place ? { left: place.left, right: place.right, top: place.top, height: place.height } : undefined}>
+      <span ref={edgeRef} className="view-pill-edge" />
+    </span>
+  );
 }

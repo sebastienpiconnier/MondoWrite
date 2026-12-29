@@ -5,16 +5,16 @@
 .bible-frame { position: absolute; inset: 0; }
 .bible-frame.hide-toc .bible-toc { display: none; }
 .bible-frame > .edge-handle { z-index: 8; }
-.bible-back { position: absolute; top: 10px; right: 20px; z-index: 9; min-height: 44px; padding: 0 16px; border: 1px solid var(--line); border-radius: 22px; background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12); }
+.bible-back { position: absolute; top: 10px; right: max(20px, var(--safe-r)); z-index: 9; min-height: 44px; padding: 0 16px; border: 1px solid var(--line); border-radius: 22px; background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12); }
 @media (any-hover: hover) { .bible-back:hover { background: var(--surface-2, var(--surface)); } }
-.bible { position: absolute; inset: 0; overflow: auto; display: flex; flex-wrap: wrap; gap: 24px; padding: 24px max(24px, env(safe-area-inset-right)) calc(max(24px, env(safe-area-inset-bottom)) + var(--keyboard-h, 0px)) max(24px, env(safe-area-inset-left)); align-items: flex-start; }
+.bible { position: absolute; inset: 0; overflow: auto; display: flex; flex-wrap: wrap; gap: 24px; padding: 24px max(24px, var(--safe-r)) calc(max(24px, var(--safe-b)) + var(--keyboard-h, 0px)) max(24px, var(--safe-l)); align-items: flex-start; }
 .bible-toc { flex: 1 1 220px; max-width: 260px; background: var(--surface); border-radius: var(--r-dialog); padding: 18px; position: sticky; top: 0; }
 /* Ordinateur : le sommaire est un volet pleine hauteur collé au bord gauche, comme celui du Manuscrit,
    et la poignée est solidaire de son bord (la fenêtre de la Bible sert de repère au « fixed »). */
 @media (min-width: 901px) {
-  .bible-frame { transform: translateZ(0); --toc-w: 260px; }
+  .bible-frame { transform: translateZ(0); --toc-w: calc(260px + var(--safe-l)); }
   .bible-frame:not(.hide-toc) .bible { padding-left: calc(var(--toc-w) + 24px); }
-  .bible-frame .bible-toc { position: fixed; top: 0; bottom: 0; left: 0; z-index: 7; width: var(--toc-w); max-width: none; flex: none; margin: 0; overflow: auto; border-radius: 0; box-shadow: 3px 0 14px -4px rgba(20, 24, 40, 0.3); padding: 20px 14px 24px; background: transparent; border-right: 1px solid var(--line); }
+  .bible-frame .bible-toc { position: fixed; top: 0; bottom: 0; left: 0; z-index: 7; width: var(--toc-w); max-width: none; flex: none; margin: 0; overflow: auto; border-radius: 0; box-shadow: 3px 0 14px -4px rgba(20, 24, 40, 0.3); padding: 20px 14px 24px calc(14px + var(--safe-l)); background: transparent; border-right: 1px solid var(--line); }
   /* Mêmes couleurs que le volet des scènes du Manuscrit : fond de l'app, rubrique en cours en teinte d'accent. */
   .bible-frame .bible-toc button.is-current { background: var(--accent-soft); color: var(--accent-ink); }
   @media (any-hover: hover) { .bible-frame .bible-toc button:hover { background: var(--hover); } }

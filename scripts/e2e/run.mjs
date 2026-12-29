@@ -176,7 +176,7 @@ function helpers(page, base) {
     },
     async canvas() {
       await page.locator(".react-flow").waitFor({ timeout: 20_000 });
-      await page.locator(".topbar").waitFor();
+      await page.locator(".topbar, .rail-bar").first().waitFor();
     },
     cards: () => page.locator(".react-flow__node-card"),
     cardsOf: (type) => page.locator(`.react-flow__node-card .card.type-${type}`),
@@ -3986,6 +3986,102 @@ const scenarios = [
     },
   },
   {
+    name: "iPhone pliant (#273) : un seul volet à côté du texte, bords du système libres, outils lisibles, place gardée en dépliant",
+    context: { viewport: { width: 466, height: 678 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 },
+    async run(h) {
+      const { page } = h;
+      const cdp = await page.context().newCDPSession(page);
+      // Tailles relevées dans le simulateur ; largeur du bord estimée (heure et caméra).
+      const pose = async (width, height, insets) => {
+        await page.setViewportSize({ width, height });
+        await cdp.send("Emulation.setSafeAreaInsetsOverride", { insets: { top: 0, left: 0, right: 0, bottom: 0, ...insets } });
+        await h.wait(1200);
+      };
+      const box = (q) => page.locator(q).first().boundingBox();
+      await pose(466, 678, { right: 62 });
+      await h.example();
+      // Ouvert à la verticale : les outils du canevas n'ont que leur icône, sans mot qui déborde.
+      await pose(669, 951, { top: 62 });
+      assert(!(await page.locator(".history-buttons .tool-label").first().isVisible()), "les noms des outils se chevauchent encore");
+      await pose(466, 678, { right: 62 });
+      await h.view(4);
+      await page.locator(".ms-editor p").first().waitFor();
+      const infos = await box(".rail-panel.is-info");
+      assert(infos.x + infos.width <= 466 - 62, "le bouton des infos passe sous le bord du système");
+      // Déplier, replier : le même paragraphe reste en haut de l'écran.
+      const top = () =>
+        page.evaluate(() => {
+          const line = document.querySelector(".ms-meta").getBoundingClientRect().bottom + 8;
+          const p = [...document.querySelectorAll(".ms-main .ms-editor > :not(.sp-pagebreak)")].find((e) => e.getBoundingClientRect().height > 0 && e.getBoundingClientRect().bottom > line);
+          return p?.textContent.slice(0, 60);
+        });
+      await page.evaluate(() => (document.querySelector(".ms-main").scrollTop = 1500));
+      await h.wait(400);
+      const before = await top();
+      assert(before, "aucun paragraphe en vue");
+      await pose(951, 669, { right: 62 });
+      assert((await top()) === before, `déplier a décalé le texte : « ${await top()} »`);
+      await pose(466, 678, { right: 62 });
+      assert((await top()) === before, `replier a décalé le texte : « ${await top()} »`);
+      // Ouvert à l'horizontale : un volet à la fois, le texte garde la plus grande part.
+      await pose(951, 669, { right: 62 });
+      if (!(await page.locator(".ms-scenes").isVisible())) await page.locator(".rail-panel.is-list").click();
+      await page.locator(".ms-scenes").waitFor();
+      assert(!(await page.locator(".manuscript > .sp-side").isVisible()), "les deux volets sont ouverts ensemble");
+      await page.locator(".rail-panel.is-info").click();
+      await page.locator(".manuscript > .sp-side").waitFor();
+      await until(async () => !(await page.locator(".ms-scenes").isVisible()), "ouvrir les infos ne ferme pas le plan");
+      assert((await box(".ms-main")).width > 600, "le texte n'a pas la plus grande part");
+      const part = await box(".manuscript > .sp-side button");
+      assert(part.x + part.width <= 951 - 62 + 1, "le volet de droite passe sous le bord du système");
+      assert((await page.locator(".ms-meta").evaluate((e) => e.getBoundingClientRect().height)) < 80, "la barre de la scène tient sur plusieurs rangées");
+      // Marge fausse après une rotation (celle de la position verticale), corrigée par l'app : rien ne reste vide en haut.
+      await pose(951, 669, { top: 84 });
+      assert((await box(".ms-meta")).y < 20, "la marge de la position verticale reste en haut");
+      // Les vues sont en colonne sous l'heure, au même endroit fermé et ouvert à l'horizontale.
+      const rail = async (width, height) => {
+        const tabs = await page.locator(".views button").evaluateAll((all) => all.map((e) => e.getBoundingClientRect()).map((r) => ({ x: r.x, y: r.y, right: r.right, bottom: r.bottom, height: r.height })));
+        assert(tabs.every((r) => r.x >= width - 84 && r.right <= width && r.y >= 120 && r.bottom <= height && r.height >= 44 && Math.abs(r.x + (r.right - r.x) / 2 - (width - 48)) < 2), `les vues ne sont pas dans la colonne : ${JSON.stringify(tabs)}`);
+      };
+      await rail(951, 669);
+      await pose(466, 678, { right: 84, bottom: 34 });
+      await rail(466, 678);
+      const main = await box(".app-main");
+      assert(main.y + main.height >= 677, "la hauteur de la barre du bas n'est pas rendue au texte");
+      // Le doigt posé sur la pilule montre les noms ; glisser puis lever choisit la vue.
+      const spot = await box(".views button");
+      const touch = (type, y) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x: spot.x + 20, y }] });
+      await touch("touchStart", spot.y + 20);
+      await page.locator(".views.is-named .view-label").first().waitFor();
+      await touch("touchMove", spot.y + 70);
+      await touch("touchEnd");
+      await until(async () => (await page.locator(".views .is-current").getAttribute("aria-label")) === "Plan", "glisser sur les vues ne choisit pas celle du doigt");
+      await h.view(4);
+      // Clavier ouvert : il ne reste que le rond de la vue, qui se déplie.
+      await page.evaluate(() => (document.documentElement.dataset.keyboard = "open"));
+      await until(async () => (await page.locator(".views button:visible").count()) === 1, "les vues ne se réduisent pas au clavier");
+      await page.locator(".views .is-current").click();
+      await until(async () => (await page.locator(".views button:visible").count()) === 4, "le rond de la vue ne se déplie pas");
+      await page.keyboard.press("Escape");
+      await page.evaluate(() => delete document.documentElement.dataset.keyboard);
+      // « ⋯ » : le titre du projet, le menu de la scène et l'app.
+      await page.locator(".rail-more").click();
+      await page.locator(".rail-panel-more.is-open .rail-project-name").waitFor();
+      await page.locator(".rail-scene-menu").click();
+      await page.getByRole("menuitem", { name: "Versions de la scène" }).waitFor();
+      await page.keyboard.press("Escape");
+      await page.keyboard.press("Escape");
+      // Ouvert à la verticale : l'heure est en haut, les vues reviennent en bas, avec leurs noms.
+      await pose(669, 951, { top: 84 });
+      assert((await box(".views button")).y > 800, "ouvert à la verticale, les vues ne sont plus en bas");
+      // Écran partagé, bord à gauche : la pastille de la vue suit son bouton.
+      await pose(475, 669, { left: 62 });
+      const pill = await box(".view-pill");
+      const tab = await box(".views button.is-current");
+      assert(Math.abs(pill.x - tab.x) < 2 && Math.abs(pill.y - tab.y) < 2 && tab.x < 62, "la pastille n'est plus sous l'onglet choisi");
+    },
+  },
+  {
     name: "iPad : toucher une scène dans la liste « + » d'une intrigue la relie, même si le champ perd le focus avant le clic",
     context: { viewport: { width: 1194, height: 834 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 },
     async run(h) {
@@ -5307,7 +5403,7 @@ const scenarios = [
       const chooser = page.waitForEvent("filechooser");
       await page.getByRole("button", { name: "Importer…", exact: true }).click();
       await (await chooser).setFiles({ name: "coffre.twee", mimeType: "text/plain", buffer: Buffer.from(twee) });
-      await page.locator(".topbar").waitFor({ timeout: 20_000 });
+      await page.locator(".topbar, .rail-bar").first().waitFor({ timeout: 20_000 });
       await h.saved((f) => Object.values(f).some((v) => /\{ cle \} \[Ouvrir le coffre\]/.test(v)), "le coffre n'est pas un choix à condition");
       await h.view(2);
       await page.getByRole("button", { name: "Lire l’histoire" }).click();
@@ -5361,7 +5457,7 @@ const scenarios = [
       await page.getByRole("button", { name: "Importer…", exact: true }).click();
       await (await chooser).setFiles({ name: "puits.twee", mimeType: "text/plain", buffer: Buffer.from(twee) });
       // Un import ouvre le Manuscrit.
-      await page.locator(".topbar").waitFor({ timeout: 20_000 });
+      await page.locator(".topbar, .rail-bar").first().waitFor({ timeout: 20_000 });
       await h.saved((f) => {
         const meta = JSON.parse(f["cosmos.json"] ?? "{}");
         const texts = Object.entries(f).filter(([k]) => k.startsWith("manuscrit/")).map(([, v]) => v).join("\n");
