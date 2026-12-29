@@ -19,6 +19,7 @@ import { SCREENPLAY_FILE, storage } from "../storage";
 import { EXPORT_FORMATS, exportScreenplay, type ExportFormat, type ExportedFile } from "../screenplay/export";
 import { MANUSCRIPT_FORMATS, exportDocument, type DocFormat } from "../export";
 import { canvasOf, manuscriptOf, withShunn } from "../export/projectDocs";
+import { novelEpubFile } from "../export/epubFile";
 import { canvasBounds } from "../export/canvas";
 import { boxes, frameBox } from "../projectState";
 import { fileName } from "../screenplay/export";
@@ -154,8 +155,9 @@ export function ExportMenu() {
   };
 
   const manuscriptFile = (format: DocFormat) => async () => {
+    if (format === "epub") return novelEpubFile(ctx(), false);
     // Le manuscrit porte les coordonnées du profil sur sa page de garde (pas la bible ni l'EPUB).
-    const contact = format === "epub" ? [] : contactLines(useSettings.getState().profile);
+    const contact = contactLines(useSettings.getState().profile);
     const base = manuscriptOf(useCosmos.getState(), ctx(), contact);
     if (base.chapters.length === 0) return null;
     // Format Shunn pour le PDF : « Nom / TITRE / page » en tête, nombre de mots arrondi, « par Untel ».
@@ -246,11 +248,7 @@ export function ExportMenu() {
   // Lot 8 : le livre-jeu, sections mélangées et numérotées.
   // Le livre-jeu imprimé passe par le livre broché (même typographie, formats KDP) : ici, l'EPUB seulement.
   const gamebookItems = [
-    ...(["epub"] as const).map((f) => ({
-      key: `ms-gamebook-${f}`,
-      label: all.interactive.gamebook[f],
-      build: async () => (await import("../interactive/gamebookExport")).gamebookFile(f, info().title, info().author),
-    })),
+    { key: "ms-gamebook-epub", label: `${all.interactive.gamebook.epub}…`, open: () => useCosmos.getState().setDialog("epub") },
     // #123 : le livre-jeu en PDF pour l'écran (renvois cliquables), à part du livre broché pour KDP.
     { key: "ms-gamebook-pdf", label: all.interactive.gamebook.pdf, build: async () => (await import("../interactive/gamebookExport")).gamebookScreenFile() },
   ];
@@ -260,6 +258,9 @@ export function ExportMenu() {
   // ne sert qu'à relire (il n'a pas les choix).
   const linearItems = MANUSCRIPT_FORMATS.map((f) => ({ key: `ms-${f}`, extension: f, label: x[f], build: manuscriptFile(f) }));
   const paperbackItem = { key: "ms-paperback", label: all.paperback.menu, open: () => useCosmos.getState().setDialog("paperback") };
+  // L'EPUB d'un roman a sa fenêtre (#260), sur téléphone aussi : bilan, style, couverture.
+  const epubItem = { key: "ms-epub", label: all.epubExport.menu, open: () => useCosmos.getState().setDialog("epub") };
+  const novelItems = [...linearItems.filter((i) => i.extension !== "epub"), epubItem];
   const storyGroups = (withPaperback: boolean): Group[] => [
     { title: all.interactive.exports.story, items: [webItem, ...gamebookItems, ...(withPaperback ? [paperbackItem] : []), inkItem] },
     { title: all.interactive.exports.linear, items: linearItems },
@@ -269,7 +270,7 @@ export function ExportMenu() {
       ? [{ title: x.screenplay, items: EXPORT_FORMATS.map((f) => ({ key: `sp-${f}`, label: t[f], build: screenplayFile(f) })) }]
       : interactive
         ? storyGroups(false)
-        : [{ title: x.manuscript, items: linearItems }]),
+        : [{ title: x.manuscript, items: novelItems }]),
     { title: x.bible, empty: x.emptyBible, items: (["docx", "md", "html"] as const).map((f) => ({ key: `bible-${f}`, extension: f, label: x[f], build: bibleFile(f) })) },
     { title: x.project, items: [{ key: "project-zip", extension: "zip", label: x.projectZip, build: () => useCosmos.getState().projectZip() }] },
   ];
@@ -289,7 +290,7 @@ export function ExportMenu() {
             {
               title: x.manuscript,
               // Livre broché : une fenêtre de réglages, qui enregistre elle-même ses deux PDF.
-              items: [...linearItems, paperbackItem],
+              items: [...novelItems, paperbackItem],
             },
           ]),
     // La Bible a sa fenêtre (pour qui, parties, rendu, aperçu, PDF, Word ou Markdown).

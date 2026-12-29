@@ -2,6 +2,7 @@
 // au doigt, ou bouton « + »), on tire un fil d'un point de connexion vers une autre
 // carte, on double-clique (ou touche, sur écran tactile) un fil pour l'étiqueter.
 
+import { expandCard } from "../motion";
 import { useStructureHolder } from "./StructureNotice";
 import { EDITABLE, eventElement } from "../eventTarget";
 import { isCardCopy } from "../cardClipboard";
@@ -30,6 +31,8 @@ import { FrameNode } from "./FrameNode";
 import { FrameLabels } from "./FrameLabels";
 import { EDGE_PILL_EVENT, FloatingEdge } from "./FloatingEdge";
 import { litCards, wireShown } from "../cardLinks";
+import { useRail } from "../safeArea";
+import { InRail } from "./railSlots";
 import { NewCardMenu } from "./NewCardMenu";
 import type { CardData, CardType } from "../types";
 import { fmt, useT } from "../i18n";
@@ -109,6 +112,9 @@ const MAX_ZOOM = 2;
 const REVEAL_ZOOM = 1;
 /** Au-delà de ce nombre de cartes, la mise en avant et le recentrage se font sans animation. */
 const LARGE_CANVAS = 150;
+/** Le canevas a déjà montré ses cartes depuis l'ouverture du projet : revenir du Plan ne les rejoue pas (#265). */
+let cardsShown = false;
+const OPENING_MS = 450;
 
 /** Cartes visées par Copier ou Dupliquer : celles choisies, sinon celle qui a le focus. */
 function chosenCards(target: HTMLElement | Element | null): string[] {
@@ -177,6 +183,7 @@ export function Toile() {
     [frames, hiddenFrameIds],
   );
   // Fils masqués (réglage du projet) : seuls restent ceux des cartes dont on a rallumé les fils.
+  const rail = useRail();
   const hideWires = useCosmos((s) => s.hideWires);
   const wiresShown = useCosmos((s) => s.wiresShown);
   // Suivre les fils (#81) : les cartes ni rallumées ni voisines d'une carte rallumée sont estompées.
@@ -270,6 +277,16 @@ export function Toile() {
   // Carte à montrer dès l'ouverture du canevas : lue une fois, au montage.
   const [arrivedFor] = useState(() => !!useCosmos.getState().focusId);
   const wrapper = useRef<HTMLDivElement>(null);
+  // À l'ouverture d'un projet : la silhouette des cartes, puis leur contenu (motion.css).
+  const [opening, setOpening] = useState(() => !cardsShown);
+  useEffect(() => {
+    cardsShown = true;
+    const timer = window.setTimeout(() => setOpening(false), OPENING_MS);
+    return () => {
+      window.clearTimeout(timer);
+      if (useCosmos.getState().screen !== "project") cardsShown = false;
+    };
+  }, []);
   // Molette et trackpad : un seul gestionnaire (canvasWheel.ts). Pincement = zoom, même sur une carte ;
   // glissement à deux doigts = déplacement, sauf dans un contenu qui défile vraiment.
   useEffect(() => {
@@ -497,7 +514,7 @@ export function Toile() {
         const chosen = useCosmos.getState().nodes.filter((n) => n.selected);
         if (chosen.length === 1) {
           e.preventDefault();
-          useCosmos.getState().expandCard(chosen[0].id);
+          expandCard(chosen[0].id);
         }
         return;
       }
@@ -817,9 +834,25 @@ export function Toile() {
   const causeReversed = !!(setupEnds && setupEdge && causeOf(setupEdge) === setupEnds[1].id);
   const orderValue = setupEdge ? (setupOf(setupEdge) ? `setup:${setupOf(setupEdge)}` : causeOf(setupEdge) ? `cause:${causeOf(setupEdge)}` : "") : "";
 
+  const historyButtons = (
+    <>
+      <button type="button" className="icon-button" disabled={!canUndo} aria-label={t.toile.undo} title={t.toile.undoHint} onClick={undo}>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M9 14L4 9l5-5" />
+          <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
+        </svg>
+      </button>
+      <button type="button" className="icon-button" disabled={!canRedo} aria-label={t.toile.redo} title={t.toile.redoHint} onClick={redo}>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M15 14l5-5-5-5" />
+          <path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13" />
+        </svg>
+      </button>
+    </>
+  );
   return (
     <div
-      className={`toile${selectedCards + selectedFrames > 1 ? " has-multi" : ""}${spotlightId ? " has-spotlight" : ""}${nodes.length > LARGE_CANVAS ? " is-large" : ""}`}
+      className={`toile${selectedCards + selectedFrames > 1 ? " has-multi" : ""}${spotlightId ? " has-spotlight" : ""}${nodes.length > LARGE_CANVAS ? " is-large" : opening ? " is-opening" : ""}`}
       ref={wrapper}
       onDoubleClick={onDoubleClick}
       onPointerMove={(e) => {
@@ -882,7 +915,7 @@ export function Toile() {
           if (node.type !== "card") return;
           const target = event.target as HTMLElement;
           if (target.closest(".card-title, .card-body:not(.is-scene), textarea, input, button, a, [contenteditable=true], .card-links")) return;
-          useCosmos.getState().expandCard(node.id);
+          expandCard(node.id);
         }}
         // Clic droit sur une carte, hors de son texte (le menu du navigateur y reste, pour l'orthographe) : son menu.
         onNodeContextMenu={(event, node) => {
@@ -1108,18 +1141,7 @@ export function Toile() {
           </svg>
           <span className="tool-label" aria-hidden="true">{t.toile.selectShort}</span>
         </button>
-        <button type="button" className="icon-button" disabled={!canUndo} aria-label={t.toile.undo} title={t.toile.undoHint} onClick={undo}>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M9 14L4 9l5-5" />
-            <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
-          </svg>
-        </button>
-        <button type="button" className="icon-button" disabled={!canRedo} aria-label={t.toile.redo} title={t.toile.redoHint} onClick={redo}>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M15 14l5-5-5-5" />
-            <path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13" />
-          </svg>
-        </button>
+        {rail ? <InRail slot="actions">{historyButtons}</InRail> : historyButtons}
       </div>
       </div>
 

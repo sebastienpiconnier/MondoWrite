@@ -4,6 +4,7 @@
 // - ScrivenerReportNotice : ce que l'import a repris, et sous « Ce qui n'a pas été repris » ce qu'il a laissé.
 // États d'affichage du store (`scrivenerChoice`, `scrivenerReport`) : rien n'est enregistré.
 
+import { DialogClose } from "./DialogClose";
 import { useEffect, useRef, useState } from "react";
 import { fmt, useT } from "../i18n";
 import { useCosmos } from "../store";
@@ -32,6 +33,7 @@ export function ScrivenerChoice() {
     });
   return (
     <dialog ref={ref} className="app-dialog scriv-choice" aria-labelledby="scriv-choice-title" onClose={() => useCosmos.getState().cancelScrivenerImport()}>
+      <DialogClose label={t.cancel} onClose={() => ref.current?.close()} />
       <h2 id="scriv-choice-title">{fmt(t.chooseTitle, { name: choice.source.name })}</h2>
       {choice.folders.length > 0 ? (
         <>

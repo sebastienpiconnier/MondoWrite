@@ -9,6 +9,8 @@ export function trackReorderDrag(
   onFinish: (to?: number) => void,
 ): () => void {
   const list = button.closest("[data-reorder-list]");
+  // Dans une fenêtre, le pied collé en bas couvrirait la rangée visée : il se détache le temps du geste (windows.css).
+  const win = button.closest("dialog");
   const scroll = createDragEdgeScroll(button, updateTarget);
   const listeners = new AbortController();
   const options = { signal: listeners.signal };
@@ -33,6 +35,7 @@ export function trackReorderDrag(
     if (!dragging) {
       if (Math.hypot(x - start.clientX, y - start.clientY) < 5) return;
       dragging = true;
+      win?.setAttribute("data-reordering", "");
       onDrag();
     }
     updateTarget();
@@ -53,11 +56,14 @@ export function trackReorderDrag(
   }
 
   function end(to?: number) {
+    win?.removeAttribute("data-reordering");
     scroll.stop();
     target?.removeAttribute("data-drop-target");
     listeners.abort();
     if (button.hasPointerCapture(start.pointerId)) button.releasePointerCapture(start.pointerId);
     onFinish(to);
+    // Le pied reprend sa place : la rangée déposée tout en bas ne doit pas se retrouver dessous (scroll-padding).
+    if (win && to !== undefined) requestAnimationFrame(() => list?.querySelector(`[data-reorder-index="${to}"]`)?.scrollIntoView({ block: "nearest" }));
   }
 
   function stop() { end(); }

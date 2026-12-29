@@ -87,6 +87,17 @@ describe("couverture complète KDP (#78)", () => {
     expect(layoutFullCover(input({ texts: { ...texts, title: "" } }), m).checks).toContainEqual({ kind: "noTitle" });
   });
 
+  it("premier plat : un nom long, réduit pour tenir, reste centré", () => {
+    const l = layoutFullCover(input({ texts: { ...texts, title: "Nuit", author: "Marie-Antoinette de La Rochefoucauld" } }), m);
+    const title = l.texts.find((t) => t.font === "title")!;
+    const name = l.texts.find((t) => t.font === "author")!;
+    expect(name.size).toBeLessThan(Math.round(title.size * 0.38));
+    const letters = [...name.text].length;
+    const width = letters * name.size * 0.5 + name.spacing! * (letters - 1);
+    const safe = l.cover.safe[1];
+    expect(name.x + width / 2).toBeCloseTo(safe.x + safe.width / 2, 5);
+  });
+
   it("dos : texte à partir de 80 pages, dans le dos et à distance de ses bords", () => {
     expect(layoutFullCover(input({ pages: 79 }), m).checks).toContainEqual({ kind: "noSpineText" });
     expect(layoutFullCover(input({ pages: 79 }), m).texts.some((t) => t.panel === "spine")).toBe(false);

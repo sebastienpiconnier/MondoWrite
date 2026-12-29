@@ -51,6 +51,9 @@ import type { PlaceRow } from "../review/places";
 import type { CharacterRow } from "../review/report";
 import { useProjectStats } from "./useProjectStats";
 import { EdgeHandle } from "./EdgeHandle";
+import { InRail, PanelButton, PlusGlyph } from "./railSlots";
+import { useRail } from "../safeArea";
+import { MoreMenu } from "./MoreMenu";
 
 /**
  * Image d'une fiche, en tête (la même que sur sa carte). Proportions gardées, bandes comblées par un fond flou.
@@ -150,6 +153,7 @@ const TOC_KEY = "mondowrite.bible.toc";
 const oneLine = (text: string) => text.replace(/\s*\n\s*/g, " ");
 
 export function Bible() {
+  const rail = useRail();
   const { t, types, kind } = useVocab();
   const screenplay = useCosmos((s) => s.screenplay);
   const lang = useSettings((s) => s.lang);
@@ -348,6 +352,16 @@ export function Bible() {
   };
 
   /** Une fiche de chaque type peut naître ici. */
+  // iPhone pliant : « + » dans la barre latérale, la rubrique affichée en premier.
+  const railAdd = (now?: CardType) => (
+    <InRail slot="actions">
+      <MoreMenu
+        label={t.bible.add}
+        icon={<PlusGlyph />}
+        items={[...shownTypes].sort((a, b) => Number(b === now) - Number(a === now)).map((type) => ({ label: types[type].label, onSelect: () => create(type) }))}
+      />
+    </InRail>
+  );
   const adders = (
     <div className="bible-add">
       <div className="eyebrow">{t.bible.add}</div>
@@ -587,6 +601,7 @@ export function Bible() {
   if (!shown && !onPage) {
     return (
       <div className="empty-view">
+        {railAdd()}
         <h1>{t.bible.emptyTitle}</h1>
         <p>{t.bible.emptyBody}</p>
         {adders}
@@ -602,6 +617,13 @@ export function Bible() {
       </button>
     )}
     <EdgeHandle side="left" open={tocOpen} label={t.bible.tocTitle} onClick={toggleToc} />
+    {railAdd(shown?.type)}
+    {rail && (
+      <div className="rail-head">
+        <PanelButton kind="list" open={tocOpen} label={t.bible.tocTitle} onClick={toggleToc} />
+        <span className="rail-head-title" aria-hidden="true">{onCover || !shown ? t.pitch.toc : types[shown.type].section}</span>
+      </div>
+    )}
     <div className="bible" ref={rootRef} onScroll={onScroll}>
       <BibleToc
         sections={sections.map((g) => ({ type: g.type, count: g.type === "episode" && seriesCount !== null ? seriesCount : g.cards.length }))}

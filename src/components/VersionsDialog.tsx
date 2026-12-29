@@ -106,7 +106,6 @@ export function VersionsDialog() {
   }, [version, against, other, current, kind]);
 
   if (!cardId) return null;
-  const close = () => useCosmos.getState().setDialog(null);
 
   const keep = async () => {
     if (!current || busy) return;
@@ -186,11 +185,6 @@ export function VersionsDialog() {
 
   return (
     <div className="versions-panel">
-      <button type="button" className="expanded-close" aria-label={t.gallery.close} title={t.gallery.close} onClick={close}>
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-          <path d="M6 6l12 12M18 6L6 18" />
-        </svg>
-      </button>
       <h2 id="app-dialog-title">{fmt(v.title, { title: sceneTitle.trim() || v.untitledScene })}</h2>
 
       <div className="versions-body">

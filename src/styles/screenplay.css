@@ -4,7 +4,7 @@
 /* ---------- Scénario : liste des scènes, feuille, panneau « Dans cette scène » ---------- */
 /* La feuille passe d'abord : la colonne du milieu prend la largeur d'une page (850px) tant qu'il reste
    de quoi loger les deux panneaux à leur largeur minimale ; ce sont eux qui se resserrent. */
-.screenplay { position: absolute; inset: 0; overflow: hidden; display: grid; grid-template-columns: minmax(200px, 300px) minmax(min(850px, calc(100% - 400px)), 1fr) minmax(200px, 300px); grid-template-areas: "scenes center side"; }
+.screenplay { position: absolute; inset: 0; overflow: hidden; display: grid; grid-template-columns: minmax(calc(200px + var(--safe-l)), calc(300px + var(--safe-l))) minmax(min(850px, calc(100% - 400px - var(--safe-l) - var(--safe-r))), 1fr) minmax(calc(200px + var(--safe-r)), calc(300px + var(--safe-r))); grid-template-areas: "scenes center side"; }
 .screenplay > .sp-scenes { grid-area: scenes; }
 .screenplay > .sp-center { grid-area: center; }
 .screenplay > .sp-side { grid-area: side; }
@@ -12,8 +12,8 @@
 /* Volets escamotables : poignées sur les bords, comme dans le manuscrit. */
 /* Un seul volet ouvert : une colonne vide de la même largeur de l'autre côté garde la feuille au centre de la
    fenêtre. Elle part de 0 et grandit au même pas que le volet : quand la place manque, c'est elle qui cède. */
-.screenplay.hide-scenes { grid-template-columns: minmax(0, 300px) minmax(min(850px, calc(100% - 200px)), 1fr) minmax(200px, 300px); grid-template-areas: "scenes center side"; }
-.screenplay.hide-side { grid-template-columns: minmax(200px, 300px) minmax(min(850px, calc(100% - 200px)), 1fr) minmax(0, 300px); grid-template-areas: "scenes center side"; }
+.screenplay.hide-scenes { grid-template-columns: minmax(0, 300px) minmax(min(850px, calc(100% - 200px - var(--safe-l) - var(--safe-r))), 1fr) minmax(calc(200px + var(--safe-r)), calc(300px + var(--safe-r))); grid-template-areas: "scenes center side"; }
+.screenplay.hide-side { grid-template-columns: minmax(calc(200px + var(--safe-l)), calc(300px + var(--safe-l))) minmax(min(850px, calc(100% - 200px - var(--safe-l) - var(--safe-r))), 1fr) minmax(0, 300px); grid-template-areas: "scenes center side"; }
 /* La poignée du volet fermé reste au bord de la fenêtre, pas au bord de la colonne vide. */
 @media (min-width: 901px) {
   .screenplay.hide-scenes:not(.hide-side):not(.has-board):not(.is-focus) > .edge-handle.is-left { grid-column: scenes-start / center-end; }
@@ -26,19 +26,19 @@
 .screenplay > .sp-scenes { box-shadow: 3px 0 14px -4px rgba(20, 24, 40, 0.3); }
 .screenplay > .sp-side { box-shadow: -3px 0 14px -4px rgba(20, 24, 40, 0.3); }
 .sp-scenes, .sp-side { overflow: auto; padding: 20px 14px; display: flex; flex-direction: column; gap: 10px; }
-.sp-scenes { border-right: 1px solid var(--line); }
-.sp-side { border-left: 1px solid var(--line); }
+.sp-scenes { border-right: 1px solid var(--line); padding-left: calc(14px + var(--safe-l)); }
+.sp-side { border-left: 1px solid var(--line); padding-right: calc(14px + var(--safe-r)); }
 .sp-empty { margin: 0; font-size: 0.875rem; line-height: 1.5; color: var(--ink-2); }
 .sp-detail { margin: 0; font-size: 0.8125rem; color: var(--ink-2); }
 .sp-scene-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
 .sp-scene-list button {
   width: 100%; min-height: 44px; display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
-  padding: 8px 10px; border: 0; border-radius: 10px; background: transparent; text-align: left; font-size: 0.8125rem; cursor: pointer;
+  padding: 8px 10px; border: 0; border-radius: var(--r-control); background: transparent; text-align: left; font-size: 0.8125rem; cursor: pointer;
 }
 @media (any-hover: hover) { .sp-scene-list button:hover { background: var(--hover); } }
 .sp-scene-list button.is-current { background: var(--accent-soft); color: var(--accent-ink); }
 /* Déplacer une scène : glisser dans la liste, ou les flèches de la scène en cours. */
-.sp-scene-list li[draggable] { cursor: grab; border-radius: 8px; }
+.sp-scene-list li[draggable] { cursor: grab; border-radius: var(--r-control); }
 .sp-scene-list li.is-dragged { opacity: 0.5; }
 .sp-scene-list li.is-over { outline: 2px dashed var(--accent); outline-offset: 1px; }
 /* Série, tout le scénario : intertitres de saison et d'épisode dans la liste des scènes. */
@@ -46,14 +46,14 @@
 .sp-scene-list .sp-scene-group button { width: 100%; font-weight: 600; color: var(--ink); }
 .sp-scene-list .sp-scene-group.is-season { margin-top: 14px; }
 .sp-scene-list .sp-scene-group.is-season:first-child { margin-top: 0; }
-.sp-scene-list .sp-scene-group.is-season button { border-bottom: 2px solid var(--accent); border-radius: 8px 8px 0 0; font-size: 0.9375rem; }
+.sp-scene-list .sp-scene-group.is-season button { border-bottom: 2px solid var(--accent); border-radius: var(--r-control) var(--r-control) 0 0; font-size: 0.9375rem; }
 .sp-scene-list .sp-scene-group.is-episode { margin-top: 6px; }
 .sp-scene-list .sp-scene-group.is-episode button { color: var(--accent-ink); font-size: 0.8125rem; }
 /* Actes et séquences (#140, #142) : un intertitre avec sa flèche pour replier. */
 .sp-scene-list li.sp-scene-group.is-act, .sp-scene-list li.sp-scene-group.is-seq, .sp-scene-list li.sp-scene-group.is-sub { display: flex; flex-direction: row; align-items: center; gap: 2px; }
 /* writing.css, chargée après, met les lignes de la liste en colonne : l'intertitre garde sa rangée. */
 .sp-scene-list .sp-scene-group.is-act { margin-top: 10px; }
-.sp-scene-list .sp-scene-group.is-act .sp-part-title { border-bottom: 2px solid var(--accent); border-radius: 8px 8px 0 0; font-size: 0.875rem; }
+.sp-scene-list .sp-scene-group.is-act .sp-part-title { border-bottom: 2px solid var(--accent); border-radius: var(--r-control) var(--r-control) 0 0; font-size: 0.875rem; }
 .sp-scene-list .sp-scene-group.is-seq { margin-top: 4px; }
 .sp-scene-list .sp-scene-group.is-seq .sp-part-title { background: var(--ground); font-size: 0.8125rem; }
 .sp-scene-list .sp-scene-group.is-sub { margin-top: 2px; padding-left: 12px; }
@@ -82,14 +82,14 @@
 .sp-center { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .sp-bar {
   display: flex; flex-wrap: wrap; align-items: center; gap: 4px; align-self: center; max-width: calc(100% - 32px);
-  margin: 16px 16px 0; padding: 6px; background: var(--surface); border-radius: 12px;
+  margin: 16px 16px 0; padding: 6px; background: var(--surface); border-radius: var(--r-float);
 }
-.sp-bar button { min-height: 36px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; font-size: 0.875rem; cursor: pointer; white-space: nowrap; }
+.sp-bar button { min-height: 36px; padding: 0 12px; border: 0; border-radius: var(--r-control); background: transparent; font-size: 0.875rem; cursor: pointer; white-space: nowrap; }
 @media (any-hover: hover) { .sp-bar button:hover { background: var(--hover); } }
 /* Au doigt : 44 px. Ici et pas seulement dans canvas.css, chargé avant : la règle ci-dessus l'emportait (36 px). */
 @media (pointer: coarse) { .sp-bar button { min-height: 44px; padding: 0 14px; } }
 /* Acte et séquence (#140) : après les éléments, séparés d'un filet. */
-.sp-bar .sp-part:not(.sp-part + .sp-part) { margin-left: 6px; box-shadow: inset 1px 0 0 var(--line); border-radius: 0 8px 8px 0; }
+.sp-bar .sp-part:not(.sp-part + .sp-part) { margin-left: 6px; box-shadow: inset 1px 0 0 var(--line); border-radius: 0 var(--r-control) var(--r-control) 0; }
 .sp-bar button[aria-pressed="true"] { background: var(--strong-bg); color: var(--strong-fg); font-weight: 600; }
 .sp-bar-hint { flex: 1 1 0; min-width: min(18em, 100%); overflow: hidden; text-overflow: ellipsis; padding: 0 10px; font-size: 0.75rem; color: var(--muted); white-space: nowrap; }
 /* Mode focus, lecture, révision, ⋯ et Atelier : un bloc à droite, qui passe à la ligne d'un seul tenant. */
@@ -104,6 +104,7 @@
 .screenplay.is-focus .sp-scenes, .screenplay.is-focus .sp-side, .screenplay.is-focus .sp-bar-hint, .screenplay.is-focus .edge-handle { display: none; }
 @media (min-width: 721px) { .screenplay.is-focus .sp-bar { display: none; } }
 .screenplay.is-typewriter .sp-scroll { padding-top: 40vh; padding-bottom: 60vh; }
+.screenplay.is-typewriter-always .sp-scroll { padding-bottom: 60vh; }
 .screenplay.is-focus .sp-page { background: none; box-shadow: none; color: var(--ink); }
 .screenplay.is-focus .sp-page.is-dimmed .sp-editor { color: color-mix(in srgb, var(--ink) 34%, transparent); }
 .screenplay.is-focus .sp-page.is-dimmed .sp-editor .is-focus-on { color: var(--ink); }
@@ -133,7 +134,7 @@
 .screenplay.is-focus .sp-preserved[data-series="season"], .screenplay.is-focus .sp-preserved[data-series="episode"] { border-left-color: var(--line); }
 .screenplay.is-focus .sp-preserved[data-preserved="section"] { color: var(--ink); }
 .screenplay.is-focus .sp-editor .is-filter-lit { background: none; box-shadow: none; }
-.sp-bar-hint kbd { padding: 1px 5px; border: 1px solid var(--line-2); border-radius: 4px; font: inherit; }
+.sp-bar-hint kbd { padding: 1px 5px; border: 1px solid var(--line-2); border-radius: var(--r-mark); font: inherit; }
 
 /* La feuille : Courier 12 points, 10 caractères par pouce. 1ch = un caractère, donc
    85ch = 8,5 pouces de large, marges de 1,5 pouce à gauche et 1 pouce à droite, 60 caractères de texte. */
@@ -197,7 +198,7 @@
 
 /* Éléments Fountain conservés tels quels (note, section, texte mis de côté…) */
 .sp-preserved {
-  margin: 1.3em 0 0; padding: 6px 10px; border-left: 3px solid var(--line-2); border-radius: 0 6px 6px 0;
+  margin: 1.3em 0 0; padding: 6px 10px; border-left: 3px solid var(--line-2); border-radius: 0 var(--r-mark) var(--r-mark) 0;
   background: var(--ground); color: var(--ink-2); font: 14px/1.45 var(--font-ui); white-space: pre-wrap; cursor: default;
 }
 .sp-preserved::before { display: block; font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
@@ -244,7 +245,7 @@
    coupures de page de la feuille bougent), jamais dans le PDF ni dans le compte des pages. */
 .sp-shown-synopsis { display: none; }
 .screenplay.show-synopsis .sp-shown-synopsis {
-  display: block; margin: 0.6em 0 0.4em; padding: 6px 10px; border-left: 3px solid var(--line-2); border-radius: 0 6px 6px 0;
+  display: block; margin: 0.6em 0 0.4em; padding: 6px 10px; border-left: 3px solid var(--line-2); border-radius: 0 var(--r-mark) var(--r-mark) 0;
   background: var(--ground); color: var(--ink-2); font: italic 14px/1.45 var(--font-ui); white-space: pre-wrap; cursor: default; user-select: none;
 }
 .sp-shown-synopsis::before { content: var(--sp-label-synopsis); display: block; font-size: 0.6875rem; font-style: normal; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
@@ -269,7 +270,7 @@
 }
 
 .sp-footer { margin: 0; padding: 8px 16px; border-top: 1px solid var(--line); font-size: 0.8125rem; color: var(--ink-2); text-align: center; }
-.sp-box { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 12px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+.sp-box { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 12px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-float); }
 .sp-box-title { font-size: 0.875rem; overflow-wrap: anywhere; }
 .sp-card-body { font: 14px/1.5 var(--font-text); color: var(--ink-2); }
 .sp-card-body p { margin: 0 0 6px; }
@@ -286,10 +287,9 @@
 /* Ses répliques : surlignées (affichage seul, n'ajoute aucune hauteur). */
 .sp-editor .is-filter-lit { background: var(--accent-soft); box-shadow: 0 0 0 0.3em var(--accent-soft); border-radius: 0.15em; width: fit-content; color: var(--ink); font-weight: 700; }
 /* Choix du mode : l'option choisie en accent plein, pas seulement en blanc sur gris. */
-.sp-filter .side-tabs button[aria-pressed="true"] { background: var(--accent); color: var(--surface); box-shadow: none; }
 .sp-filter { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 10px; }
 .sp-filter label { font-size: 0.8125rem; color: var(--ink-2); }
-.sp-filter select { min-height: 40px; padding: 0 10px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; }
+.sp-filter select { min-height: 40px; padding: 0 10px; border: 1px solid var(--line-2); border-radius: var(--r-control); background: var(--surface); color: var(--ink); font: inherit; }
 .sp-filter .sp-detail { margin: 0; }
 .sp-filter-banner { flex-basis: 100%; display: flex; justify-content: center; align-items: center; gap: 6px; margin: 4px 0 0; padding: 4px 6px 4px 14px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-ink); font-size: 0.875rem; font-weight: 500; }
 .sp-filter-banner button { min-width: 32px; min-height: 32px; border: 0; border-radius: 999px; background: transparent; color: inherit; font: inherit; font-size: 1.1rem; cursor: pointer; }
@@ -302,7 +302,7 @@
 .episode-picker .icon-button:disabled { opacity: 0.4; cursor: default; }
 .episode-picker .episode-picker-menu {
   flex: 1 1 auto; min-width: 0; width: auto; max-width: 100%; display: inline-flex; align-items: center; gap: 6px;
-  padding: 6px 10px; border: 1px solid var(--line); border-radius: 10px; font-size: 0.8125rem; font-weight: 600; color: var(--ink);
+  padding: 6px 10px; border: 1px solid var(--line); border-radius: var(--r-control); font-size: 0.8125rem; font-weight: 600; color: var(--ink);
 }
 .episode-picker-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (pointer: coarse) { .episode-picker .icon-button, .episode-picker .episode-picker-menu { min-height: 44px; } .episode-picker .icon-button { min-width: 44px; } }
@@ -323,7 +323,7 @@
 .screenplay.is-focus .sp-page .sp-el[data-rev] { background: none; }
 .screenplay.is-focus .sp-page .sp-el[data-rev]::before { content: none; }
 /* Pastille de la passe ouverte, dans la barre du scénario. */
-.sp-rev-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 10px; border: 1px solid var(--line); border-radius: 14px; font-size: 0.75rem; color: var(--ink); white-space: nowrap; }
+.sp-rev-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 10px; border: 1px solid var(--line); border-radius: var(--r-float); font-size: 0.75rem; color: var(--ink); white-space: nowrap; }
 .sp-rev-chip::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--rev, var(--line)); }
 
 /* Fenêtre « Révisions ». */
@@ -339,26 +339,24 @@
 .rev-form label { display: flex; flex-direction: column; gap: 4px; font-size: 0.875rem; }
 .revision-color-field { position: relative; display: flex; align-items: center; }
 .revision-color-field .rev-swatch { position: absolute; inset-inline-start: 10px; pointer-events: none; }
-.rev-form .revision-color-field select { width: 100%; padding-inline-start: 32px; }
 .rev-form select, .rev-form input { min-height: 44px; }
 .rev-panel button { min-height: 44px; }
 .rev-panel .ghost-button { border: 1px solid var(--line); padding: 0 14px; width: auto; align-self: flex-start; }
-.rev-panel .ghost-button.is-primary { border-color: transparent; background: var(--strong-bg); color: var(--strong-fg); font-weight: 600; }
 
 /* Nom d'un personnage ou d'un décor du volet « Scène » qui ouvre sa fiche de la Bible (au doigt comme à la souris). */
 .sp-sheet-link { font: inherit; text-align: left; min-height: 44px; padding: 0; text-transform: inherit; }
 
 /* Renommer un acte ou une séquence dans la liste des scènes (lot 17). */
 .sp-scene-list .sp-scene-group .sp-part-rename { flex: none; width: 36px; min-height: 36px; opacity: 0.85; }
-.sp-scene-list .sp-scene-group .sp-part-input { flex: 1; min-width: 0; font: inherit; padding: 4px 8px; border: 1px solid var(--accent); border-radius: 8px; background: var(--surface); color: var(--ink); }
+.sp-scene-list .sp-scene-group .sp-part-input { flex: 1; min-width: 0; font: inherit; padding: 4px 8px; border: 1px solid var(--accent); border-radius: var(--r-control); background: var(--surface); color: var(--ink); }
 @media (pointer: coarse) { .sp-scene-list .sp-scene-group .sp-part-rename { width: 44px; min-height: 44px; } }
 /* Renommer un acte ou une séquence dans la feuille (double-clic, ou Entrée sur la ligne choisie). */
-.sp-sheet-rename { position: fixed; z-index: 60; box-sizing: border-box; min-height: 36px; padding: 4px 10px; font: 600 1rem var(--font-ui); color: var(--ink); background: var(--surface); border: 2px solid var(--accent); border-radius: 8px; box-shadow: 0 6px 20px -8px rgba(20, 24, 40, 0.4); }
+.sp-sheet-rename { position: fixed; z-index: 60; box-sizing: border-box; min-height: 36px; padding: 4px 10px; font: 600 1rem var(--font-ui); color: var(--ink); background: var(--surface); border: 2px solid var(--accent); border-radius: var(--r-control); box-shadow: 0 6px 20px -8px rgba(20, 24, 40, 0.4); }
 @media (pointer: coarse) { .sp-sheet-rename { min-height: 44px; } }
 /* « Transformer en… » d'une section venue d'ailleurs (#155) : sous sa ligne. */
-.sp-sheet-convert { position: fixed; z-index: 60; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; max-width: min(520px, calc(100vw - 24px)); padding: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; box-shadow: var(--shadow-pop); font: 0.875rem var(--font-ui); }
+.sp-sheet-convert { position: fixed; z-index: 60; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; max-width: min(520px, calc(100vw - 24px)); padding: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-control); box-shadow: var(--shadow-pop); font: 0.875rem var(--font-ui); }
 .sp-sheet-convert-title { padding: 0 6px; color: var(--ink-2); }
-.sp-sheet-convert button { min-height: 36px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--ground); color: var(--ink); font: inherit; cursor: pointer; }
+.sp-sheet-convert button { min-height: 36px; padding: 4px 10px; border: 1px solid var(--line); border-radius: var(--r-mark); background: var(--ground); color: var(--ink); font: inherit; cursor: pointer; }
 .sp-sheet-convert button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 @media (any-hover: hover) { .sp-sheet-convert button:hover { background: var(--hover); } }
 @media (pointer: coarse) { .sp-sheet-convert button { min-height: 44px; } }

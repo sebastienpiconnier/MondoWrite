@@ -5,23 +5,23 @@
 .bible-frame { position: absolute; inset: 0; }
 .bible-frame.hide-toc .bible-toc { display: none; }
 .bible-frame > .edge-handle { z-index: 8; }
-.bible-back { position: absolute; top: 10px; right: 20px; z-index: 9; min-height: 44px; padding: 0 16px; border: 1px solid var(--line); border-radius: 22px; background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12); }
+.bible-back { position: absolute; top: 10px; right: max(20px, var(--safe-r)); z-index: 9; min-height: 44px; padding: 0 16px; border: 1px solid var(--line); border-radius: 22px; background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12); }
 @media (any-hover: hover) { .bible-back:hover { background: var(--surface-2, var(--surface)); } }
-.bible { position: absolute; inset: 0; overflow: auto; display: flex; flex-wrap: wrap; gap: 24px; padding: 24px max(24px, env(safe-area-inset-right)) calc(max(24px, env(safe-area-inset-bottom)) + var(--keyboard-h, 0px)) max(24px, env(safe-area-inset-left)); align-items: flex-start; }
-.bible-toc { flex: 1 1 220px; max-width: 260px; background: var(--surface); border-radius: 16px; padding: 18px; position: sticky; top: 0; }
+.bible { position: absolute; inset: 0; overflow: auto; display: flex; flex-wrap: wrap; gap: 24px; padding: 24px max(24px, var(--safe-r)) calc(max(24px, var(--safe-b)) + var(--keyboard-h, 0px)) max(24px, var(--safe-l)); align-items: flex-start; }
+.bible-toc { flex: 1 1 220px; max-width: 260px; background: var(--surface); border-radius: var(--r-dialog); padding: 18px; position: sticky; top: 0; }
 /* Ordinateur : le sommaire est un volet pleine hauteur collé au bord gauche, comme celui du Manuscrit,
    et la poignée est solidaire de son bord (la fenêtre de la Bible sert de repère au « fixed »). */
 @media (min-width: 901px) {
-  .bible-frame { transform: translateZ(0); --toc-w: 260px; }
+  .bible-frame { transform: translateZ(0); --toc-w: calc(260px + var(--safe-l)); }
   .bible-frame:not(.hide-toc) .bible { padding-left: calc(var(--toc-w) + 24px); }
-  .bible-frame .bible-toc { position: fixed; top: 0; bottom: 0; left: 0; z-index: 7; width: var(--toc-w); max-width: none; flex: none; margin: 0; overflow: auto; border-radius: 0; box-shadow: 3px 0 14px -4px rgba(20, 24, 40, 0.3); padding: 20px 14px 24px; background: transparent; border-right: 1px solid var(--line); }
+  .bible-frame .bible-toc { position: fixed; top: 0; bottom: 0; left: 0; z-index: 7; width: var(--toc-w); max-width: none; flex: none; margin: 0; overflow: auto; border-radius: 0; box-shadow: 3px 0 14px -4px rgba(20, 24, 40, 0.3); padding: 20px 14px 24px calc(14px + var(--safe-l)); background: transparent; border-right: 1px solid var(--line); }
   /* Mêmes couleurs que le volet des scènes du Manuscrit : fond de l'app, rubrique en cours en teinte d'accent. */
   .bible-frame .bible-toc button.is-current { background: var(--accent-soft); color: var(--accent-ink); }
   @media (any-hover: hover) { .bible-frame .bible-toc button:hover { background: var(--hover); } }
   .bible-frame:not(.hide-toc) > .edge-handle.is-left { left: calc(var(--toc-w) - 1px); }
 }
 .bible-toc ul { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
-.bible-toc button { width: 100%; min-height: 44px; display: flex; justify-content: space-between; align-items: center; padding: 0 12px; border: 0; border-radius: 10px; background: transparent; cursor: pointer; text-align: left; font-size: 0.9375rem; }
+.bible-toc button { width: 100%; min-height: 44px; display: flex; justify-content: space-between; align-items: center; padding: 0 12px; border: 0; border-radius: var(--r-control); background: transparent; cursor: pointer; text-align: left; font-size: 0.9375rem; }
 @media (any-hover: hover) { .bible-toc button:hover { background: var(--ground); } }
 .bible-toc button.is-current { background: var(--ground); font-weight: 600; }
 .toc-label { display: flex; align-items: center; gap: 10px; }
@@ -34,9 +34,9 @@
 .bible-group-title { display: flex; align-items: center; gap: 10px; font-family: var(--font-display); font-weight: 700; font-size: 1.625rem; margin: 4px 0; }
 .bible-group-title .toc-count { font-family: var(--font-ui); font-weight: 400; font-size: 0.875rem; }
 .bible-main h1 { font-family: var(--font-display); font-weight: 700; font-size: 1.75rem; margin: 4px 0 4px; }
-.bible-entry { --type: var(--muted); background: var(--surface); border-radius: 16px; padding: 22px 26px; }
+.bible-entry { --type: var(--muted); background: var(--surface); border-radius: var(--r-dialog); padding: 22px 26px; }
 /* Image d'une fiche : proportions gardées, bandes comblées par un fond flou tiré d'elle-même. */
-.bible-image { position: relative; overflow: hidden; width: calc(100% + 52px); margin: -22px -26px 18px; border-radius: 16px 16px 0 0; }
+.bible-image { position: relative; overflow: hidden; width: calc(100% + 52px); margin: -22px -26px 18px; border-radius: var(--r-dialog) var(--r-dialog) 0 0; }
 .bible-image-main { position: relative; display: block; width: 100%; max-height: 260px; object-fit: contain; }
 /* Plusieurs images : flèches de part et d'autre (44 px, visibles aussi au doigt) et rang en bas à droite. */
 .bible-image-nav { position: absolute; top: 50%; transform: translateY(-50%); z-index: 1; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: color-mix(in srgb, var(--surface) 88%, transparent); color: var(--ink); font-size: 1.6rem; line-height: 1; cursor: pointer; box-shadow: var(--shadow-pop); }
@@ -62,7 +62,7 @@
 /* Titre d'une fiche : un champ qui ressemble à un titre, modifiable sur place. */
 /* Titre d'une fiche : passe à la ligne au lieu d'être tronqué (zone de texte d'une ligne qui grandit, comme sur le canevas). */
 textarea.bible-title, textarea.bible-hook { display: block; resize: none; overflow: hidden; field-sizing: content; white-space: pre-wrap; overflow-wrap: anywhere; }
-.bible-title { width: 100%; min-height: 40px; margin-left: -8px; padding: 4px 8px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--ink); font: inherit; line-height: 1.25; }
+.bible-title { width: 100%; min-height: 40px; margin-left: -8px; padding: 4px 8px; border: 1px solid transparent; border-radius: var(--r-control); background: transparent; color: var(--ink); font: inherit; line-height: 1.25; }
 @media (any-hover: hover) { .bible-title:hover { border-color: var(--line); } }
 .bible-title:focus-visible { border-color: var(--line-2); }
 .bible-title::placeholder { color: var(--placeholder); }
@@ -74,27 +74,27 @@ textarea.bible-title, textarea.bible-hook { display: block; resize: none; overfl
 .bible-toc .reorder-handle { width: 32px; min-height: 36px; padding: 0; justify-content: center; cursor: grab; }
 .bible-toc .reorder-handle:active { cursor: grabbing; }
 @media (pointer: coarse) { .bible-toc .reorder-handle { width: 44px; min-height: 44px; } }
-.toc-check { flex: 1; min-width: 0; min-height: 44px; display: flex; align-items: center; gap: 8px; padding: 0 6px; border-radius: 8px; font-size: 0.875rem; cursor: pointer; }
+.toc-check { flex: 1; min-width: 0; min-height: 44px; display: flex; align-items: center; gap: 8px; padding: 0 6px; border-radius: var(--r-control); font-size: 0.875rem; cursor: pointer; }
 @media (any-hover: hover) { .toc-check:hover { background: var(--ground); } }
 .toc-check input { width: 18px; height: 18px; flex-shrink: 0; accent-color: var(--accent); }
 .toc-check .toc-count { margin-left: auto; }
-.bible-empty-section { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 22px 26px; border: 1px dashed var(--line-2); border-radius: 16px; }
+.bible-empty-section { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 22px 26px; border: 1px dashed var(--line-2); border-radius: var(--r-dialog); }
 .bible-empty-section .ghost-button { display: inline-flex; align-items: center; gap: 8px; width: auto; min-height: 44px; padding: 0 14px; border: 1px solid var(--line); }
 /* Galerie de photos d'une fiche */
-.gallery { margin-top: 14px; padding: 8px; border-radius: 12px; border: 1px dashed transparent; }
+.gallery { margin-top: 14px; padding: 8px; border-radius: var(--r-float); border: 1px dashed transparent; }
 .gallery.is-over { border-color: var(--accent); background: var(--dropzone); }
 .gallery-row { display: flex; flex-wrap: wrap; gap: 8px; }
-.gallery-thumb { width: 88px; height: 88px; padding: 0; border: 1px solid var(--line); border-radius: 10px; background: var(--ground); overflow: hidden; cursor: zoom-in; }
+.gallery-thumb { width: 88px; height: 88px; padding: 0; border: 1px solid var(--line); border-radius: var(--r-control); background: var(--ground); overflow: hidden; cursor: zoom-in; }
 .gallery-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.gallery-add { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 88px; height: 88px; padding: 4px; border: 1px dashed var(--line-2); border-radius: 10px; background: transparent; color: var(--ink-2); font: 12px/1.2 var(--font-ui); text-align: center; cursor: pointer; }
+.gallery-add { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 88px; height: 88px; padding: 4px; border: 1px dashed var(--line-2); border-radius: var(--r-control); background: transparent; color: var(--ink-2); font: 12px/1.2 var(--font-ui); text-align: center; cursor: pointer; }
 .gallery-add span { font-size: 1.375rem; line-height: 1; }
 @media (any-hover: hover) { .gallery-add:hover { background: var(--ground); color: var(--ink); } }
 .gallery-hint { margin: 8px 0 0; font-size: 0.8125rem; color: var(--ink-2); }
-.gallery-dialog { max-width: min(92vw, 1100px); max-height: 92vh; padding: 16px; border: 0; border-radius: 16px; background: var(--surface); color: var(--ink); box-shadow: var(--shadow-pop); }
+.gallery-dialog { max-width: min(92vw, 1100px); max-height: 92vh; padding: 16px; border: 0; border-radius: var(--r-dialog); background: var(--surface); color: var(--ink); box-shadow: var(--shadow-pop); }
 .gallery-dialog::backdrop { background: var(--backdrop); }
 .gallery-dialog-view { position: relative; }
 .gallery-dialog-view .bible-image-count { bottom: 22px; }
-.gallery-dialog img { display: block; max-width: 100%; max-height: calc(92vh - 110px); margin: 0 auto 12px; object-fit: contain; border-radius: 8px; }
+.gallery-dialog img { display: block; max-width: 100%; max-height: calc(92vh - 110px); margin: 0 auto 12px; object-fit: contain; border-radius: var(--r-control); }
 .bible-add { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
 .bible-add .eyebrow { flex-basis: 100%; }
 .bible-add .ghost-button { display: inline-flex; align-items: center; justify-content: flex-start; gap: 8px; width: auto; min-height: 44px; padding: 0 12px; border: 1px solid var(--line); font-size: 0.875rem; }
@@ -103,7 +103,7 @@ textarea.bible-title, textarea.bible-hook { display: block; resize: none; overfl
 .bible-body .slash-menu { font-family: var(--font-ui); line-height: 1.3; }
 .bible-body p { margin: 0 0 10px; }
 /* Texte de la fiche, modifiable sur place. */
-.bible-editor { min-height: 1.6em; margin: 0 -8px; padding: 4px 8px; border: 1px solid transparent; border-radius: 8px; outline: none; color: var(--ink); cursor: text; }
+.bible-editor { min-height: 1.6em; margin: 0 -8px; padding: 4px 8px; border: 1px solid transparent; border-radius: var(--r-control); outline: none; color: var(--ink); cursor: text; }
 @media (any-hover: hover) { .bible-editor:hover { border-color: var(--line); } }
 .bible-editor:focus-visible { border-color: var(--line-2); }
 .bible-editor h2, .bible-editor h3 { font-family: var(--font-display); font-weight: 500; margin: 14px 0 6px; }
@@ -111,8 +111,8 @@ textarea.bible-title, textarea.bible-hook { display: block; resize: none; overfl
 .bible-editor p.is-editor-empty:first-child::before { content: attr(data-placeholder); color: var(--placeholder); float: left; height: 0; pointer-events: none; }
 
 /* Fiche d'identité d'un personnage */
-.sheet { margin-top: 14px; border: 1px solid var(--line); border-radius: 12px; }
-.sheet-toggle { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 0 14px; border: 0; border-radius: 12px; background: transparent; color: var(--ink); font: 600 14px var(--font-ui); cursor: pointer; text-align: left; }
+.sheet { margin-top: 14px; border: 1px solid var(--line); border-radius: var(--r-float); }
+.sheet-toggle { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 0 14px; border: 0; border-radius: var(--r-float); background: transparent; color: var(--ink); font: 600 14px var(--font-ui); cursor: pointer; text-align: left; }
 @media (any-hover: hover) { .sheet-toggle:hover { background: var(--ground); } }
 .sheet-count { font-weight: 400; color: var(--ink-2); }
 .sheet-chevron { margin-left: auto; color: var(--ink-2); }
@@ -121,11 +121,11 @@ textarea.bible-title, textarea.bible-hook { display: block; resize: none; overfl
 /* Un texte long (synopsis) ou un champ seul prend toute la largeur de la fiche. */
 .sheet-field.is-wide { grid-column: 1 / -1; }
 .sheet-field label { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-2); }
-.sheet-field input, .sheet-field textarea, .sheet-field select { width: 100%; min-height: 40px; padding: 8px 10px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--surface); color: var(--ink); font: 15px/1.45 var(--font-text); resize: vertical; field-sizing: content; }
+.sheet-field input, .sheet-field textarea, .sheet-field select { width: 100%; min-height: 40px; padding: 8px 10px; border: 1px solid var(--line-2); border-radius: var(--r-control); background: var(--surface); color: var(--ink); font: 15px/1.45 var(--font-text); resize: vertical; field-sizing: content; }
 .sheet-field input::placeholder, .sheet-field textarea::placeholder { color: var(--placeholder); }
 .sheet-field select { min-height: 44px; field-sizing: fixed; resize: none; }
 /* Champs de texte du menu Réglages (nom d'auteur, clé d'API, modèle) */
-.settings-panel input[type="text"], .settings-panel input[type="password"], .settings-panel input[type="url"] { width: 100%; min-height: 40px; padding: 0 10px; border: 1px solid var(--line-2); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; font-size: 0.875rem; }
+.settings-panel input[type="text"], .settings-panel input[type="password"], .settings-panel input[type="url"] { width: 100%; min-height: 40px; padding: 0 10px; border: 1px solid var(--line-2); border-radius: var(--r-control); background: var(--surface); color: var(--ink); font: inherit; font-size: 0.875rem; }
 .settings-panel { max-height: calc(100vh - 90px); max-height: calc(100dvh - 90px); overflow-y: auto; }
 /* Menu IA : propositions que l'auteur applique ou ignore */
 .ai-panel { width: min(380px, calc(100vw - 32px)); }
@@ -137,14 +137,14 @@ textarea.bible-title, textarea.bible-hook { display: block; resize: none; overfl
 .ai-message:empty { display: none; }
 .ai-error { margin: 0; font-size: 0.8125rem; font-weight: 600; color: var(--danger); }
 .ai-list { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.ai-list li { padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--ground); font-size: 0.875rem; }
+.ai-list li { padding: 10px; border: 1px solid var(--line); border-radius: var(--r-control); background: var(--ground); font-size: 0.875rem; }
 .ai-list p { margin: 4px 0 0; font-size: 0.8125rem; line-height: 1.45; color: var(--ink-2); }
 .ai-list p.ai-question { margin: 0; font-size: 0.875rem; color: var(--ink); }
 .ai-card { padding: 0; border: 0; background: transparent; color: var(--ink); font: inherit; font-weight: 600; text-align: left; text-decoration: underline; cursor: pointer; overflow-wrap: anywhere; }
 .ai-cards { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 6px; }
 .ai-arrow { margin-left: 6px; display: inline-flex; align-items: center; gap: 6px; color: var(--ink-2); }
 .ai-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-.ai-actions button { min-height: 40px; padding: 0 12px; border: 1px solid var(--line-2); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; font-size: 0.8125rem; cursor: pointer; }
+.ai-actions button { min-height: 40px; padding: 0 12px; border: 1px solid var(--line-2); border-radius: var(--r-control); background: var(--surface); color: var(--ink); font: inherit; font-size: 0.8125rem; cursor: pointer; }
 @media (pointer: coarse) {
   .ai-actions button, .settings-panel input { min-height: 44px; }
   .ai-card { min-height: 44px; }
@@ -156,7 +156,7 @@ textarea.bible-title, textarea.bible-hook { display: block; resize: none; overfl
 .beat-question { flex-basis: 100%; margin-top: 4px; font: 400 0.875rem/1.45 var(--font-ui); letter-spacing: 0; text-transform: none; }
 .beat-question .link-button { min-height: 32px; }
 .beat-question .ai-question { margin: 0; font: 500 1rem/1.4 var(--font-display); color: var(--ink); }
-.beat-question-found { margin-top: 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--ground); }
+.beat-question-found { margin-top: 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-control); background: var(--ground); }
 .retro-bible { margin-top: 12px; }
 .retro-bible .ai-message, .breakdown-sheet .ai-message, .breakdown-stats .ai-message { margin-top: 6px; }
 .breakdown-sheet > div > .gallery-hint { margin: 2px 14px 4px; }
@@ -184,7 +184,7 @@ textarea.bible-title, textarea.bible-hook { display: block; resize: none; overfl
 /* Menu Exporter : un groupe par document (manuscrit ou scénario, bible). */
 .export-group { display: flex; flex-direction: column; }
 .export-group .ghost-button { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 30px; padding: 5px 8px; border: 0; background: transparent; text-align: start; }
-.export-group .ghost-button { border-radius: 8px; }
+.export-group .ghost-button { border-radius: var(--r-control); }
 /* Même retour que les menus ⋯ : la ligne sous la souris, au clavier ou sous le doigt se voit (décembre 2026). */
 @media (any-hover: hover) { .export-group .ghost-button:not(:disabled):hover { background: var(--ground); } }
 .export-group .ghost-button:focus-visible { background: var(--ground); outline: none; box-shadow: inset 0 0 0 2px var(--accent); }
@@ -200,21 +200,19 @@ textarea.bible-title, textarea.bible-hook { display: block; resize: none; overfl
 .synthesis-text { font: 16px/1.6 var(--font-text); color: var(--ink); }
 .synthesis-text p { margin: 0 0 8px; }
 .pending-list { list-style: none; margin: 0; padding: 0; width: 100%; display: flex; flex-direction: column; gap: 8px; }
-.pending-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.pending-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-control); background: var(--surface); }
 .pending-list li > span { flex: 1 1 240px; font: 500 16px/1.4 var(--font-display); }
 .assistant-toggle { width: auto; min-height: 44px; padding: 0 14px; border: 1px solid var(--line); font-size: 0.875rem; }
-.assistant-panel { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; margin-top: 10px; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--ground); }
+.assistant-panel { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; margin-top: 10px; padding: 14px; border: 1px solid var(--line); border-radius: var(--r-float); background: var(--ground); }
 .assistant-panel .sq-modes { flex-wrap: wrap; }
-.assistant-panel .sq-modes button { min-height: 44px; }
 .assistant-count { margin-left: 4px; font-size: 0.75rem; font-weight: 400; opacity: 0.8; }
 .assistant-hint, .assistant-done { margin: 0; font-size: 0.8125rem; line-height: 1.5; color: var(--ink-2); }
 .assistant-panel form { width: 100%; display: flex; flex-direction: column; gap: 8px; }
 .assistant-question { font: 500 18px/1.4 var(--font-display); color: var(--ink); }
-.assistant-panel textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--line-2); border-radius: 10px; background: var(--surface); color: var(--ink); font: 16px/1.5 var(--font-text); resize: vertical; }
+.assistant-panel textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--line-2); border-radius: var(--r-control); background: var(--surface); color: var(--ink); font: 16px/1.5 var(--font-text); resize: vertical; }
 .assistant-panel textarea::placeholder { color: var(--placeholder); }
 .assistant-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.assistant-actions button { min-height: 44px; padding: 0 14px; border: 1px solid var(--line-2); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; font-size: 0.875rem; cursor: pointer; }
-.assistant-actions button.is-primary { border-color: transparent; background: var(--strong-bg); color: var(--strong-fg); font-weight: 600; }
+.assistant-actions button { min-height: 44px; padding: 0 14px; border: 1px solid var(--line-2); border-radius: var(--r-control); background: var(--surface); color: var(--ink); font: inherit; font-size: 0.875rem; cursor: pointer; }
 .assistant-actions button:disabled { opacity: 0.45; cursor: default; }
 .bible-links { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 12px; }
 .chip { font-size: 0.8125rem; background: var(--accent-soft); color: var(--accent-ink); padding: 5px 10px; border-radius: 999px; }
@@ -231,10 +229,10 @@ textarea.bible-title, textarea.bible-hook { display: block; resize: none; overfl
 .bible-toc button.toc-cover { font-weight: 500; }
 .bible-toc button.toc-cover svg { flex-shrink: 0; }
 .bible-toc .toc-label svg { margin-right: 2px; }
-.cover { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); background: var(--surface); border-radius: 16px; overflow: visible; box-shadow: var(--shadow-card); }
-.cover-jacket { display: flex; flex-direction: column; gap: 12px; padding: 32px 28px; border-radius: 16px 0 0 16px; background: var(--cover-bg); color: var(--cover-ink); min-height: 420px; }
+.cover { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); background: var(--surface); border-radius: var(--r-dialog); overflow: visible; box-shadow: var(--shadow-card); }
+.cover-jacket { display: flex; flex-direction: column; gap: 12px; padding: 32px 28px; border-radius: var(--r-dialog) 0 0 var(--r-dialog); background: var(--cover-bg); color: var(--cover-ink); min-height: 420px; }
 .cover-kind { font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--cover-muted); }
-.cover-title, .cover-tagline { width: 100%; border: 1px solid transparent; border-radius: 8px; background: transparent; color: inherit; padding: 4px 6px; margin-left: -6px; resize: none; field-sizing: content; }
+.cover-title, .cover-tagline { width: 100%; border: 1px solid transparent; border-radius: var(--r-control); background: transparent; color: inherit; padding: 4px 6px; margin-left: -6px; resize: none; field-sizing: content; }
 .cover-title { font: 700 30px/1.15 var(--font-display); overflow: hidden; overflow-wrap: break-word; }
 .cover-tagline { font: italic 18px/1.4 var(--font-text); min-height: 2.8em; }
 .cover-title::placeholder, .cover-tagline::placeholder { color: var(--cover-muted); }
@@ -242,7 +240,7 @@ textarea.bible-title, textarea.bible-hook { display: block; resize: none; overfl
 .cover-title:focus-visible, .cover-tagline:focus-visible { outline: 2px solid var(--cover-ink); outline-offset: 1px; }
 .cover-author { font-size: 0.875rem; color: var(--cover-muted); }
 /* Couverture du livre ou affiche du film (#52), sous le titre : image entière (proportions gardées), menu ⋯ dessus. */
-.cover-visual { margin: 4px 0 0; display: flex; flex-direction: column; gap: 6px; border-radius: 10px; }
+.cover-visual { margin: 4px 0 0; display: flex; flex-direction: column; gap: 6px; border-radius: var(--r-control); }
 .cover-visual.is-empty { align-items: flex-start; gap: 8px; padding: 14px; border: 1px dashed var(--cover-line); }
 .cover-visual.is-over { outline: 2px solid var(--cover-ink); outline-offset: 2px; }
 .cover-visual-add { min-height: 44px; background: transparent; color: var(--cover-ink); border-color: var(--cover-line); }
@@ -250,7 +248,7 @@ textarea.bible-title, textarea.bible-hook { display: block; resize: none; overfl
 .cover-visual-add:focus-visible { outline: 2px solid var(--cover-ink); outline-offset: 2px; }
 .cover-visual-hint { margin: 0; font-size: 0.8125rem; color: var(--cover-muted); }
 .cover-visual-frame { position: relative; align-self: flex-start; max-width: 100%; }
-.cover-visual-frame img { display: block; max-width: 100%; max-height: 360px; border-radius: 8px; object-fit: contain; box-shadow: var(--shadow-pop); }
+.cover-visual-frame img { display: block; max-width: 100%; max-height: 360px; border-radius: var(--r-control); object-fit: contain; box-shadow: var(--shadow-pop); }
 .cover-visual-menu { position: absolute; top: 6px; right: 6px; background: var(--surface); color: var(--ink); border-radius: 999px; }
 .cover-visual .ia-image-credit { margin: 0; font-size: 0.75rem; color: var(--cover-muted); }
 .cover-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 12px; }
@@ -261,16 +259,16 @@ textarea.bible-title, textarea.bible-hook { display: block; resize: none; overfl
 @media (any-hover: hover) { .pitch-chip:hover { border-color: var(--cover-ink); } }
 .pitch-chip:focus-visible { outline: 2px solid var(--cover-ink); outline-offset: 2px; }
 .pitch-chip-key { font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--cover-muted); }
-.pitch-chip-panel { position: absolute; z-index: 30; left: 0; top: calc(100% + 6px); width: min(340px, 80vw); padding: 12px; border-radius: 12px; background: var(--surface); color: var(--ink); box-shadow: var(--shadow-pop); display: flex; flex-direction: column; gap: 10px; }
+.pitch-chip-panel { position: absolute; z-index: 30; left: 0; top: calc(100% + 6px); width: min(340px, 80vw); padding: 12px; border-radius: var(--r-float); background: var(--surface); color: var(--ink); box-shadow: var(--shadow-pop); display: flex; flex-direction: column; gap: 10px; }
 .pitch-chip-options { display: flex; flex-wrap: wrap; gap: 6px; }
 .pitch-chip-options .ghost-button { min-height: 40px; font-size: 0.875rem; }
 .pitch-chip-other { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.pitch-chip-other input { flex: 1 1 140px; min-width: 0; min-height: 40px; padding: 0 10px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; }
+.pitch-chip-other input { flex: 1 1 140px; min-width: 0; min-height: 40px; padding: 0 10px; border: 1px solid var(--line-2); border-radius: var(--r-control); background: var(--surface); color: var(--ink); font: inherit; }
 .pitch-chip-other input::placeholder { color: var(--placeholder); }
 .cover-back { display: flex; flex-direction: column; gap: 18px; padding: 28px 28px 24px; min-width: 0; }
 .pitch-field { display: flex; flex-direction: column; gap: 4px; }
 .pitch-field label, .pitch-key, .pitch-intention summary { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-2); }
-.pitch-field textarea { width: 100%; min-height: 40px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font: 16px/1.5 var(--font-text); resize: vertical; field-sizing: content; }
+.pitch-field textarea { width: 100%; min-height: 40px; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--r-control); background: var(--surface); color: var(--ink); font: 16px/1.5 var(--font-text); resize: vertical; field-sizing: content; }
 .pitch-field textarea::placeholder { color: var(--placeholder); }
 .pitch-field.is-logline textarea { font-size: 1.125rem; font-weight: 500; border-color: var(--line-2); }
 .pitch-hint { margin: 0; font-size: 0.8125rem; color: var(--muted); }
@@ -294,21 +292,20 @@ textarea.bible-title, textarea.bible-hook { display: block; resize: none; overfl
 .pitch-episodes .pitch-hint { margin: 0; }
 /* « Questionner » (CoverAssistant) : un bouton discret en tête du dos de la couverture, puis une question à la fois. */
 .cover-ask { align-self: flex-end; min-height: 44px; }
-.cover-asker { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border-radius: 12px; background: var(--ground); }
+.cover-asker { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border-radius: var(--r-float); background: var(--ground); }
 .cover-asker-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .cover-asker-head h3 { margin: 0; }
 .cover-asker form { display: flex; flex-direction: column; gap: 8px; }
 .cover-asker-question { font: 500 1.0625rem/1.4 var(--font-text); color: var(--ink); }
-.cover-asker textarea { width: 100%; min-height: 72px; padding: 8px 10px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--surface); color: var(--ink); font: 16px/1.5 var(--font-text); resize: vertical; }
+.cover-asker textarea { width: 100%; min-height: 72px; padding: 8px 10px; border: 1px solid var(--line-2); border-radius: var(--r-control); background: var(--surface); color: var(--ink); font: 16px/1.5 var(--font-text); resize: vertical; }
 .cover-asker textarea::placeholder { color: var(--placeholder); }
 .cover-asker textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .cover-asker-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .cover-asker-actions .ghost-button { min-height: 44px; }
-.cover-asker-actions .ghost-button.is-primary { border-color: transparent; background: var(--strong-bg); color: var(--strong-fg); font-weight: 600; }
 .cover-asker-actions .ghost-button:disabled { opacity: 0.5; cursor: default; }
 @media (max-width: 900px) {
   .cover { grid-template-columns: 1fr; }
-  .cover-jacket { border-radius: 16px 16px 0 0; min-height: 0; }
+  .cover-jacket { border-radius: var(--r-dialog) var(--r-dialog) 0 0; min-height: 0; }
 }
 
 
@@ -316,10 +313,10 @@ textarea.bible-title, textarea.bible-hook { display: block; resize: none; overfl
 .motor { margin-top: 14px; display: flex; flex-direction: column; gap: 10px; }
 .motor-band { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 10px; }
 /* Sans trait au-dessus du titre : une case remplie se reconnaît à son titre en couleur. */
-.motor-cell { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px 8px; border-radius: 12px; background: var(--ground); }
+.motor-cell { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px 8px; border-radius: var(--r-float); background: var(--ground); }
 .motor-cell label { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-2); }
 .motor-cell.is-filled label { color: var(--accent-ink); }
-.motor-cell textarea { width: 100%; min-height: 28px; padding: 2px 0; border: 0; border-radius: 4px; background: transparent; color: var(--ink); font: 16px/1.4 var(--font-text); resize: none; field-sizing: content; }
+.motor-cell textarea { width: 100%; min-height: 28px; padding: 2px 0; border: 0; border-radius: var(--r-mark); background: transparent; color: var(--ink); font: 16px/1.4 var(--font-text); resize: none; field-sizing: content; }
 .motor-cell textarea::placeholder { color: var(--placeholder); }
 .motor-cell textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .arc-picker { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
@@ -369,7 +366,7 @@ textarea.bible-title, textarea.bible-hook { display: block; resize: none; overfl
 .gallery.is-empty .gallery-add { flex-direction: row; width: auto; height: 44px; padding: 0 14px; gap: 6px; font-size: 0.875rem; }
 .gallery.is-empty .gallery-add span { font-size: 1.125rem; }
 .gallery.is-empty.is-over { padding: 8px; }
-.motor-arc-text textarea { width: 100%; min-height: 40px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font: 15px/1.45 var(--font-text); resize: vertical; field-sizing: content; }
+.motor-arc-text textarea { width: 100%; min-height: 40px; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--r-control); background: var(--surface); color: var(--ink); font: 15px/1.45 var(--font-text); resize: vertical; field-sizing: content; }
 .motor-arc-text textarea::placeholder { color: var(--placeholder); }
 
 /* Lien d'une fiche : « × » pour délier (le fil du canevas part, annulable). */
@@ -401,7 +398,7 @@ textarea.bible-title, textarea.bible-hook { display: block; resize: none; overfl
 .bible-entry-body { display: contents; }
 .bible-entry-body[hidden] { display: none; }
 .bible-entry header .bible-fold { flex-shrink: 0; align-self: flex-start; border-color: transparent; background: transparent; color: var(--ink); }
-.bible-fold svg { transition: transform 0.15s; }
+.bible-fold svg { transition: transform var(--duree-vif); }
 .bible-entry.is-folded .bible-fold svg { transform: rotate(-90deg); }
 .bible-entry.is-folded { padding-top: 14px; padding-bottom: 14px; }
 @media (any-hover: hover) { .bible-entry header .bible-fold:hover { background: var(--hover); color: var(--ink); } }
@@ -423,7 +420,7 @@ textarea.bible-title, textarea.bible-hook { display: block; resize: none; overfl
 
 /* Personnages regroupés par rôle ou par groupe (#162) : un intertitre par groupe, un renvoi pour les autres membres. */
 .bible-group-by { display: inline-flex; align-items: center; gap: 8px; font-size: 0.875rem; color: var(--ink-2); }
-.bible-group-by select { min-height: 36px; padding: 0 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; }
+.bible-group-by select { min-height: 36px; padding: 0 8px; border: 1px solid var(--line); border-radius: var(--r-control); background: var(--surface); color: var(--ink); font: inherit; }
 @media (pointer: coarse) { .bible-group-by select { min-height: 44px; } }
 .bible-subgroup { display: flex; flex-direction: column; gap: inherit; }
 .bible-subgroup-title { display: flex; align-items: baseline; gap: 8px; margin: 18px 0 2px; font: 600 0.8125rem/1.3 var(--font-ui); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
@@ -440,7 +437,7 @@ textarea.bible-title, textarea.bible-hook { display: block; resize: none; overfl
 .char-stats th, .char-stats td { padding: 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; white-space: nowrap; }
 .char-stats thead th { border-bottom-color: var(--line-2); }
 .char-stats thead button { padding: 0; border: 0; background: none; color: var(--ink-2); font: inherit; font-size: 0.8125rem; font-weight: 600; cursor: pointer; min-height: 32px; }
-.char-stats thead button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.char-stats thead button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--r-mark); }
 .char-stats .is-number { text-align: right; }
 .char-stats thead .is-number button { margin-left: auto; display: block; }
 .char-stats tbody th { font-weight: 600; }
@@ -450,7 +447,7 @@ textarea.bible-title, textarea.bible-hook { display: block; resize: none; overfl
 .char-stats-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
 .char-stats-title { margin: 4px 0 0; font-size: 1rem; }
 .char-stats-genders { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); gap: 10px; }
-.char-stats-genders li { display: flex; flex-direction: column; gap: 2px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); font-size: 0.8125rem; }
+.char-stats-genders li { display: flex; flex-direction: column; gap: 2px; padding: 12px; border: 1px solid var(--line); border-radius: var(--r-float); background: var(--surface); font-size: 0.8125rem; }
 .char-stats-gender { color: var(--ink-2); }
 .char-stats-big { font-size: 1.375rem; font-weight: 600; color: var(--ink); }
 .char-stats-note { margin: 0; font-size: 0.8125rem; }
@@ -470,9 +467,7 @@ textarea.bible-title, textarea.bible-hook { display: block; resize: none; overfl
 .char-stats-sub { color: var(--ink-2); }
 
 /* Fenêtre Statistiques (StatsPanel) : onglets, tableaux de la Bible d'avant, « Qui croise qui ». */
-.app-dialog.is-stats { width: min(1040px, calc(100vw - 32px)); }
 .stats-panel { display: flex; flex-direction: column; gap: 14px; }
-.stats-panel h2 { margin: 0; }
 .stats-tabs { align-self: flex-start; flex-wrap: wrap; }
 .char-stats td .char-stats-sub { display: block; font-size: 0.75rem; }
 .cross-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
@@ -482,7 +477,7 @@ textarea.bible-title, textarea.bible-hook { display: block; resize: none; overfl
 /* Encadrés sous la matrice, côte à côte tant qu'il y a la place : la matrice garde toute la largeur. */
 .cross-side { display: flex; flex-wrap: wrap; gap: 10px; }
 .cross-side > section { flex: 1 1 240px; min-width: 0; }
-.cross-side section { padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); font-size: 0.875rem; }
+.cross-side section { padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r-float); background: var(--surface); font-size: 0.875rem; }
 .app-dialog .cross-side h3 { margin: 0 0 6px; }
 .cross-side p { margin: 4px 0 0; }
 .cross-side ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 2px; }
@@ -496,24 +491,23 @@ textarea.bible-title, textarea.bible-hook { display: block; resize: none; overfl
 .cross thead th { vertical-align: bottom; font-size: 0.75rem; font-weight: 600; color: var(--ink-2); padding: 0 2px 4px; }
 .cross thead th { width: 6.5em; }
 .cross thead th span { display: block; max-width: 7.5em; overflow: hidden; text-overflow: ellipsis; text-align: center; }
-.cross-cell { display: flex; align-items: center; justify-content: center; width: 100%; min-width: 3.25em; height: 44px; border: 1px solid transparent; border-radius: 8px; font: 600 0.9375rem var(--font-ui); font-variant-numeric: tabular-nums; color: var(--ink); background: color-mix(in srgb, var(--accent) var(--heat, 10%), var(--surface)); cursor: pointer; }
+.cross-cell { display: flex; align-items: center; justify-content: center; width: 100%; min-width: 3.25em; height: 44px; border: 1px solid transparent; border-radius: var(--r-control); font: 600 0.9375rem var(--font-ui); font-variant-numeric: tabular-nums; color: var(--ink); background: color-mix(in srgb, var(--accent) var(--heat, 10%), var(--surface)); cursor: pointer; }
 .cross-cell.is-top { border-color: var(--accent); }
 .cross-cell.is-never { background: var(--surface); border: 1px dashed var(--status-revise); color: var(--status-revise); }
 .cross-cell[aria-pressed="true"] { outline: 2px solid var(--ink); outline-offset: 1px; }
 .cross-cell:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-td.cross-cell.is-self { height: 44px; min-width: 3.25em; border-radius: 8px; background: var(--ground); color: var(--muted); text-align: center; cursor: default; }
-.cross-shared { padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--ground); font-size: 0.875rem; }
+td.cross-cell.is-self { height: 44px; min-width: 3.25em; border-radius: var(--r-control); background: var(--ground); color: var(--muted); text-align: center; cursor: default; }
+.cross-shared { padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r-float); background: var(--ground); font-size: 0.875rem; }
 .cross-shared p { margin: 0 0 6px; }
 .cross-shared ul { margin: 0 0 8px; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
 .cross-shared-actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
 @media (any-hover: hover) { .cross-cell:hover { border-color: var(--line-2); } }
-.stats-panel .sq-modes { display: flex; }
 
 /* Parties de la Bible (Bible v2) : le sommaire suit l'ordre d'un dossier, « Pour vous » à part. */
 .bible-toc .toc-parts { gap: 10px; }
 .toc-part > ul { margin-top: 2px; }
 .toc-part-head { display: flex; align-items: center; gap: 10px; padding: 6px 12px 2px; font-family: var(--font-display); font-weight: 700; font-size: 0.875rem; color: var(--ink); }
-.toc-part-num { display: inline-grid; place-items: center; width: 20px; height: 20px; flex: none; border-radius: 6px; background: var(--ground); color: var(--ink-2); font-family: var(--font-ui); font-size: 0.6875rem; font-weight: 600; }
+.toc-part-num { display: inline-grid; place-items: center; width: 20px; height: 20px; flex: none; border-radius: var(--r-mark); background: var(--ground); color: var(--ink-2); font-family: var(--font-ui); font-size: 0.6875rem; font-weight: 600; }
 .bible-toc button.toc-part-button { font-family: var(--font-display); font-weight: 700; font-size: 0.875rem; }
 .bible-toc button.toc-sub { padding-left: 42px; }
 .toc-part.is-private { margin-top: 6px; padding-top: 12px; border-top: 1px solid var(--line); }
@@ -528,7 +522,7 @@ td.cross-cell.is-self { height: 44px; min-width: 3.25em; border-radius: 8px; bac
 .bible-group + .bible-group:has(> .bible-part-title) { margin-top: 44px; }
 
 /* Fiche personnage (Bible v2) : accroche sous le nom, étoile « principal », arc en deux temps, pastilles « Ajouter si utile ». */
-.bible-hook { width: 100%; margin: 2px 0 4px; padding: 2px 0; border: 0; border-radius: 4px; background: transparent; color: var(--ink-2); font: italic 1rem/1.4 var(--font-text); }
+.bible-hook { width: 100%; margin: 2px 0 4px; padding: 2px 0; border: 0; border-radius: var(--r-mark); background: transparent; color: var(--ink-2); font: italic 1rem/1.4 var(--font-text); }
 .bible-hook::placeholder { color: var(--placeholder); }
 .bible-hook:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .bible-principal { display: inline-flex; align-items: center; color: var(--ink-2); flex-shrink: 0; width: auto; padding: 0 10px; gap: 6px; border-radius: 999px; }
@@ -557,7 +551,7 @@ td.cross-cell.is-self { height: 44px; min-width: 3.25em; border-radius: 8px; bac
 /* Interroger le personnage (1.8.0) : la conversation, état d'affichage, au-dessus du champ de question. */
 .interrogate { width: 100%; display: flex; flex-direction: column; gap: 10px; }
 .interrogate-log { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
-.interrogate-log li { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.interrogate-log li { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-control); background: var(--surface); }
 .interrogate-log p { margin: 0; font-size: 0.9375rem; line-height: 1.5; color: var(--ink); overflow-wrap: anywhere; }
 .interrogate-a { font-family: var(--font-text); }
 .interrogate-who { font-family: var(--font-ui); font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-2); margin-right: 4px; }
@@ -591,7 +585,7 @@ td.cross-cell.is-self { height: 44px; min-width: 3.25em; border-radius: 8px; bac
   padding: 2px 6px;
   margin-left: -6px;
   border: 1px solid transparent;
-  border-radius: 6px;
+  border-radius: var(--r-mark);
   background: transparent;
   color: var(--ink);
   font: 600 1.125rem/1.3 var(--font-display);

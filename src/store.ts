@@ -84,6 +84,7 @@ import { appendJournal, iaAfterPatch, journalLine, unmarkIa, withIaField, withou
 import type { Passage } from "./chutier";
 import { DEFAULT_PRINT, type PrintOptions } from "./export/printOptions";
 import { DEFAULT_BIBLE_EXPORT, type BibleExportState } from "./bibleExport";
+import { BOOK_STYLE_SPECS, DEFAULT_BOOK_STYLE, type BookStyle } from "./export/bookStyles";
 import { DEFAULT_COVER_DESIGN, type CoverDesign } from "./export/coverDesign";
 import { DEFAULT_IMAGE_STYLE, type ImageStyleSetting } from "./imageStyle";
 import { DEFAULT_SCRIPT_PRINT, type ScriptPrint } from "./screenplay/export/scriptPrint";
@@ -454,8 +455,8 @@ export interface CosmosState {
   focusFrame: string | null;
   clearFocusFrame: () => void;
   /** Fenêtre ouverte par-dessus l'app : raccourcis clavier ou « À propos ». */
-  dialog: "shortcuts" | "about" | "trash" | "document" | "photos" | "card" | "replace" | "paperback" | "stats" | "scriptPdf" | "bibleExport" | "goto" | "profile" | "vrac" | "versions" | "backups" | "commands" | "synonyms" | "names" | "revisions" | "play" | "webPage" | "synopsis" | "cast" | "changes" | "copies" | "insert" | null;
-  setDialog: (dialog: "shortcuts" | "about" | "trash" | "document" | "photos" | "card" | "replace" | "paperback" | "stats" | "scriptPdf" | "bibleExport" | "goto" | "profile" | "vrac" | "versions" | "backups" | "commands" | "synonyms" | "names" | "revisions" | "play" | "webPage" | "synopsis" | "cast" | "changes" | "copies" | "insert" | null) => void;
+  dialog: "shortcuts" | "about" | "trash" | "document" | "photos" | "card" | "replace" | "paperback" | "epub" | "stats" | "scriptPdf" | "bibleExport" | "goto" | "profile" | "vrac" | "versions" | "backups" | "commands" | "synonyms" | "names" | "revisions" | "play" | "webPage" | "synopsis" | "cast" | "changes" | "copies" | "insert" | null;
+  setDialog: (dialog: "shortcuts" | "about" | "trash" | "document" | "photos" | "card" | "replace" | "paperback" | "epub" | "stats" | "scriptPdf" | "bibleExport" | "goto" | "profile" | "vrac" | "versions" | "backups" | "commands" | "synonyms" | "names" | "revisions" | "play" | "webPage" | "synopsis" | "cast" | "changes" | "copies" | "insert" | null) => void;
   /** Fenêtre « Rechercher et remplacer » : texte de départ, scène en cours, carte à renommer. */
   replaceInit: ReplaceInit | null;
   openReplace: (init?: Partial<ReplaceInit>) => void;
@@ -573,6 +574,9 @@ export interface CosmosState {
   /** Réglages de la couverture complète du livre broché (`coverDesign` de cosmos.json, #78), hors historique comme `print`. */
   coverDesign: CoverDesign;
   setCoverDesign: (patch: Partial<CoverDesign>) => void;
+  /** Style du livre broché et de l'EPUB (`bookStyle` de cosmos.json, #258) ; le choisir règle aussi la lettrine (`print.dropCap`). */
+  bookStyle: BookStyle;
+  setBookStyle: (style: BookStyle) => void;
   /** Style des images générées du projet (`imageStyle` de cosmos.json, #208, #209), hors historique comme `print`. */
   imageStyle: ImageStyleSetting;
   setImageStyle: (patch: Partial<ImageStyleSetting>) => void;
@@ -888,6 +892,10 @@ export interface CosmosState {
   load: () => Promise<void>;
   openFolder: () => Promise<void>;
   save: () => Promise<void>;
+  /** Enregistrement demandé par l'auteur (bouton, Cmd ou Ctrl + S) : une fois fait, le bouton trace une coche (#265). */
+  saveNow: () => Promise<void>;
+  /** Enregistrements demandés qui ont abouti depuis l'ouverture. */
+  savesDone: number;
   /**
    * Fichiers changés hors de l'app des deux côtés : la version du disque reste en place, celle de l'app
    * est écrite à côté (« … (MondoWrite).md »), jusqu'au choix de l'auteur. Jamais enregistré dans le projet.
@@ -2928,6 +2936,12 @@ export const useCosmos = create<CosmosState>((set, get) => {
       set({ coverDesign: next });
       touch();
     },
+    bookStyle: DEFAULT_BOOK_STYLE,
+    setBookStyle: (style) => {
+      if (style === get().bookStyle) return;
+      set({ bookStyle: style, print: { ...get().print, dropCap: BOOK_STYLE_SPECS[style].dropCap } });
+      touch();
+    },
     bibleExport: DEFAULT_BIBLE_EXPORT,
     setBibleExport: (next) => {
       if (JSON.stringify(next) === JSON.stringify(get().bibleExport)) return;
@@ -4759,6 +4773,11 @@ export const useCosmos = create<CosmosState>((set, get) => {
     // Un seul enregistrement à la fois. Demandé pendant qu'un autre tourne (sauvegarde auto, Cmd/Ctrl+S,
     // « Projets »), il est refait une fois à la fin, et l'appelant attend la fin des deux. Sans cela, deux
     // enregistrements qui se chevauchaient voyaient trois versions d'un fichier et annonçaient un faux conflit.
+    savesDone: 0,
+    saveNow: async () => {
+      await get().save();
+      if (get().status === "enregistre") set({ savesDone: get().savesDone + 1 });
+    },
     save: () => {
       flushPendingEdits();
       if (saving) {

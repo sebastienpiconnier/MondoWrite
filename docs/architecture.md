@@ -15,6 +15,9 @@ src/
   platform.ts           isTauri, isTouch, isMobileOS
   keyboard.ts           Clavier virtuel : hauteur masquée (hiddenByKeyboard, pure, testée) et variable --keyboard-h sur <html> (watchKeyboard)
   touchGestures.ts      Gestes au doigt des vues d'écriture et de la Bible : écarter ou pincer (mode focus, aussi au trackpad : scaleKind, isTrackpadPinch, wheelPinchKind), glisser (volets), décisions pures (pinchKind, swipeDir, panelAfterSwipe) et branchement (attachTouchGestures)
+  sidePanels.ts         Volets du Manuscrit et du Scénario quand la place manque (#273) : un seul à la fois sur un écran tactile de 1000 px au plus (shownPanels, togglePanels), requêtes ONE_PANEL_QUERY et SHORT_QUERY
+  safeArea.ts           Marges de sécurité (commande safe_area, sinon env()), remises du bon côté selon la forme de l'écran, écrites dans --safe-t/r/b/l ; data-rail et useRail quand l'heure est sur un côté (#273)
+  components/RailBar.tsx  Barres de l'iPhone pliant : rond Retour, pilule d'actions, pilule des vues (#273) ; railSlots.tsx : places où chaque vue dépose ses actions ; styles/rail.css
   formatBar.ts          Bulle de mise en forme selon l'appareil : sans les mises en forme au doigt (FORMAT_KEYS, bubbleActions, pur)
   canvasCenter.ts       Centre de la vue du canevas (Toile s'y inscrit), pour une fenêtre ouverte hors de lui
   placement.ts          Emplacement libre pour une nouvelle carte (jamais de chevauchement à la création)
@@ -130,6 +133,8 @@ src/
     TopBar.tsx          Logo et slogan, titre du projet, vues (sur téléphone : onglets en bas, avec une icône), statut, « À faire », bouton « Projets »
     InboxMenu.tsx       Bouton « À ranger · N » du canevas : cartes à ranger (montrer, rangé)
     usePhone.ts         Écran de téléphone (largeur ≤ 720 px) et vue affichée (`shownView` : l'ancienne vue `carnet` est le canevas)
+    useMediaQuery.ts    Requête média suivie en direct (fenêtre, appareil déplié ou tourné)
+    useReadingPlace.ts  Déplier, replier ou tourner l'appareil garde le même paragraphe en haut de l'écran (#273, tactile seulement)
     McpSettings.tsx     Assistant externe (#62) : « Autoriser un assistant externe », Connecter à Claude Desktop, Copier la configuration (onglet IA) ; accès du projet ouvert (onglet Ce projet)
     SystemFontField.tsx « Une police de l'ordinateur » (Réglages › Écriture) : nom tapé (champ affiché dans la police) ou choisi dans une liste maison où chaque nom s'écrit dans sa propre police
     Settings.tsx        Menu Réglages en colonnes (projet, appareil et photos, IA) : type de projet, langue, apparence, nom d'auteur (lu dans le profil), clés de photos, service d'IA
@@ -159,10 +164,11 @@ src/
     FloatingEdge.tsx    Fil qui part du bord le plus proche (pas de point d'accroche fixe)
     BibleToc.tsx        Sommaire de la Bible, en cinq parties numérotées (« Pour vous » à part), et mode « Choisir et ranger » par partie
     Bible.tsx           Toutes les rubriques sur une page, groupées (le sommaire y mène), fiches modifiables, images, liens (délier), création d'une fiche ; portrait rond des personnages
+    hyphenArrows.ts     Flèche bas qui restait bloquée sur un mot coupé par la césure (Chromium)
     BibleBody.tsx       Texte d'une fiche de la Bible, modifiable sur place (le corps de la carte)
     editorKit.ts        Extensions communes des éditeurs de texte : Markdown à la frappe et au collage, cases à cocher, « à reprendre »
     FormatBar.tsx       Barre de mise en forme au-dessus d'un texte sélectionné (gras, italique, listes, case, puis fiche, note, synonymes, commenter, chutier) ; rien sur téléphone, sans mise en forme sur iPad
-    focusWriting.ts     Mode focus : phrase ou paragraphe en pleine encre (décorations ProseMirror)
+    focusWriting.ts     Mode focus : phrase ou paragraphe en pleine encre (décorations ProseMirror) ; machine à écrire, hors du mode focus aussi (#267)
     TodoPanel.tsx       Bouton « À faire » de la barre du haut (Cmd/Ctrl+Maj+L)
     StructureTools.tsx  Lot IA 2 (1.9.0) : « Une question » d'une case vide (BeatQuestion), « Ce que le texte en dit » (RetroBible), dépouillement d'une scène (BreakdownSheet) et onglet « Dépouillement » des Statistiques (BreakdownStats), invitation après un import (RetroInvite)
     ImageGen.tsx        Images de référence générées (1.10.0) : « Générer une image » (fenêtre Photos, galerie), panneau (description sans noms propres, 1 à 4 images, Annuler, Garder), modèle d'image des Réglages, repère « IA » et crédit d'une image gardée, décompte des Statistiques
@@ -170,6 +176,7 @@ src/
     iaMark.ts           Marque TipTap `ia` (<span data-ia>), commande `unsetIa`, `selectionHasIa`
     Updates.tsx         Bandeau « MondoWrite x.y.z est disponible », vérification au lancement (useLaunchUpdateCheck), réglage et bouton « Rechercher les mises à jour » (Réglages, À propos)
     Dialogs.tsx         Fenêtres « Raccourcis clavier » (Cmd/Ctrl+/), « À propos de MondoWrite », corbeille, liseuse, photos libres
+    DialogClose.tsx     Croix commune des fenêtres (#263)
     GoToPanel.tsx       Fenêtre « Aller à » (dialogue `goto`) : champ, liste des endroits, Entrée et flèches
     InsertIntoScene.tsx Fenêtre d'insertion (dialogue `insert`, #240) : « Insérer dans une scène… » (fin ou début, scènes dans l'ordre du récit) ou « Insérer une idée ici… » (Idées écrites, au curseur du Manuscrit) ; ce qui est relié par un fil en tête
     CommandPalette.tsx  Palette de commandes (dialogue `commands`, Cmd/Ctrl + K) : les commandes possibles ici, Entrée et flèches
@@ -203,6 +210,9 @@ src/
     FullCoverSection.tsx  Couverture complète dans la fenêtre « Livre broché (KDP) » (#78) : réglages, contrôles, aperçu du vrai PDF (pdf.js), enregistrement
     ReplacePanel.tsx    Fenêtre « Rechercher et remplacer » (Cmd/Ctrl+Maj+H) et « Renommer partout » (menu d'une carte)
     TrashList.tsx       Fenêtre « Corbeille » (remettre, supprimer pour de bon, vider) et message « … est dans la corbeille · Annuler »
+    TrashBin.tsx        Dessin de la corbeille du message (couvercle et bac)
+    ViewPill.tsx        Pastille des vues, qui s'étire vers la vue choisie (#265)
+    useSaveTick.ts      Coche montrée après un enregistrement demandé
     TrashIcon.tsx       Icône des boutons « Mettre à la corbeille »
     MoreMenu.tsx        Menu « ⋯ » commun (1.11.1) : actions secondaires des barres et des lignes, la corbeille en dernier et en rouge
     FocusBar.tsx        Mode focus à la iA Writer (1.11.0) : barre qui s'efface à la frappe, compteur, plein écran (useFocusChrome)
@@ -230,6 +240,8 @@ src/
     ScriptPdfPanel.tsx  Fenêtre « Exporter le scénario en PDF » : contenu, impressions en plus, en-tête, filigrane, aperçu de la 1re page
     WebPagePanel.tsx    Fenêtre « Page web jouable » d'un roman interactif (#122, #124, #125) : forme (.html ou .zip pour itch.io), qualité des images et poids, retour au choix précédent, thème, CSS personnalisé, enregistrement
     ExportMenu.tsx      Bouton « Exporter » : scénario (PDF, Fountain, FDX, Word et Word pour relecture) ou manuscrit (PDF, Word, EPUB, Markdown), et bible (sa fenêtre)
+    ExportChecks.tsx    « Avant d'exporter » (#260) : la ligne à déplier des fenêtres « Livre numérique » et « Livre broché »
+    EpubPanel.tsx       Fenêtre « Livre numérique (EPUB) » (#260), téléphone compris : bilan, style du livre, lettrine, couverture ; aussi l'EPUB d'un livre-jeu, sans style
     usePagination.ts    Pagination du scénario courant (hook)
     Manuscript.tsx      Vue Manuscrit d'un roman : tout le livre dans un seul éditeur (BookEditor.tsx, scènes à la suite dans l'ordre du Plan), mise en pages comme un livre, statistiques et objectifs, panneau « Dans cette scène »
   screenplay/           Scénario Fountain, sans dépendance à React (testé par Vitest)
@@ -278,6 +290,7 @@ src/
   export/               Exports du manuscrit et de la bible, fabriqués dans l'app (aucun outil externe)
     doc.ts              Modèle de document commun (chapitres, blocs) ; HTML des cartes et du manuscrit → blocs
     text.ts             Markdown, Word (.docx) et EPUB 3
+    epubCover.ts        Couverture de l'EPUB (#257) : le premier plat du livre broché en JPEG ; projectCover.ts : celle du projet ouvert
     zip.ts              Archive ZIP sans compression, pour le .docx et le .epub
     prose.ts            Mise en page du PDF au format manuscrit, Shunn si `ExportDoc.shunn` (pure, testée)
     pdf.ts              Dessin du PDF (pdf-lib, chargé à la demande)
@@ -285,6 +298,10 @@ src/
     paperback.ts        Livre broché KDP : césure, lignes justifiées, pages (belles pages, folios, titres courants, sommaire), gabarit de couverture (pur, testé)
     paperbackPdf.ts     Dessin du livre broché et du gabarit (Crimson Text, motifs `hyphen`, chargés à la demande)
     coverDesign.ts      Réglages de la couverture complète (`coverDesign` de cosmos.json, #78) : cadrage, place du titre, titre déjà sur l'image, fond de la quatrième, couleur du dos, présentation de l'auteur, ombre, police (léger, lu par le store)
+    bookStyles.ts       Styles du livre (`bookStyle` de cosmos.json, #258) : polices, interligne, numéro de chapitre, lettrine et séparateur de Classique, Littéraire, Contemporain et Imaginaire (léger, lu par le store)
+    epubFile.ts         L'EPUB d'un roman : manuscrit, images, couverture et style, pour la fenêtre et le texte suivi d'un roman interactif
+    preflight.ts        Bilan avant export (#260), pur : scènes vides, passages à reprendre, commentaires, texte de l'IA, images sans description ou trop petites
+    epubStyles.ts       Les mêmes styles dans l'EPUB (#259) : en-tête de chapitre, séparateur, feuilles de style
     coverFonts.ts       Polices du titre et du nom de la couverture complète (#78, lot 2) : six jeux, hauteur des capitales, jeu conseillé par genre (`GENRE_FONTS`), repli sur le classique (`coverFontFor`) (pur)
     fullCover.ts        Couverture complète KDP (#78) : cadrage de l'image, titre et nom du premier plat, texte du dos, quatrième hors du code-barres, contrôles (résolution, texte trop long, titre), encre lisible (pur, testé)
     coverImage.ts       Image du premier plat préparée dans le navigateur : cadrée, en JPEG, couleur du bord, lumière des zones du titre et du nom, fond flouté de la quatrième (chargé à la demande)
@@ -315,7 +332,8 @@ src/
     tauri.ts            Vrais dossiers sur disque : un par projet (choisi sur ordinateur, privé sur mobile)
     webFolder.ts        Version web (#222, `--mode web`) : vrais dossiers choisis dans Chrome, Edge, ChromeOS (poignées gardées dans IndexedDB)
     webLocal.ts         Version web sans accès aux dossiers (#223, Safari, Firefox) : projets dans IndexedDB, reprise des projets de localStorage
-  styles.css            Jetons de couleur (clair, sombre), base, accueil, barre du haut ; puis styles/ : canvas.css, bible.css, screenplay.css, writing.css, importés dans cet ordre par main.tsx
+  motion.ts             Animations que le CSS ne sait pas faire : listes réordonnées, carte agrandie, corbeille (#265)
+  styles.css            Jetons de couleur (clair, sombre), base, accueil, barre du haut ; puis styles/ : canvas.css, bible.css, screenplay.css, writing.css…, puis pieces.css (boutons, onglets communs), windows.css (fenêtres), motion.css (animations) et phone.css, importés dans cet ordre par main.tsx
   assets/fonts/         Courier Prime (PDF manuscrit et scénario) et Crimson Text (livre broché) en TTF, licences OFL jointes
   assets/demo/          Trois gravures de Gustave Doré (1862, domaine public), en JPEG réduit, pour le projet d'exemple
 scripts/pwa/            Version web installable (#224) : plugin.mjs (manifeste, icônes, listes du cache, .htaccess d'OVH, seulement avec --mode web), sw.js (service worker), icons.mjs (icônes depuis icon.svg)

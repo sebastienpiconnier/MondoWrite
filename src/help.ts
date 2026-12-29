@@ -41,7 +41,7 @@ export function currentSection(phone = isPhone()): GuideSection {
   const view = shownView(stored, phone);
   if (screen !== "project") return "start";
   if (dialog === "shortcuts") return "shortcuts";
-  if (dialog === "paperback") return "export";
+  if (dialog === "paperback" || dialog === "epub") return "export";
   switch (view) {
     case "bible":
       return "bible";

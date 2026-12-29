@@ -330,13 +330,9 @@ export function CastDialog() {
       )}
       {upToDate > 0 && <p className="settings-hint">{fmt(s.upToDate, { n: upToDate })}</p>}
       <div className="assistant-actions replace-actions">
-        {run ? (
+        {run && (
           <button type="button" onClick={() => controller?.abort()}>
             {s.cancel}
-          </button>
-        ) : (
-          <button type="button" onClick={() => useCosmos.getState().setDialog(null)}>
-            {s.close}
           </button>
         )}
         <button ref={startRef} type="button" className={read ? undefined : "is-primary"} disabled={!!run || !isReady(config)} onClick={start}>

@@ -27,6 +27,9 @@ const SHOTS = join(root, "scripts/e2e/captures");
 // échouer la commande. Retirer le nom dès que le bogue est corrigé (un scénario connu qui passe est signalé).
 const KNOWN = new Set([]);
 
+/** Délai par lettre à ne pas dépasser dans un long manuscrit (scénario « réactivité »). */
+const LETTER_LIMIT_MS = 200;
+
 // ---------------------------------------------------------------------------------------------
 // Serveur et navigateur
 
@@ -173,7 +176,7 @@ function helpers(page, base) {
     },
     async canvas() {
       await page.locator(".react-flow").waitFor({ timeout: 20_000 });
-      await page.locator(".topbar").waitFor();
+      await page.locator(".topbar, .rail-bar").first().waitFor();
     },
     cards: () => page.locator(".react-flow__node-card"),
     cardsOf: (type) => page.locator(`.react-flow__node-card .card.type-${type}`),
@@ -474,6 +477,7 @@ const scenarios = [
       assert(JSON.stringify(await ids(beats.first())) === JSON.stringify(first.filter((id) => id !== first[4])), "la case de départ a changé d’ordre");
       assert(JSON.stringify(await ids(beats.nth(1))) === JSON.stringify(expected), "la scène n’est pas déposée après la destination");
       assert(await page.getByRole("menu").count() === 0, "le glisser a aussi ouvert le menu de la poignée");
+      await h.wait(400); // la scène déposée glisse encore jusqu'à sa place (#265)
       const moved = await source.boundingBox();
       await page.mouse.move(moved.x + moved.width / 2, moved.y + moved.height / 2);
       await page.mouse.down();
@@ -907,6 +911,90 @@ const scenarios = [
     },
   },
   {
+    name: "réactivité : 45 000 mots et 200 fiches, une lettre tapée s'affiche vite, onglet « Vérifier » fermé puis ouvert",
+    async run(h) {
+      const { page } = h;
+      await h.create("Long roman");
+      // Un livre fabriqué (toujours le même) : 45 scènes d'un millier de mots, par chapitres de trois, et 200 fiches.
+      let seed = 7;
+      const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+      const syllables = "ba lo mi ter ran cou vel dis per son ma tu gal fin or che ne pli sa ver ton".split(" ");
+      const vocabulary = Array.from({ length: 4000 }, () => Array.from({ length: 1 + Math.floor(rnd() * 3) }, () => syllables[Math.floor(rnd() * syllables.length)]).join(""));
+      const paragraph = (n) => Array.from({ length: n }, () => vocabulary[Math.floor(rnd() * vocabulary.length)]).join(" ") + ".";
+      const files = {};
+      const ids = Array.from({ length: 45 }, (_, i) => `scn${String(i).padStart(7, "0")}`);
+      ids.forEach((id, i) => {
+        files[`cartes/${id}.md`] = `---\nid: ${id}\ntype: scene\ntitle: "Scène ${i + 1}"\n---\n`;
+        files[`manuscrit/${id}.md`] = `${Array.from({ length: 17 }, () => paragraph(60)).join("\n\n")}\n`;
+      });
+      for (let i = 0; i < 200; i++) {
+        const id = `crd${String(i).padStart(7, "0")}`;
+        files[`cartes/${id}.md`] = `---\nid: ${id}\ntype: ${["personnage", "lieu", "objet"][i % 3]}\ntitle: "${vocabulary[i * 5]} ${vocabulary[i * 7 + 900]}"\n---\n`;
+      }
+      // Le projet vide est enregistré, puis rempli dans le stockage et rouvert.
+      await h.saved((f) => !!f["cosmos.json"], "le projet n'a pas été enregistré");
+      await page.locator(".topbar .tb-back").click();
+      await page.locator(".home").waitFor();
+      await page.evaluate(({ files, ids }) => {
+        const key = Object.keys(localStorage).find((k) => k.startsWith("cosmos:projet:"));
+        const all = JSON.parse(localStorage.getItem(key));
+        const meta = JSON.parse(all["cosmos.json"]);
+        const chapters = [];
+        for (let i = 0; i < ids.length; i += 3) chapters.push({ id: `chap${i}`, title: "", scenes: ids.slice(i, i + 3) });
+        meta.plan = { template: "libre", beats: { libre: ids }, chapters };
+        localStorage.setItem(key, JSON.stringify({ ...all, ...files, "cosmos.json": JSON.stringify(meta) }));
+      }, { files, ids });
+      await h.reloadAndOpen();
+      await h.view(4);
+      await page.locator(".ms-editor").waitFor({ timeout: 30_000 });
+      await h.wait(2500);
+      // Le curseur au début du livre : toutes les coupures de page sont après lui, c'est le cas le plus lourd.
+      const caret = () =>
+        page.evaluate(() => {
+          const el = document.querySelector(".ms-editor");
+          const p = el.querySelectorAll(":scope > p")[2];
+          p.scrollIntoView({ block: "center" });
+          el.focus();
+          const range = document.createRange();
+          range.selectNodeContents(p);
+          range.collapse(false);
+          getSelection().removeAllRanges();
+          getSelection().addRange(range);
+        });
+      await page.evaluate(() => {
+        window.__delays = [];
+        addEventListener("keydown", () => {
+          const at = performance.now();
+          // Après l'image suivante : la mise en pages se fait juste avant qu'elle s'affiche.
+          requestAnimationFrame(() => setTimeout(() => window.__delays.push(performance.now() - at), 0));
+        }, true);
+      });
+      /** Délai médian, en ms, entre l'appui sur une touche et l'image qui montre la lettre. */
+      const typing = async () => {
+        await caret();
+        await h.wait(1200);
+        await page.keyboard.type("aa");
+        await h.wait(1200);
+        await page.evaluate(() => (window.__delays = []));
+        for (let i = 0; i < 20; i++) {
+          await page.keyboard.press("e");
+          await page.waitForFunction((n) => window.__delays.length > n, i);
+        }
+        const delays = (await page.evaluate(() => window.__delays)).sort((a, b) => a - b);
+        return Math.round(delays[10]);
+      };
+      const closed = await typing();
+      await page.locator(".side-tabs button", { hasText: "Vérifier" }).click();
+      await h.wait(2500);
+      const open = await typing();
+      if (process.env.E2E_TIMES) console.log(`      par lettre : ${closed} ms onglet fermé, ${open} ms onglet ouvert`);
+      // Large marge : version de développement, machine partagée. Avant décembre 2026, plusieurs fois plus.
+      const limit = LETTER_LIMIT_MS * Number(process.env.E2E_THROTTLE ?? 1);
+      assert(closed < limit, `une lettre met ${closed} ms à s'afficher (limite : ${limit} ms)`);
+      assert(open < limit, `onglet « Vérifier » ouvert, une lettre met ${open} ms à s'afficher (limite : ${limit} ms)`);
+    },
+  },
+  {
     name: "manuscrit : « - tu viens ? » reste une réplique, ni liste ni carte Idée",
     async run(h) {
       const { page } = h;
@@ -1214,7 +1302,7 @@ const scenarios = [
       assert((await inCard.count()) === 1, "la question est posée deux fois dans la carte agrandie");
       // Statistiques › Courbes : la courbe de Sarah, en score cumulé (une seule scène notée : trop peu pour la lire).
       // Fermée par sa croix : sous charge, Échap partait avant que la fenêtre ait le focus.
-      await page.locator("dialog[open] .expanded-close").click();
+      await page.locator("dialog[open] .dialog-close button").click();
       await until(async () => (await page.locator("dialog[open]").count()) === 0, "la carte agrandie ne se ferme pas");
       await h.view(4);
       await page.locator(".ms-meta").getByRole("button", { name: "Plus d’actions", exact: true }).click();
@@ -2189,6 +2277,97 @@ const scenarios = [
     },
   },
   {
+    name: "machine à écrire hors du mode focus (#267) : la ligne tient sa hauteur à la frappe, un clic ou un défilement ne bouge pas la page",
+    async run(h) {
+      const { page } = h;
+      /** Hauteur du curseur dans la zone qui défile (0 en haut, 1 en bas), et son défilement. */
+      const caret = (area) =>
+        page.evaluate((sel) => {
+          const box = document.querySelector(sel);
+          const range = getSelection().getRangeAt(0).cloneRange();
+          const at = range.getClientRects()[0] ?? (range.startContainer.nodeType === 1 ? range.startContainer : range.startContainer.parentElement).getBoundingClientRect();
+          const r = box.getBoundingClientRect();
+          return { at: (at.top - r.top) / r.height, scroll: box.scrollTop };
+        }, area);
+      const held = async (area, message) => {
+        await h.wait(400);
+        const { at } = await caret(area);
+        assert(Math.abs(at - 0.4) < 0.05, `${message} (${at.toFixed(2)})`);
+      };
+      const type = async (lines) => {
+        for (let i = 0; i < lines; i++) {
+          await page.keyboard.type(`Ligne ${i} du texte.`);
+          await page.keyboard.press("Enter");
+        }
+        await page.keyboard.type("Fin.");
+      };
+      const setting = async (on) => {
+        await openSettings(page);
+        await page.getByRole("tab", { name: "Écriture" }).click();
+        const box = page.getByRole("checkbox", { name: "Machine à écrire hors du mode focus" });
+        if (!(await box.isVisible())) await page.getByText("Saisie et correction", { exact: true }).click();
+        await box.setChecked(on);
+        await page.keyboard.press("Escape");
+        await until(async () => !(await box.isVisible()), "les Réglages ne se ferment pas");
+      };
+      const check = async (area, editor, root) => {
+        // Réglage désactivé : la ligne descend jusqu'en bas, comme avant.
+        await type(45);
+        await h.wait(400);
+        const off = (await caret(area)).at;
+        assert(off > 0.6, `réglage désactivé, la ligne devrait descendre en bas (${off.toFixed(2)})`);
+        await setting(true);
+        await page.locator(`${root}.is-typewriter-always`).waitFor();
+        await page.locator(`${editor} p`).last().click();
+        await page.keyboard.press("End");
+        // La frappe, longue d'une page au moins : la ligne tient sa hauteur, saut de page compris.
+        await type(1);
+        await held(area, "la ligne n'est pas à sa hauteur après la frappe");
+        for (let i = 0; i < 6; i++) {
+          await type(8);
+          await held(area, "la ligne ne tient pas sa hauteur");
+        }
+        for (let i = 0; i < 5; i++) await page.keyboard.press("ArrowUp");
+        await held(area, "les flèches ne recentrent pas");
+        // Un clic plus bas ou plus haut, une sélection à la souris : la page ne bouge pas.
+        const before = (await caret(area)).scroll;
+        const box = await page.locator(area).boundingBox();
+        await page.mouse.click(box.x + box.width / 2, box.y + box.height * 0.2);
+        await h.wait(400);
+        assert(Math.abs((await caret(area)).scroll - before) < 2, "un clic a fait sauter la page");
+        await page.mouse.down();
+        await page.mouse.move(box.x + box.width / 2 + 40, box.y + box.height * 0.3, { steps: 5 });
+        await page.mouse.up();
+        await h.wait(400);
+        assert(Math.abs((await caret(area)).scroll - before) < 2, "une sélection à la souris a fait sauter la page");
+        // Un défilement : la page reste où on l'a mise, jusqu'à la frappe suivante.
+        await page.mouse.wheel(0, -300);
+        await h.wait(400);
+        const scrolled = (await caret(area)).scroll;
+        assert(scrolled < before - 100, "la molette ne défile pas");
+        await page.keyboard.press("ArrowRight");
+        await held(area, "la ligne ne revient pas à sa hauteur au clavier");
+        // Mode focus : son propre réglage, resté désactivé.
+        await page.keyboard.press("Control+Shift+F");
+        await page.locator(`${root}.is-focus`).waitFor();
+        assert((await page.locator(`${root}.is-typewriter, ${root}.is-typewriter-always`).count()) === 0, "le réglage passe en mode focus");
+        await page.keyboard.press("Control+Shift+F");
+        await page.locator(`${root}.is-typewriter-always`).waitFor();
+        await setting(false);
+        await until(async () => (await page.locator(`${root}.is-typewriter-always`).count()) === 0, "le réglage ne se retire pas");
+      };
+      await h.example();
+      await h.view(4);
+      await page.locator(".ms-editor p").nth(2).click();
+      await page.keyboard.press("End");
+      await check(".ms-main", ".ms-editor", ".manuscript");
+      await h.create("Film", "scenario");
+      await h.view(4);
+      await page.locator(".sp-editor").click();
+      await check(".sp-scroll", ".sp-editor", ".screenplay");
+    },
+  },
+  {
     name: "actes et séquences = structure (#148) : reprise d'une série, l'acte contient ses séquences sur le canevas, rang « Séquence 1 sur 2 »",
     async run(h) {
       const { page } = h;
@@ -2273,6 +2452,78 @@ const scenarios = [
       await page.getByRole("alertdialog").getByRole("button", { name: "Remplacer" }).click();
       await h.saved((f) => !/\[\[cosmos:seq:/.test(f["scenario.fountain"] ?? "") && /\[\[cosmos:beat:a_/.test(f["scenario.fountain"] ?? ""), "la structure livrée n'a pas remplacé la séquence");
       assert(/La lanterne tourne\./.test((await h.files())["scenario.fountain"] ?? ""), "le texte des scènes a disparu");
+    },
+  },
+  {
+    name: "saut de page à la frappe : la ligne en cours reste à l'écran, au Manuscrit et au Scénario",
+    async run(h) {
+      const { page } = h;
+      const check = async (area, message) => {
+        let breaks = await page.locator(".sp-pagebreak").count();
+        let crossed = 0;
+        for (let i = 0; i < 400 && crossed < 2; i++) {
+          await page.keyboard.type("Une phrase courante ici.");
+          await page.keyboard.press("Enter");
+          await h.wait(60);
+          const low = await page.evaluate((sel) => {
+            const { anchorNode: n } = getSelection();
+            const el = n.nodeType === 1 ? n : n.parentElement;
+            // Haut de la ligne : un paragraphe vide peut porter une aide plus haute que son texte.
+            return el.getBoundingClientRect().top - document.querySelector(sel).getBoundingClientRect().bottom;
+          }, area);
+          assert(low < 0, `${message} (${Math.round(low)} px sous le bord)`);
+          const now = await page.locator(".sp-pagebreak").count();
+          if (now > breaks) crossed++;
+          breaks = now;
+        }
+        assert(crossed === 2, "aucun saut de page traversé");
+      };
+      await h.example();
+      await h.view(4);
+      await page.locator(".ms-editor p").nth(2).click();
+      await page.keyboard.press("End");
+      await check(".ms-main", "Manuscrit : la ligne sort de l'écran au saut de page");
+      await h.create("Film", "scenario");
+      await h.view(4);
+      await page.locator(".sp-editor").click();
+      await check(".sp-scroll", "Scénario : la ligne sort de l'écran au saut de page");
+    },
+  },
+  {
+    name: "flèche bas et césure : le curseur traverse tout le Manuscrit sans rester bloqué sur un mot coupé",
+    async run(h) {
+      const { page } = h;
+      await h.example();
+      await h.view(4);
+      await h.wait(800);
+      const offset = () =>
+        page.evaluate(() => {
+          const { focusNode, focusOffset } = getSelection();
+          const range = document.createRange();
+          range.setStart(document.querySelector(".ms-editor"), 0);
+          range.setEnd(focusNode, focusOffset);
+          return { at: range.toString().length, last: !!focusNode.parentElement.closest(".ms-editor > p:last-of-type") };
+        });
+      for (const [width, key] of [[1440, "ArrowDown"], [1000, "ArrowDown"], [1440, "Shift+ArrowDown"]]) {
+        await page.setViewportSize({ width, height: 900 });
+        await h.wait(600);
+        // Début du premier paragraphe : là où la colonne visée tombe sur les débuts de ligne.
+        await page.evaluate(() => {
+          const text = document.createTreeWalker(document.querySelector(".ms-editor > p"), NodeFilter.SHOW_TEXT).nextNode();
+          document.querySelector(".ms-editor").focus();
+          getSelection().collapse(text, 0);
+        });
+        await h.wait(200);
+        let now = await offset();
+        for (let i = 0; i < 300 && !now.last; i++) {
+          await page.keyboard.press(key);
+          await h.wait(40);
+          const next = await offset();
+          assert(next.at > now.at, `le curseur reste bloqué (${key}, ${width} px, position ${now.at})`);
+          now = next;
+        }
+        assert(now.last, "le curseur n'arrive pas au dernier paragraphe");
+      }
     },
   },
   {
@@ -3627,7 +3878,7 @@ const scenarios = [
       await page.keyboard.type("Le bûcheron");
       await page.keyboard.press("Enter");
       await page.keyboard.type("Il coupe du bois.");
-      await page.locator("dialog[open] .expanded-close").tap();
+      await page.locator("dialog[open] .dialog-close button").tap();
       // Une seule carte de plus (pas de seconde carte née d'un double-clic fantôme).
       await until(async () => (await h.cards().count()) === before + 1, "pas exactement une carte de plus");
       await h.saved((f) => Object.values(f).some((v) => v.includes("Le bûcheron") && v.includes("Il coupe du bois.")), "la carte n'est pas enregistrée avec son titre et son texte");
@@ -3732,6 +3983,144 @@ const scenarios = [
       for (let i = 1; i <= 5; i++) await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: x0 + i * 40, y, id: 0 }] });
       await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
       await until(async () => (await panels()) !== before, "un glisser sur le texte en cours d'écriture ne bouge aucun volet");
+    },
+  },
+  {
+    name: "iPhone pliant (#273) : un seul volet à côté du texte, bords du système libres, outils lisibles, place gardée en dépliant",
+    context: { viewport: { width: 466, height: 678 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 },
+    async run(h) {
+      const { page } = h;
+      const cdp = await page.context().newCDPSession(page);
+      // Tailles relevées dans le simulateur ; largeur du bord estimée (heure et caméra).
+      const pose = async (width, height, insets) => {
+        await page.setViewportSize({ width, height });
+        await cdp.send("Emulation.setSafeAreaInsetsOverride", { insets: { top: 0, left: 0, right: 0, bottom: 0, ...insets } });
+        await h.wait(1200);
+      };
+      const box = (q) => page.locator(q).first().boundingBox();
+      await pose(466, 678, { right: 62 });
+      await h.example();
+      // Ouvert à la verticale : les outils du canevas n'ont que leur icône, sans mot qui déborde.
+      await pose(669, 951, { top: 62 });
+      assert(!(await page.locator(".history-buttons .tool-label").first().isVisible()), "les noms des outils se chevauchent encore");
+      await pose(466, 678, { right: 62 });
+      await h.view(4);
+      await page.locator(".ms-editor p").first().waitFor();
+      const infos = await box(".rail-panel.is-info");
+      assert(infos.x + infos.width <= 466 - 62, "le bouton des infos passe sous le bord du système");
+      // Déplier, replier : le même paragraphe reste en haut de l'écran.
+      const top = () =>
+        page.evaluate(() => {
+          const line = document.querySelector(".ms-meta").getBoundingClientRect().bottom + 8;
+          const p = [...document.querySelectorAll(".ms-main .ms-editor > :not(.sp-pagebreak)")].find((e) => e.getBoundingClientRect().height > 0 && e.getBoundingClientRect().bottom > line);
+          return p?.textContent.slice(0, 60);
+        });
+      await page.evaluate(() => (document.querySelector(".ms-main").scrollTop = 1500));
+      await h.wait(400);
+      const before = await top();
+      assert(before, "aucun paragraphe en vue");
+      await pose(951, 669, { right: 62 });
+      assert((await top()) === before, `déplier a décalé le texte : « ${await top()} »`);
+      await pose(466, 678, { right: 62 });
+      assert((await top()) === before, `replier a décalé le texte : « ${await top()} »`);
+      // Ouvert à l'horizontale : un volet à la fois, le texte garde la plus grande part.
+      await pose(951, 669, { right: 62 });
+      if (!(await page.locator(".ms-scenes").isVisible())) await page.locator(".rail-panel.is-list").click();
+      await page.locator(".ms-scenes").waitFor();
+      assert(!(await page.locator(".manuscript > .sp-side").isVisible()), "les deux volets sont ouverts ensemble");
+      await page.locator(".rail-panel.is-info").click();
+      await page.locator(".manuscript > .sp-side").waitFor();
+      await until(async () => !(await page.locator(".ms-scenes").isVisible()), "ouvrir les infos ne ferme pas le plan");
+      assert((await box(".ms-main")).width > 600, "le texte n'a pas la plus grande part");
+      const part = await box(".manuscript > .sp-side button");
+      assert(part.x + part.width <= 951 - 62 + 1, "le volet de droite passe sous le bord du système");
+      assert((await page.locator(".ms-meta").evaluate((e) => e.getBoundingClientRect().height)) < 80, "la barre de la scène tient sur plusieurs rangées");
+      // Marge fausse après une rotation (celle de la position verticale), corrigée par l'app : rien ne reste vide en haut.
+      await pose(951, 669, { top: 84 });
+      assert((await box(".ms-meta")).y < 20, "la marge de la position verticale reste en haut");
+      // Les vues sont en colonne sous l'heure, au même endroit fermé et ouvert à l'horizontale.
+      const rail = async (width, height) => {
+        const tabs = await page.locator(".views button").evaluateAll((all) => all.map((e) => e.getBoundingClientRect()).map((r) => ({ x: r.x, y: r.y, right: r.right, bottom: r.bottom, height: r.height })));
+        assert(tabs.every((r) => r.x >= width - 84 && r.right <= width && r.y >= 120 && r.bottom <= height && r.height >= 44 && Math.abs(r.x + (r.right - r.x) / 2 - (width - 48)) < 2), `les vues ne sont pas dans la colonne : ${JSON.stringify(tabs)}`);
+      };
+      await rail(951, 669);
+      await pose(466, 678, { right: 84, bottom: 34 });
+      await rail(466, 678);
+      const main = await box(".app-main");
+      assert(main.y + main.height >= 677, "la hauteur de la barre du bas n'est pas rendue au texte");
+      // Le doigt posé sur la pilule montre les noms ; glisser puis lever choisit la vue.
+      const spot = await box(".views button");
+      const touch = (type, y) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x: spot.x + 20, y }] });
+      await touch("touchStart", spot.y + 20);
+      await page.locator(".views.is-named .view-label").first().waitFor();
+      await touch("touchMove", spot.y + 70);
+      await touch("touchEnd");
+      await until(async () => (await page.locator(".views .is-current").getAttribute("aria-label")) === "Plan", "glisser sur les vues ne choisit pas celle du doigt");
+      await h.view(4);
+      // Clavier ouvert : il ne reste que le rond de la vue, qui se déplie.
+      await page.evaluate(() => (document.documentElement.dataset.keyboard = "open"));
+      await until(async () => (await page.locator(".views button:visible").count()) === 1, "les vues ne se réduisent pas au clavier");
+      await page.locator(".views .is-current").click();
+      await until(async () => (await page.locator(".views button:visible").count()) === 4, "le rond de la vue ne se déplie pas");
+      await page.keyboard.press("Escape");
+      await page.evaluate(() => delete document.documentElement.dataset.keyboard);
+      // « ⋯ » : le titre du projet, le menu de la scène et l'app.
+      await page.locator(".rail-more").click();
+      await page.locator(".rail-panel-more.is-open .rail-project-name").waitFor();
+      await page.locator(".rail-scene-menu").click();
+      await page.getByRole("menuitem", { name: "Versions de la scène" }).waitFor();
+      await page.keyboard.press("Escape");
+      await page.keyboard.press("Escape");
+      // Ouvert à la verticale : l'heure est en haut, les vues reviennent en bas, avec leurs noms.
+      await pose(669, 951, { top: 84 });
+      assert((await box(".views button")).y > 800, "ouvert à la verticale, les vues ne sont plus en bas");
+      // Écran partagé, bord à gauche : la pastille de la vue suit son bouton.
+      await pose(475, 669, { left: 62 });
+      const pill = await box(".view-pill");
+      const tab = await box(".views button.is-current");
+      assert(Math.abs(pill.x - tab.x) < 2 && Math.abs(pill.y - tab.y) < 2 && tab.x < 62, "la pastille n'est plus sous l'onglet choisi");
+    },
+  },
+  {
+    name: "iPad : toucher une scène dans la liste « + » d'une intrigue la relie, même si le champ perd le focus avant le clic",
+    context: { viewport: { width: 1194, height: 834 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 },
+    async run(h) {
+      const { page } = h;
+      await h.create("Intrigue reliée");
+      await h.view(2);
+      for (const title of ["Le réveil", "Le phare"]) {
+        await page.getByPlaceholder("Nouvelle scène…").first().fill(title);
+        await page.getByPlaceholder("Nouvelle scène…").first().press("Enter");
+      }
+      await h.view(3);
+      await page.locator(".bible-toc, nav").getByText("Intrigues", { exact: true }).first().click();
+      await page.getByRole("button", { name: "Nouvelle fiche : Intrigue" }).first().click();
+      const row = page.locator('[data-group="intrigue"] .card-scenes');
+      await row.locator(".link-row-add").tap();
+      const field = row.getByRole("combobox");
+      await until(() => field.isVisible(), "la recherche de scènes ne s'ouvre pas");
+      // Ordre des événements de WebKit sur iPad, que Chromium ne joue pas : le doigt se lève, le champ perd le
+      // focus un peu plus tard, puis vient le clic, seulement si la ligne touchée est encore là.
+      const touch = (title) =>
+        row.getByRole("option", { name: title }).evaluate(async (el) => {
+          const pointer = { bubbles: true, cancelable: true, pointerType: "touch", isPrimary: true };
+          el.dispatchEvent(new PointerEvent("pointerdown", pointer));
+          el.dispatchEvent(new PointerEvent("pointerup", pointer));
+          await new Promise((r) => setTimeout(r, 60));
+          document.activeElement.blur();
+          await new Promise((r) => setTimeout(r, 60));
+          if (el.isConnected) el.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+        });
+      await touch("Le réveil");
+      await until(async () => (await row.locator(".link-pill").count()) === 1, "la scène touchée n'est pas reliée à l'intrigue");
+      // La liste reste ouverte et le champ reprend le focus : on enchaîne une deuxième scène.
+      await until(() => field.evaluate((el) => el === document.activeElement), "le champ n'a pas repris le focus après le choix");
+      await touch("Le phare");
+      await until(async () => (await row.locator(".link-pill").count()) === 2, "la deuxième scène touchée n'est pas reliée");
+      await h.saved((f) => (JSON.parse(f["cosmos.json"] ?? "{}").links ?? []).length === 2, "les fils ne sont pas enregistrés");
+      // Toucher ailleurs ferme toujours la liste.
+      await page.locator(".bible-toc, nav").getByText("Lieux", { exact: true }).first().tap();
+      await until(async () => (await row.getByRole("combobox").count()) === 0, "toucher ailleurs ne ferme pas la liste");
     },
   },
   {
@@ -4197,6 +4586,135 @@ const scenarios = [
       await page.getByRole("radio", { name: "En bas, ton nom en haut", exact: true }).check();
       await until(() => preview.isVisible(), "l'aperçu ne revient pas après un réglage", 30000);
       await h.saved((f) => JSON.parse(f["cosmos.json"] ?? "{}").coverDesign?.titlePlace === "bottom", "coverDesign n'est pas enregistré");
+    },
+  },
+  {
+    name: "EPUB (#257) : couverture du livre broché en première page, repères et accessibilité, fichier relu",
+    async run(h) {
+      const { page } = h;
+      const fs = await import("node:fs");
+      const { strFromU8, unzipSync } = await import("fflate");
+      const epub = async () => {
+        await page.getByRole("button", { name: "Exporter", exact: true }).click();
+        await page.locator(".export-panel").getByRole("button", { name: "Livre numérique (EPUB)…" }).click();
+        await until(() => page.getByRole("img", { name: /^Couverture de/ }).isVisible(), "la fenêtre ne montre pas la couverture", 30_000);
+        if (process.env.E2E_KEEP) await page.screenshot({ path: join(process.env.E2E_KEEP, "fenetre-epub.png") });
+        const download = page.waitForEvent("download", { timeout: 60_000 });
+        await page.getByRole("button", { name: "Enregistrer l’EPUB" }).click();
+        return fs.readFileSync(await (await download).path());
+      };
+      await h.example();
+      const book = await epub();
+      if (process.env.E2E_KEEP) fs.writeFileSync(join(process.env.E2E_KEEP, "exemple.epub"), book);
+      const entries = unzipSync(new Uint8Array(book));
+      const text = (path) => strFromU8(entries[path]);
+      assert(text("OEBPS/content.opf").includes('properties="cover-image"'), "la couverture n'est pas déclarée");
+      assert(text("OEBPS/content.opf").includes("schema:accessibilitySummary"), "pas de résumé d'accessibilité");
+      assert(/<img src="images\/cover.jpg" alt="[^"]+"/.test(text("OEBPS/cover.xhtml")), "la première page ne montre pas la couverture décrite");
+      assert(text("OEBPS/nav.xhtml").includes('epub:type="landmarks"'), "pas de repères de navigation");
+      // Dimensions lues dans le JPEG (marqueur SOF) : le premier plat seul, en hauteur, à 1600 px de large.
+      const jpg = Buffer.from(entries["OEBPS/images/cover.jpg"]);
+      let at = 2;
+      while (jpg[at] === 0xff && !(jpg[at + 1] >= 0xc0 && jpg[at + 1] <= 0xc2)) at += 2 + jpg.readUInt16BE(at + 2);
+      const [height, width] = [jpg.readUInt16BE(at + 5), jpg.readUInt16BE(at + 7)];
+      assert(width === 1600 && height > 2300 && height < 2700, `couverture de ${width} × ${height}`);
+    },
+  },
+  {
+    name: "styles du livre (#258, #259) : aperçu et intérieur du livre broché, même style dans l'EPUB, choix gardé dans le projet",
+    async run(h) {
+      const { page } = h;
+      const fs = await import("node:fs");
+      const { strFromU8, unzipSync } = await import("fflate");
+      const keep = (name, data) => process.env.E2E_KEEP && fs.writeFileSync(join(process.env.E2E_KEEP, name), data);
+      const download = async (press) => {
+        const got = page.waitForEvent("download", { timeout: 60_000 });
+        await press();
+        return fs.readFileSync(await (await got).path());
+      };
+      await h.example();
+      const menu = page.locator(".export-panel");
+      for (const [style, h1] of [["imaginary", "<h1><span class=\"number\">Chapitre I</span>"], ["contemporary", "<h1><span class=\"number\">1</span>"], ["literary", "<h1><span class=\"number\">I</span>"], ["classic", "<h1><span class=\"number\">Chapitre 1</span>"]]) {
+        await page.getByRole("button", { name: "Exporter", exact: true }).click();
+        await menu.getByRole("button", { name: "Livre broché (KDP)…" }).click();
+        const panel = page.locator(".paperback-panel");
+        await panel.getByLabel("Style du livre").selectOption(style);
+        await page.waitForTimeout(500); // la mise en page repart après un court délai
+        const interior = panel.getByRole("button", { name: "Enregistrer l’intérieur (PDF)" });
+        await until(() => interior.isEnabled(), `le style ${style} ne se compose pas`, 20_000);
+        await until(() => panel.locator(".paperback-opening:not(.is-hidden):not(.is-working)").isVisible(), `pas d'aperçu du style ${style}`, 20_000);
+        assert((await panel.getByLabel("Lettrine au début des chapitres").isChecked()) === ["classic", "imaginary"].includes(style), `la lettrine ne suit pas le style ${style}`);
+        assert(!(await panel.getByText("Une police de ce style").isVisible()), `le style ${style} n'a pas toutes les lettres de l'exemple`);
+        if (process.env.E2E_KEEP) await panel.screenshot({ path: join(process.env.E2E_KEEP, `fenetre-${style}.png`) });
+        keep(`${style}.pdf`, await download(() => interior.click()));
+        await page.locator("dialog[open] .dialog-close button").click();
+        await page.getByRole("button", { name: "Exporter", exact: true }).click();
+        await menu.getByRole("button", { name: "Livre numérique (EPUB)…" }).click();
+        assert((await panel.getByLabel("Style du livre").inputValue()) === style, "la fenêtre de l'EPUB ne montre pas le style choisi");
+        const book = await download(() => panel.getByRole("button", { name: "Enregistrer l’EPUB" }).click());
+        await page.locator("dialog[open] .dialog-close button").click();
+        keep(`${style}.epub`, book);
+        const entries = unzipSync(new Uint8Array(book));
+        assert(Object.entries(entries).some(([path, data]) => /ch\d+\.xhtml$/.test(path) && strFromU8(data).includes(h1)), `l'EPUB n'a pas l'en-tête du style ${style}`);
+        const fonts = Object.keys(entries).filter((path) => path.endsWith(".ttf")).length;
+        assert(fonts === (["imaginary", "contemporary"].includes(style) ? 1 : 0), `${fonts} police(s) dans l'EPUB ${style}`);
+        if (style !== "classic") await h.saved((f) => JSON.parse(f["cosmos.json"] ?? "{}").bookStyle === style, `bookStyle ${style} n'est pas enregistré`);
+      }
+      await h.saved((f) => !("bookStyle" in JSON.parse(f["cosmos.json"] ?? "{}")), "Classique ne devrait rien écrire");
+    },
+  },
+  {
+    name: "bilan avant export (#260) : dans les fenêtres de l'EPUB et du livre broché, chaque point mène à sa place, rien ne bloque",
+    async run(h) {
+      const { page } = h;
+      const shot = async (el, name) => process.env.E2E_KEEP && (await el.screenshot({ path: join(process.env.E2E_KEEP, name) }));
+      await h.create("Le Phare");
+      await h.newCard("La tempête");
+      await h.newCard("L’aube");
+      // Enregistré et refermé avant d'être modifié dans le stockage : l'app ouverte réécrirait ses fichiers.
+      await h.saved((f) => Object.values(f).some((v) => v.includes("L’aube")), "le projet n'a pas été enregistré");
+      await page.locator(".topbar .tb-back").click();
+      await page.locator(".home").waitFor();
+      // Deux scènes : l'une écrite avec un passage à reprendre, l'autre vide.
+      await page.evaluate(() => {
+        const key = Object.keys(localStorage).find((k) => k.startsWith("cosmos:projet:"));
+        const files = JSON.parse(localStorage.getItem(key));
+        let written = false;
+        for (const path of Object.keys(files).filter((p) => p.startsWith("cartes/"))) {
+          files[path] = files[path].replace(/^type: .*$/m, "type: scene");
+          if (!written && files[path].includes("La tempête")) {
+            written = true;
+            files[path.replace("cartes/", "manuscrit/")] = "Il court vers le phare.\n\nPuis <mark>il court</mark> encore.\n";
+          }
+        }
+        localStorage.setItem(key, JSON.stringify(files));
+      });
+      await h.reloadAndOpen();
+      const menu = page.locator(".export-panel");
+      const openMenu = () => page.getByRole("button", { name: "Exporter", exact: true }).click();
+      await openMenu();
+      const panel = page.locator(".paperback-panel");
+      const inPanel = panel.locator(".export-checks");
+      await menu.getByRole("button", { name: "Livre numérique (EPUB)…" }).click();
+      await inPanel.locator("summary", { hasText: "2 points à regarder" }).click();
+      await shot(page, "bilan-epub.png");
+      await inPanel.getByRole("button", { name: /il court/ }).click();
+      await until(() => page.evaluate(() => getSelection().toString() === "il court" && getSelection().focusNode.parentElement.closest("mark") !== null), "le passage à reprendre n'est pas sélectionné");
+      assert(!(await panel.isVisible()), "la fenêtre de l'EPUB reste ouverte");
+      await openMenu();
+      await menu.getByRole("button", { name: "Livre broché (KDP)…" }).click();
+      // Scène vide, passage, nombre de pages, ISBN.
+      await until(() => inPanel.locator("summary", { hasText: "4 points à regarder" }).isVisible(), "le bilan du livre broché est incomplet", 20_000);
+      await inPanel.locator("summary").click();
+      await shot(page, "bilan-livre.png");
+      await inPanel.getByRole("button", { name: /Pas d’ISBN/ }).click();
+      const isbn = panel.getByLabel(/^ISBN/);
+      assert(await isbn.evaluate((el) => el === document.activeElement), "le champ ISBN n'a pas le focus");
+      await isbn.fill("978-2-0000-0000-0");
+      await until(() => inPanel.locator("summary", { hasText: "3 points à regarder" }).isVisible(), "l'ISBN écrit, le rappel reste", 20_000);
+      await until(() => panel.getByRole("button", { name: "Enregistrer l’intérieur (PDF)" }).isEnabled(), "le bilan bloque l'export", 20_000);
+      await inPanel.getByRole("button", { name: /L’aube/ }).click();
+      await until(async () => !(await panel.isVisible()), "la fenêtre reste ouverte en allant à la scène vide");
     },
   },
   {
@@ -4885,7 +5403,7 @@ const scenarios = [
       const chooser = page.waitForEvent("filechooser");
       await page.getByRole("button", { name: "Importer…", exact: true }).click();
       await (await chooser).setFiles({ name: "coffre.twee", mimeType: "text/plain", buffer: Buffer.from(twee) });
-      await page.locator(".topbar").waitFor({ timeout: 20_000 });
+      await page.locator(".topbar, .rail-bar").first().waitFor({ timeout: 20_000 });
       await h.saved((f) => Object.values(f).some((v) => /\{ cle \} \[Ouvrir le coffre\]/.test(v)), "le coffre n'est pas un choix à condition");
       await h.view(2);
       await page.getByRole("button", { name: "Lire l’histoire" }).click();
@@ -4939,7 +5457,7 @@ const scenarios = [
       await page.getByRole("button", { name: "Importer…", exact: true }).click();
       await (await chooser).setFiles({ name: "puits.twee", mimeType: "text/plain", buffer: Buffer.from(twee) });
       // Un import ouvre le Manuscrit.
-      await page.locator(".topbar").waitFor({ timeout: 20_000 });
+      await page.locator(".topbar, .rail-bar").first().waitFor({ timeout: 20_000 });
       await h.saved((f) => {
         const meta = JSON.parse(f["cosmos.json"] ?? "{}");
         const texts = Object.entries(f).filter(([k]) => k.startsWith("manuscrit/")).map(([, v]) => v).join("\n");
@@ -5054,7 +5572,15 @@ const scenarios = [
       await reader.getByRole("button", { name: "Continuer" }).click();
       await until(() => reader.getByText("L’eau est noire.").isVisible(), "après rechargement, la page web n'a pas gardé la lecture");
       await reader.close();
-      const epub = await exportFile("Livre-jeu (EPUB)");
+      // L'EPUB passe par sa fenêtre (#260), sans style : un livre-jeu garde sa mise en page.
+      await page.getByRole("button", { name: "Exporter", exact: true }).click();
+      await page.locator(".export-panel").getByRole("button", { name: "Livre-jeu (EPUB)…" }).click();
+      assert((await page.getByLabel("Style du livre").count()) === 0, "le livre-jeu EPUB propose un style");
+      const gotEpub = page.waitForEvent("download", { timeout: 30_000 });
+      await page.getByRole("button", { name: "Enregistrer l’EPUB" }).click();
+      const epubFile = await gotEpub;
+      const epub = { name: epubFile.suggestedFilename(), data: fs.readFileSync(await epubFile.path()) };
+      await page.locator("dialog[open] .dialog-close button").click();
       assert(epub.name.endsWith(".epub") && epub.data.subarray(0, 2).toString() === "PK" && epub.data.includes("mimetype"), `EPUB du livre-jeu : ${epub.name}, ${epub.data.length} octets`);
       assert(epub.data.includes("rendez-vous au"), "le livre-jeu EPUB n'écrit pas « rendez-vous au »");
       // Livre-jeu imprimé : le livre broché (KDP) d'un roman interactif compose les sections à la suite.
@@ -5073,6 +5599,83 @@ const scenarios = [
       const ink = await exportFile("Ink (.ink)");
       const inkText = ink.data.toString("utf8");
       assert(ink.name.endsWith(".ink") && /^=== la_cour ===$/m.test(inkText) && inkText.includes("Descendre au puits"), `fichier Ink : ${ink.name}\n${inkText.slice(0, 300)}`);
+    },
+  },
+  {
+    name: "fenêtres : la même croix, Échap et le clic à côté (#263)",
+    async run(h) {
+      const { page } = h;
+      await h.example();
+      const store = (id) =>
+        page.evaluate(async (id) => {
+          const { useCosmos } = await import("/src/store.ts");
+          useCosmos.getState().setDialog(id);
+        }, id);
+      const open = page.locator("dialog.app-dialog[open]");
+      // Le voile, dans le coin : hors de toute fenêtre.
+      const outside = () => page.mouse.click(4, 4);
+      for (const id of ["stats", "shortcuts", "replace", "profile", "epub", "paperback", "bibleExport", "trash"]) {
+        await store(id);
+        await open.waitFor();
+        await until(async () => (await open.locator(".dialog-close button").count()) === 1, `la fenêtre « ${id} » n'a pas une croix, et une seule`);
+        const width = await open.evaluate((d) => d.offsetWidth);
+        assert([480, 760, 1040].includes(Math.round(width)), `la fenêtre « ${id} » n'a pas une des trois largeurs : ${width}`);
+        await open.locator(".dialog-close button").click();
+        await until(async () => (await open.count()) === 0, `la croix ne ferme pas « ${id} »`);
+        await store(id);
+        await open.waitFor();
+        await page.keyboard.press("Escape");
+        await until(async () => (await open.count()) === 0, `Échap ne ferme pas « ${id} »`);
+      }
+      // À lire seulement : le clic à côté ferme. Une saisie en cours ne se perd pas.
+      await store("stats");
+      await open.waitFor();
+      await outside();
+      await until(async () => (await open.count()) === 0, "le clic à côté ne ferme pas les statistiques");
+      await store("replace");
+      await open.locator("input").first().fill("loup");
+      await outside();
+      await h.wait(300);
+      assert((await open.locator("input").first().inputValue()) === "loup", "le clic à côté a perdu la saisie");
+      await page.keyboard.press("Escape");
+    },
+  },
+  {
+    name: "animations : elles jouent, puis se taisent si on les réduit (#265)",
+    async run(h) {
+      const { page } = h;
+      await h.example();
+      const id = await page.evaluate(() => [...document.querySelectorAll(".react-flow__node-card")].find((n) => n.getBoundingClientRect().top > 80).dataset.id);
+      const act = (id, what) =>
+        page.evaluate(
+          async ([id, what]) => {
+            const { useCosmos } = await import("/src/store.ts");
+            const s = useCosmos.getState();
+            if (what === "supprimer") s.deleteCard(id);
+            else if (what === "ranger") {
+              const rows = [...document.querySelectorAll(".ms-scenes [data-flip]")].map((e) => e.dataset.flip);
+              s.stepBookScene(rows[1], "up");
+            }
+            await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
+            return { ghost: document.querySelectorAll(".trash-ghost").length, rows: document.getAnimations().filter((a) => a.effect?.target?.dataset?.flip).length };
+          },
+          [id, what],
+        );
+      const undo = page.locator(".trash-notice").getByRole("button", { name: "Annuler" });
+      assert((await act(id, "supprimer")).ghost === 1, "la carte supprimée ne devient pas une corbeille");
+      await until(async () => (await page.locator(".trash-ghost").count()) === 0, "la copie de la carte reste à l'écran");
+      await undo.click();
+      await until(async () => (await h.node(id).count()) === 1, "« Annuler » ne rend pas la carte");
+      await until(async () => (await page.locator(".trash-ghost").count()) === 0, "la copie de la carte reste après « Annuler »");
+      await h.view(4);
+      await page.locator(".ms-scenes [data-flip]").nth(1).waitFor();
+      assert((await act(id, "ranger")).rows >= 2, "les scènes du manuscrit ne glissent pas à leur nouvelle place");
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await h.wait(500);
+      assert((await act(id, "ranger")).rows === 0, "une scène glisse malgré « Réduire les animations »");
+      await h.view(1);
+      await h.node(id).waitFor();
+      assert((await act(id, "supprimer")).ghost === 0, "la corbeille s'anime malgré « Réduire les animations »");
     },
   },
 ];

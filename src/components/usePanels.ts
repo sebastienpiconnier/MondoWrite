@@ -2,6 +2,8 @@
 // l'autre sur l'appareil, comme pour le manuscrit. Petit écran : les volets sont des tiroirs, fermés au départ.
 
 import { useState } from "react";
+import { ONE_PANEL_QUERY, shownPanels, togglePanels } from "../sidePanels";
+import { useMediaQuery } from "./useMediaQuery";
 
 const KEY = "mondowrite.screenplay.panels";
 export type ScreenplayPanels = { scenes: boolean; side: boolean };
@@ -18,10 +20,11 @@ function read(): ScreenplayPanels {
 }
 
 export function usePanels(): [ScreenplayPanels, (key: keyof ScreenplayPanels) => void] {
+  const one = useMediaQuery(ONE_PANEL_QUERY);
   const [panels, setPanels] = useState(read);
   const toggle = (key: keyof ScreenplayPanels) =>
     setPanels((p) => {
-      const next = { ...p, [key]: !p[key] };
+      const next = togglePanels(p, key, one);
       try {
         localStorage.setItem(KEY, JSON.stringify(next));
       } catch {
@@ -29,5 +32,5 @@ export function usePanels(): [ScreenplayPanels, (key: keyof ScreenplayPanels) =>
       }
       return next;
     });
-  return [panels, toggle];
+  return [shownPanels(panels, one), toggle];
 }

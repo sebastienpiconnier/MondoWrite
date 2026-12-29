@@ -5,6 +5,7 @@
 // bibliothèque écrivent un fichier Markdown ; « Importer un gabarit… » lit Markdown, texte ou JSON et ouvre
 // l'éditeur prérempli : rien n'entre dans le projet ni dans la bibliothèque sans « Utiliser dans ce projet ».
 
+import { DialogClose } from "./DialogClose";
 import { useEffect, useRef, useState } from "react";
 import { fmt, useT } from "../i18n";
 import { useSettings } from "../settings";
@@ -294,19 +295,16 @@ export function TemplatePicker({ value, options, allowNone = false, custom, onBu
           aria-labelledby="tpl-manage-title"
           onClose={() => setManaging(false)}
         >
+          <DialogClose label={e.close} onClose={() => manageRef.current?.close()} />
           <h2 id="tpl-manage-title">{e.library}</h2>
           <p className="tpl-file-hint">{e.manageHint}</p>
           {saved.length > 0 ? library : <p className="tpl-empty">{e.libraryEmpty}</p>}
           {removedNotice}
-          <div className="assistant-actions app-dialog-actions">
-            <button type="button" onClick={() => manageRef.current?.close()}>
-              {e.close}
-            </button>
-          </div>
         </dialog>
       )}
       {editing && (
         <dialog ref={dialogRef} className="app-dialog tpl-editor" aria-labelledby="tpl-editor-title" onClose={() => setEditing(null)}>
+          <DialogClose onClose={close} />
           <h2 id="tpl-editor-title">{e.title}</h2>
           <p className="tpl-intro">{e.intro}</p>
           {editing.imported && (

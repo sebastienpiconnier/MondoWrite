@@ -169,6 +169,9 @@ export function ReplacePanel() {
             {r.undo}
           </button>
         )}
+        <button type="button" onClick={() => useCosmos.getState().setDialog(null)}>
+          {t.ai.cancel}
+        </button>
         <button type="submit" className="is-primary" disabled={!find || (count === 0 && !renamed) || (!!renamed && !replacement.trim())}>
           {renamed ? r.renameAll : fmt(count === 1 ? r.replaceOne : r.replaceMany, { n: num(count) })}
         </button>

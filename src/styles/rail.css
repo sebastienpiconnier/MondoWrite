@@ -1,0 +1,184 @@
+/* Barres de l'iPhone pliant (#273, wireframes validés le 29 décembre 2026) : elles suivent l'heure, comme celles d'iOS.
+   `data-rail` (src/safeArea.ts) vaut « right » ou « left » (colonne sous l'heure, `--rail-w` de large) ou « top » (ouvert
+   à la verticale : une rangée à côté d'elle). Dessin : src/components/RailBar.tsx. Après phone.css, dont ces règles
+   remplacent la barre du haut et les onglets du bas. */
+.safe-probe { position: fixed; top: 0; left: 0; visibility: hidden; pointer-events: none; }
+
+/* ---------- Pièces communes ---------- */
+.rail-bar { position: fixed; z-index: 45; display: flex; align-items: center; gap: 12px; pointer-events: none; }
+.rail-bar > * { pointer-events: auto; }
+.rail-disc, .rail-group, .rail-bar > .views { box-sizing: border-box; border: 1px solid var(--line-2); background: var(--surface); color: var(--ink); box-shadow: var(--shadow-card); }
+.rail-disc { flex: none; width: 48px; height: 48px; padding: 0; display: grid; place-items: center; border-radius: 50%; cursor: pointer; }
+.rail-disc.is-strong { border-color: transparent; background: var(--strong-bg); color: var(--strong-fg); }
+.rail-group { position: relative; flex: none; display: flex; align-items: center; border-radius: 24px; }
+.rail-group .icon-button { width: 46px; height: 46px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 50%; background: transparent; box-shadow: none; }
+.rail-group .icon-button svg { width: 22px; height: 22px; }
+.rail-group .icon-button:disabled { opacity: 0.35; }
+.rail-group .icon-button[aria-expanded="true"] { background: var(--hover); }
+@media (any-hover: hover) { .rail-group .icon-button:not(:disabled):hover, .rail-disc:not(.is-strong):hover { background: var(--hover); } }
+.rail-slot.is-actions { display: contents; }
+.rail-more { position: relative; }
+.rail-more:is(.is-modifie, .is-enregistrement, .is-erreur)::after { content: ""; position: absolute; top: 7px; right: 7px; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+.rail-more.is-erreur::after { background: var(--danger); }
+
+/* Panneau de « ⋯ » : le titre du projet, l'enregistrement, la vue, puis l'app. */
+.rail-panel-more.actions { display: none; }
+.rail-panel-more.is-open {
+  position: fixed; z-index: 60; display: flex; flex-direction: column; align-items: stretch; gap: 10px; margin: 0; padding: 12px;
+  width: min(300px, calc(100vw - var(--rail-w, 0px) - 32px)); border: 1px solid var(--line); border-radius: var(--r-dialog); background: var(--surface); box-shadow: var(--shadow-pop);
+}
+.rail-project-name { box-sizing: border-box; width: 100%; min-height: 44px; padding: 0 10px; border: 1px solid transparent; border-radius: var(--r-control); background: var(--ground); color: var(--ink); font: 600 1rem var(--font-ui); }
+.rail-status { align-self: flex-start; min-height: 32px; padding: 0 10px; border: 0; background: transparent; color: var(--ink-2); font: 0.8125rem var(--font-ui); cursor: pointer; }
+.rail-slot.is-more { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
+.rail-slot.is-more:empty { display: none; }
+.rail-slot.is-more .ghost-button, .rail-panel-more .rail-scene-menu { width: 100%; min-height: 44px; height: auto; padding: 0 12px; display: flex; align-items: center; justify-content: flex-start; border: 1px solid var(--line); border-radius: var(--r-control); background: transparent; font: 500 0.9375rem var(--font-ui); }
+.rail-app-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.rail-app-actions .icon-button { width: 44px; height: 44px; border: 1px solid var(--line); border-radius: var(--r-control); }
+.rail-app-actions .ghost-button { min-height: 44px; }
+
+/* Vues : une pilule, la vue choisie dans un cercle (la pastille, un peu plus petite que la cible du doigt). */
+.app.has-tabbar .rail-bar > .views { position: relative; left: auto; right: auto; bottom: auto; margin: 0; display: flex; gap: 6px; border-radius: 24px; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.app.has-tabbar .rail-bar > .views button { flex: none; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 0; height: 44px; padding: 0; border: 0; border-radius: 22px; background: transparent; }
+.rail-bar .view-icon { flex: none; }
+.rail-bar .view-label { font: 500 1rem var(--font-ui); white-space: nowrap; }
+
+/* ---------- Colonne (fermé, ouvert à l'horizontale, écran partagé) ---------- */
+html:is([data-rail="right"], [data-rail="left"]) {
+  /* La pilule est centrée 6 points à côté de l'axe du bord, sous l'heure (mesuré dans le simulateur). */
+  --rail-in: calc(var(--rail-w) / 2 - 18px);
+  .rail-bar { top: 122px; bottom: 25px; right: var(--rail-in); width: 48px; flex-direction: column; }
+  .rail-group { width: 48px; padding: 3px 0; flex-direction: column; }
+  .app.has-tabbar .rail-bar > .views { width: 48px; margin-top: auto; padding: 10px 0; flex-direction: column; align-items: center; }
+  .app.has-tabbar .rail-bar > .views button { width: 44px; }
+  .app.has-tabbar .rail-bar > .views:not(.is-named) .view-label { display: none; }
+  .view-pill { transform: scale(0.91); }
+  .view-pill.is-forward, .view-pill.is-back { transition: top 260ms var(--courbe-elan); }
+
+  /* Doigt posé : la pilule s'élargit vers le contenu et montre les noms. */
+  .app.has-tabbar .rail-bar > .views.is-named { align-self: flex-end; width: max-content; align-items: stretch; padding: 10px 2px; border-radius: 28px; box-shadow: var(--shadow-pop); }
+  .app.has-tabbar .rail-bar > .views.is-named button { width: auto; flex-direction: row-reverse; justify-content: space-between; gap: 18px; padding: 0 11px 0 20px; font-size: 1rem; }
+  .views.is-named .view-pill { transform: none; }
+  .app.has-tabbar .views.is-named button.is-hot { color: var(--strong-fg); }
+  .app.has-tabbar .views.is-named button.is-cold { color: var(--ink); font-weight: 500; }
+
+  .rail-panel-more.is-open { top: 122px; right: calc(var(--rail-w) + 8px); }
+  /* Réglages, À faire, Chercher, Exporter : à côté de la colonne, sur toute la hauteur utile. */
+  .rail-bar :is(.settings-panel, .settings-panel.has-project, .export-panel) { position: fixed; z-index: 70; top: 16px; bottom: auto; left: auto; right: calc(var(--rail-w) + 8px); width: min(420px, calc(100vw - var(--rail-w) - 24px)); min-width: 0; max-width: none; max-height: calc(100dvh - 41px); overflow-y: auto; }
+
+  .app.has-tabbar .app-main { margin-bottom: 0; }
+  .app.has-tabbar ~ .trash-notice { bottom: 25px; }
+}
+/* Écran partagé, app de gauche : tout passe de l'autre côté. */
+html[data-rail="left"] {
+  .rail-bar { right: auto; left: var(--rail-in); }
+  .app.has-tabbar .rail-bar > .views.is-named { align-self: flex-start; }
+  .app.has-tabbar .rail-bar > .views.is-named button { flex-direction: row; padding: 0 20px 0 11px; }
+  .rail-panel-more.is-open, .rail-bar :is(.settings-panel, .settings-panel.has-project, .export-panel) { right: auto; left: calc(var(--rail-w) + 8px); }
+}
+/* Fermé : la caméra descend l'heure, la colonne commence plus bas. */
+@media (max-width: 720px) {
+  html[data-rail="right"] { .rail-bar { top: 168px; } .rail-panel-more.is-open { top: 168px; } }
+}
+/* Clavier ouvert : la pilule se réduit au rond de la vue, et se déplie sur le côté. */
+html[data-keyboard="open"]:is([data-rail="right"], [data-rail="left"]) {
+  .rail-bar { bottom: auto; }
+  .app.has-tabbar .rail-bar > .views { display: flex; margin-top: 0; padding: 0; height: 48px; flex-direction: row; justify-content: center; }
+  .app.has-tabbar .rail-bar > .views:not(.is-unfolded) button:not(.is-current) { display: none; }
+  .app.has-tabbar .rail-bar > .views.is-unfolded { align-self: flex-end; width: max-content; padding: 0 2px; }
+  .app.has-tabbar ~ .trash-notice { bottom: calc(8px + var(--keyboard-h, 0px)); }
+}
+html[data-keyboard="open"][data-rail="left"] .app.has-tabbar .rail-bar > .views.is-unfolded { align-self: flex-start; }
+
+/* ---------- Rangée (ouvert à la verticale) ---------- */
+html[data-rail="top"] {
+  .rail-bar { top: 18px; left: 24px; right: 92px; height: 48px; }
+  .rail-group { height: 48px; padding: 0 4px; }
+  .rail-title { flex: 1; min-width: 0; display: flex; align-items: center; }
+  .rail-slot.is-title { flex: 1; min-width: 0; }
+  .rail-slot.is-title:empty { display: none; }
+  .rail-slot.is-title:not(:empty) + .rail-project { display: none; }
+  .rail-project { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 1.0625rem var(--font-ui); }
+  .app.has-tabbar { padding-top: var(--safe-t); box-sizing: border-box; }
+  .app.has-tabbar .app-main { margin-bottom: 96px; }
+  .app.has-tabbar .rail-bar > .views { position: fixed; bottom: 29px; left: 50%; translate: -50% 0; padding: 5px; border-radius: 29px; gap: 4px; }
+  .app.has-tabbar .rail-bar > .views button { flex-direction: row; height: 48px; padding: 0 18px; border-radius: 24px; }
+  .rail-panel-more.is-open { top: 76px; right: 92px; }
+  .rail-bar :is(.settings-panel, .settings-panel.has-project, .export-panel) { position: fixed; z-index: 70; top: 76px; bottom: auto; left: auto; right: 24px; width: min(460px, calc(100vw - 48px)); max-height: calc(100dvh - 190px); overflow-y: auto; }
+  .app.has-tabbar ~ .trash-notice { bottom: 100px; }
+}
+html[data-rail="top"][data-keyboard="open"] {
+  .app.has-tabbar .rail-bar > .views { display: none; }
+  .app.has-tabbar .app-main { margin-bottom: 0; }
+  .app.has-tabbar ~ .trash-notice { bottom: calc(8px + var(--keyboard-h, 0px)); }
+}
+
+/* ---------- Ce que chaque vue change à côté de ces barres ---------- */
+/* Les volets s'ouvrent par leurs boutons ; ouvert, un volet garde sa poignée pour se refermer. */
+html[data-rail] .edge-handle:is(.is-left, .is-right):not(.is-open), html[data-rail] .ms-meta-anchor > .edge-handle.is-top, html[data-rail] .manuscript > .edge-handle.is-top, html[data-rail] .ms-main .edge-handle.is-top { display: none; }
+.rail-panel { flex: none; }
+
+/* Barre de la scène : volets aux bouts, flèches et titre dans une pilule. */
+html[data-rail] .ms-meta { flex-wrap: nowrap; gap: 4px; padding: 0; border: 0; background: transparent; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+html[data-rail] .ms-meta .icon-button { width: 44px; height: 44px; flex: none; }
+html[data-rail] .ms-meta .rail-panel { border: 1px solid var(--line-2); border-radius: 50%; background: var(--surface); }
+html[data-rail] .ms-meta .icon-button:not(.rail-panel) { border-color: transparent; background: transparent; }
+html[data-rail] .ms-meta .ms-title { flex: 1 1 60px; min-width: 0; min-height: 44px; text-align: center; }
+html[data-rail] .ms-meta .ms-counter { display: none; }
+html:is([data-rail="right"], [data-rail="left"]) .ms-meta-wrap { top: 0; padding: 12px 0 6px; background: linear-gradient(var(--rail-ground) 80%, transparent); }
+html[data-rail] { --rail-ground: var(--ground); }
+@media (max-width: 720px) {
+  /* Fermé, la page est l'écran : ni bord ni fond autour du texte. */
+  html:is([data-rail="right"], [data-rail="left"]) { --rail-ground: var(--page); }
+  html:is([data-rail="right"], [data-rail="left"]) .ms-main { padding-top: 0; padding-left: max(14px, var(--safe-l)); padding-right: max(20px, var(--safe-r)); background: var(--page); }
+  html[data-rail] .manuscript .ms-page .ms-editor, html[data-rail] .manuscript .ms-page .ms-editor:focus-visible { padding-inline: 0.5em; }
+  html[data-rail] .ms-focus-bar { right: calc(var(--safe-r) + 10px); }
+
+  /* Canevas : les outils dans une pilule, à côté du « + ». */
+  html[data-rail] .canvas-dock { left: max(24px, var(--safe-l)); right: max(24px, var(--safe-r)); bottom: 24px; }
+  html[data-rail="top"] .canvas-dock { bottom: 0; }
+  html[data-rail] .add-card-menu { left: calc(var(--safe-l) + 8px); right: calc(var(--safe-r) + 8px); bottom: 92px; }
+  html[data-rail="top"] .add-card-menu { bottom: 170px; }
+
+  /* Plan : le gabarit à droite du titre ; les explications restent sur les grands écrans. */
+  html[data-rail] .sq-head { flex-wrap: nowrap; }
+  html[data-rail] .sq-head .plan-about, html[data-rail] .sq-head .sq-total { display: none; }
+  html[data-rail] .sq-head .sq-template-row { margin-left: auto; min-width: 0; }
+
+  /* Accueil : le titre et la recherche, le reste dans la colonne. */
+  .home.is-railed .home-nav { display: none; }
+  .home.is-railed .home-body { grid-template-rows: minmax(0, 1fr); }
+  .home.is-railed .topbar.home-topbar { padding: 12px var(--safe-r) 8px max(28px, var(--safe-l)); border-bottom: 0; background: transparent; }
+}
+/* Outils du canevas en une pilule, sur tous les écrans de cet iPhone. */
+html[data-rail] .history-buttons { flex: 0 1 auto; gap: 0; padding: 0 6px; box-sizing: border-box; height: 48px; align-items: center; align-self: center; border: 1px solid var(--line-2); border-radius: 24px; background: var(--surface); box-shadow: var(--shadow-card); }
+html[data-rail] .history-buttons :is(.icon-button, .icon-button.has-label) { width: 44px; height: 44px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 50%; box-shadow: none; }
+html[data-rail] .history-buttons .icon-button:not(.is-on) { background: transparent; }
+html[data-rail] .history-buttons .tool-label { display: none; }
+
+/* Bible : le bouton du sommaire et le nom de la rubrique lue. */
+.rail-head { position: absolute; z-index: 6; top: 0; left: max(24px, var(--safe-l)); right: max(24px, var(--safe-r)); height: 62px; display: flex; align-items: center; gap: 12px; }
+.rail-head .rail-panel { width: 44px; height: 44px; border: 1px solid var(--line-2); border-radius: 50%; background: var(--surface); }
+.rail-head-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 1.375rem var(--font-ui); color: var(--ink); }
+html[data-rail] .bible-frame .bible { top: 62px; padding-top: 6px; }
+@media (min-width: 721px) { html[data-rail] .bible-frame:not(.hide-toc) .rail-head { left: calc(var(--toc-w) + 24px); } }
+/* Scénario : la page et sa barre s'arrêtent avant la colonne, sauf si un volet la sépare déjà du bord. */
+html:is([data-rail="right"], [data-rail="left"]) .screenplay:is(.hide-side, .is-focus) > .sp-center { padding-right: var(--safe-r); }
+html:is([data-rail="right"], [data-rail="left"]) .screenplay:is(.hide-scenes, .is-focus) > .sp-center { padding-left: var(--safe-l); }
+html[data-rail] .sp-bar .rail-panel { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--line-2); border-radius: 50%; background: var(--surface); }
+@media (max-width: 900px) {
+  html:is([data-rail="right"], [data-rail="left"]) .screenplay > .sp-center { padding-right: var(--safe-r); padding-left: var(--safe-l); }
+}
+@media (max-width: 720px) {
+  html[data-rail] .sp-bar { padding: 12px 14px 8px; border-bottom: 0; background: transparent; }
+  html[data-rail] .sp-bar:not(.is-open) { display: flex; justify-content: space-between; }
+  html[data-rail] .sp-bar:not(.is-open) .rail-panel { display: grid; }
+  html[data-rail] .sp-bar.is-open { border: 1px solid var(--line); border-radius: 0 0 var(--r-float) var(--r-float); background: var(--surface); }
+  html[data-rail] .sp-bar.is-open .rail-panel { display: none; }
+  /* Mode focus : l'heure n'est pas en haut, la croix se range avant la colonne. */
+  html:is([data-rail="right"], [data-rail="left"]) .screenplay.is-focus .sp-bar { padding: 12px 60px 8px 14px; justify-content: flex-start; }
+}
+
+@media (prefers-reduced-motion: reduce) { html[data-rail] .view-pill:is(.is-forward, .is-back) { transition: none; } }
+
+/* Ouvert à la verticale, le texte garde des marges de livre. */
+html[data-rail="top"] .ms-main { padding-inline: 64px; background: var(--page); --rail-ground: var(--page); }

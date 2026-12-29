@@ -54,14 +54,17 @@ export function useStoryFindings(active = true): Finding[] {
   // Roman interactif (lot 5) : le chemin du lecteur.
   const untitled = useT().interactive.map.untitled;
   const spreads = usePaperbackSpreads();
+  // Tout ce qui relit le texte attend une pause de frappe, et ne se calcule qu'onglet ouvert.
+  const settledManuscript = useSettled(manuscript, CITED_PAUSE_MS, active);
+  const settledScript = useSettled(full, CITED_PAUSE_MS, active);
   const verified = useMemo<Finding[]>(() => {
-    if (!interactive) return [];
+    if (!active || !interactive) return [];
     const scenes = interactiveScenes(nodes, plan);
     const titles = new Map(scenes.map((sc) => [sc.id, sc.title.trim() || untitled]));
-    const sections = projectSections({ nodes, plan, manuscript, metaKeep });
+    const sections = projectSections({ nodes, plan, manuscript: settledManuscript, metaKeep });
     // Pages du dernier livre broché composé, si les numéros n'ont pas changé depuis (lot 13).
     const spans = spreads.key === numbersKey(sections.numbers) ? spreads.spans : null;
-    return verifyStory(scenes, manuscript, readFactLabels(metaKeep), sections, spans, readGamebookPrefs(metaKeep)).map((p) => ({
+    return verifyStory(scenes, settledManuscript, readFactLabels(metaKeep), sections, spans, readGamebookPrefs(metaKeep)).map((p) => ({
       key: `verify:${verifyKey(p)}`,
       rule: p.rule,
       at: -1,
@@ -70,7 +73,7 @@ export function useStoryFindings(active = true): Finding[] {
       text: titles.get(p.scene ?? "") ?? "",
       ...(p.label ? { names: [p.label] } : {}),
     }));
-  }, [interactive, nodes, plan, manuscript, metaKeep, untitled, spreads]);
+  }, [active, interactive, nodes, plan, settledManuscript, metaKeep, untitled, spreads]);
   // Enchaînements à relire après un déplacement (#120), jamais dans un roman interactif.
   const rereads = useMemo(
     () => (interactive ? [] : transitionsToReread(approvedJunctions(metaKeep), junctionOrder(kind, nodes, plan, full))),
@@ -78,8 +81,6 @@ export function useStoryFindings(active = true): Finding[] {
   );
   // Personnages nommés dans une scène sans y être reliés (#161) : tout le texte relu, seulement onglet ouvert et
   // après une pause de frappe.
-  const settledManuscript = useSettled(manuscript, CITED_PAUSE_MS, active);
-  const settledScript = useSettled(full, CITED_PAUSE_MS, active);
   const cited = useMemo(() => {
     if (!active) return [];
     const cards = nodes.map((n) => n.data);
@@ -93,10 +94,11 @@ export function useStoryFindings(active = true): Finding[] {
     }
     return citedWithoutLink(sources, cards, edges).map((c) => ({ scene: c.scene, cards: c.cards.map((x) => ({ id: x.id, title: x.title })) }));
   }, [active, kind, settledScript, settledManuscript, nodes, plan, edges]);
-  const story = useMemo(() => {
+  const story = useMemo<Finding[]>(() => {
+    if (!active) return [];
     const cards = nodes.map((n) => n.data);
     const order = kind === "scenario" ? [] : bookOrder(nodes, plan);
-    const rows = kind === "scenario" ? (screenplay ? screenplayReport(screenplay.elements, cards, lang) : []) : novelReport(manuscript, order, cards);
+    const rows = kind === "scenario" ? (screenplay ? screenplayReport(screenplay.elements, cards, lang) : []) : novelReport(settledManuscript, order, cards);
     const elements = screenplay?.elements ?? [];
     // Série : la longueur attendue est celle du pilote (premier épisode), pas de toute la saison.
     const episodes = full ? allEpisodes(full.elements) : [];
@@ -107,7 +109,7 @@ export function useStoryFindings(active = true): Finding[] {
     for (const c of cards) {
       if (c.type !== "objet" || !c.title.trim()) continue;
       if (kind === "scenario") named.set(c.id, scriptScenesNaming(elements, c.title.trim()).length);
-      else named.set(c.id, scenesNaming(c, manuscript, order));
+      else named.set(c.id, scenesNaming(c, settledManuscript, order));
     }
     // Série (lot 3) : longueur et personnages de chaque épisode, pour « Vérifier ».
     const series =
@@ -130,6 +132,6 @@ export function useStoryFindings(active = true): Finding[] {
     const sceneIds = kind === "scenario" ? listScenes(full?.elements ?? elements).flatMap((x) => (x.cardId ? [x.cardId] : [])) : order;
     const unthreadedIds = unthreaded(cards, edges, sceneIds).map((c) => c.id);
     return checkStory(cards, rows, kind, pitch, { pages, named, drifts, episodes: kind === "scenario" ? episodes.length : undefined, series, unthreaded: unthreadedIds, setups: setupProblems(edges, sceneIds), causes: causeProblems(edges, sceneIds), rereads, cited });
-  }, [kind, screenplay, full, paper, nodes, plan, manuscript, pitch, lang, drifts, edges, episodeLabel, rereads, cited]);
+  }, [active, kind, screenplay, full, paper, nodes, plan, settledManuscript, pitch, lang, drifts, edges, episodeLabel, rereads, cited]);
   return useMemo(() => (verified.length ? [...verified, ...story] : story), [verified, story]);
 }

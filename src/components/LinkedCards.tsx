@@ -27,8 +27,12 @@ const MAX_SHOWN = 40;
 
 // Un bouton de la souris (ou un doigt) est-il enfoncé ? Lu quand la recherche perd le focus.
 let pointerDown = false;
+// Ce qu'on vient de toucher, jusqu'au clic. Sur iPad et iPhone, le champ perd le focus APRÈS que le doigt s'est levé
+// et AVANT le clic : `pointerDown` est déjà retombé, la liste se fermait et le choix était perdu.
+let pressed: EventTarget | null = null;
 if (typeof window !== "undefined") {
-  window.addEventListener("pointerdown", () => (pointerDown = true), true);
+  window.addEventListener("pointerdown", (e) => ((pointerDown = true), (pressed = e.target)), true);
+  for (const end of ["click", "pointercancel", "keydown"]) window.addEventListener(end, () => (pressed = null), true);
   window.addEventListener("pointerup", () => window.setTimeout(() => (pointerDown = false)), true);
   window.addEventListener("pointercancel", () => (pointerDown = false), true);
 }
@@ -101,6 +105,8 @@ function LinkRow({ id, type, also = NO_TYPES, label, ordered, onOpen, canCreate 
   const [active, setActive] = useState(0);
   const listId = useId();
   const plusRef = useRef<HTMLButtonElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
   const untitled = useT().sceneLinks.untitledScene;
   const name = (card: string) => titles.get(card) || (type === "scene" ? untitled : "…");
 
@@ -261,6 +267,7 @@ function LinkRow({ id, type, also = NO_TYPES, label, ordered, onOpen, canCreate 
       {open && (
         <div className="link-picker">
           <input
+            ref={inputRef}
             // La recherche s'ouvre pour qu'on tape tout de suite (comme le menu des mentions).
             // eslint-disable-next-line jsx-a11y/no-autofocus
             autoFocus
@@ -282,6 +289,8 @@ function LinkRow({ id, type, also = NO_TYPES, label, ordered, onOpen, canCreate 
               // clic, seulement une fois le clic fini : refermée tout de suite, elle faisait remonter ce qui la
               // suit, et le bouton visé (le « + » de la rangée d'après) n'était plus sous le pointeur.
               if (e.currentTarget.parentElement?.contains(e.relatedTarget as Node | null)) return;
+              // Doigt sur une ligne de la liste : le clic qui arrive fait le choix, puis rend le focus au champ.
+              if (pressed instanceof Node && listRef.current?.contains(pressed)) return;
               const shut = () => {
                 setOpen(false);
                 setQuery("");
@@ -290,7 +299,7 @@ function LinkRow({ id, type, also = NO_TYPES, label, ordered, onOpen, canCreate 
               else shut();
             }}
           />
-          <ul id={listId} role="listbox" aria-label={label} className="link-picker-list">
+          <ul ref={listRef} id={listId} role="listbox" aria-label={label} className="link-picker-list">
             {options.length === 0 && <li className="sp-empty">{t.nothing}</li>}
             {options.map((o, k) => (
               <li
@@ -301,7 +310,11 @@ function LinkRow({ id, type, also = NO_TYPES, label, ordered, onOpen, canCreate 
                 className={k === active ? "is-active" : ""}
                 // Garder le focus dans le champ : on peut enchaîner plusieurs choix.
                 onPointerDown={(e) => e.preventDefault()}
-                onClick={() => choose(k)}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => {
+                  choose(k);
+                  inputRef.current?.focus();
+                }}
               >
                 {o.kind === "card" ? name(o.card) : fmt(t.create, { title: query.trim() })}
               </li>

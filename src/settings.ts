@@ -87,6 +87,8 @@ const KEY = "cosmos:reglages";
 export interface WritingSettings {
   /** La ligne en cours reste à mi-hauteur de l'écran, comme sur une machine à écrire. */
   typewriter: boolean;
+  /** La même chose hors du mode focus (#267), au Manuscrit et au Scénario ; réglage indépendant, non par défaut. */
+  typewriterAlways: boolean;
   /** Scénario : synopsis de chaque scène montré sous son en-tête (#147), hors pages ; non par défaut. */
   showSynopsis: boolean;
   /** Scénario : notes [[…]] montrées dans la feuille (#169) ; oui par défaut. */
@@ -177,6 +179,7 @@ function readWriting(raw: unknown): WritingSettings {
   const w = (raw ?? {}) as Partial<Record<keyof WritingSettings, unknown>>;
   return {
     typewriter: w.typewriter === true,
+    typewriterAlways: w.typewriterAlways === true,
     showSynopsis: w.showSynopsis === true,
     showNotes: w.showNotes !== false,
     showStructure: w.showStructure !== false,

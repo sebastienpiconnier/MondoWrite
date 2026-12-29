@@ -152,9 +152,13 @@
   <li>the <strong>save status</strong> (<span class="ui">Saved</span>, <span class="ui">Not saved</span>, <span class="ui">Saving…</span>): a click saves right away, like <kbd>Ctrl</kbd> <kbd>S</kbd>;</li>
   <li><span class="ui">Export</span>; <span class="ui">To do</span> (the tick, with the number of things waiting); the search magnifier (<kbd>Ctrl</kbd> <kbd>F</kbd>); <span class="ui">Settings</span>; and the <span class="ui">AI</span> button if you have plugged one in.</li>
 </ul>
-<div class="note" data-label="Saving"><p>You never need to save: the app does it on its own, less than a second after your last change. A click on the save status, or <kbd>Ctrl</kbd> <kbd>S</kbd>, forces an immediate save.</p></div>
+<div class="note" data-label="Saving"><p>You never need to save: the app does it on its own, less than a second after your last change. A click on the save status, or <kbd>Ctrl</kbd> <kbd>S</kbd>, forces an immediate save; a tick shows for a moment to confirm it.</p></div>
 <p>You keep your place from one view to another: when you leave the Manuscript (or the Screenplay), the canvas centers and selects the card of the scene you were writing, and the Outline shows its row; when you come back, the cursor is where you left it. If you picked another scene in the meantime (a single Scene card on the canvas, or its row in the Outline), that one opens.</p>
 <p>When space runs short (an iPad in landscape), the bar stays on a single line to leave the height for your work: <span class="ui">Projects</span> keeps only its arrow, <span class="ui">Export</span> becomes an icon, and the save status becomes a dot while it isn’t saved. The views only move under the logo if that isn’t enough, in portrait for instance. A screenplay’s running time and pages are in the Screenplay view.</p>
+
+<h3>Windows</h3>
+<p>Every window closes the same way: the <strong>cross</strong>, top right, or <kbd>Esc</kbd>. A click beside it also closes the expanded card and the windows you only read, such as the statistics; anywhere else it does nothing, so you don’t lose what you are filling in. The dark button, bottom right, does the action; <span class="ui">Cancel</span> is on its left. A solid red button warns that the action is permanent. On a phone, most windows slide up from the bottom of the screen.</p>
+<p>Short animations show what moves: the card that expands, the scene that changes place, the card that goes to the trash. If you prefer a still screen, ask your device to reduce motion (on Mac, iPhone and iPad: Settings, Accessibility): MondoWrite follows that choice.</p>
 
 <!-- ===================================================================================== -->
 <h2 id="paths"><span class="num">Chapter 4</span>Your path</h2>
@@ -321,7 +325,7 @@
 <ul>
   <li><strong>Move</strong>: grab the card by its header (or its image) and drag it.</li>
   <li><strong>Widen</strong>: drag the handle at the card’s bottom right corner, or <kbd>Alt</kbd> <kbd>←</kbd> <kbd>→</kbd>. The height always follows the text.</li>
-  <li><strong>Expand</strong>: the two-arrow button (or <kbd>Ctrl</kbd> <kbd>Enter</kbd> on the selected card) opens the card in large, with its full sheet. A <strong>double-click</strong> on the card (outside its title and text) does the same, for every type. A click beside it closes it.</li>
+  <li><strong>Expand</strong>: the two-arrow button (or <kbd>Ctrl</kbd> <kbd>Enter</kbd> on the selected card) opens the card in large, with its full sheet. A <strong>double-click</strong> on the card (outside its title and text) does the same, for every type. The cross, <kbd>Esc</kbd> or a click beside it closes it: it goes back to its place on the canvas.</li>
 </ul>
 <figure class="medium"><img src="images/en/carte-agrandie-personnage.jpg"><figcaption>An expanded Character card: its text and its character sheet.</figcaption></figure>
 
@@ -629,6 +633,7 @@
 <p><span class="ui">Focus mode</span> (<kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>F</kbd>) keeps only your text, in a column in the middle of the screen, left-aligned and without hyphenation, as in iA Writer. As soon as you type, the top bar and the pointer fade away; move the mouse (or touch the screen) to bring them back. At the bottom, a small counter comes back whenever you pause: the words of the scene and those written during the session.</p>
 <p>In the bar, <span class="ui">Highlight</span> cycles through the modes (all the text, the sentence, the line, the paragraph), also with <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>E</kbd>; <span class="ui">Typewriter</span> keeps the current line in the middle of the screen. <span class="ui">Column</span> cycles its width (narrow, medium, wide) and, on a computer, <span class="ui">Full screen</span> turns it on or off; the bar fades while you write and comes back when the mouse goes to the top of the screen. These choices carry over from one project to the next. Only the text remains: chapter titles, “* * *” separators (their space is kept) and the scene labels of an interactive novel disappear, and the drop cap loses its color. <kbd>Esc</kbd> leaves it, or the <span class="ui">Exit</span> button in the bar (on a Mac, where <kbd>Esc</kbd> belongs to the system, the button is simply called <span class="ui">Exit</span>). The Screenplay has the same focus mode, keeping its standard format.</p>
 <figure><img src="images/en/mode-focus.jpg"><figcaption>Focus mode.</figcaption></figure>
+<p><strong>Typewriter mode outside Focus mode.</strong> <span class="ui">Settings</span> › <span class="ui">Writing</span> › <span class="ui">Typing and correction</span> › <span class="ui">Typewriter mode outside Focus mode</span> keeps the current line at the same height in the Manuscript and the Screenplay, with the pages and side panels. At the start of the text, the line moves down to that height, then stays there. Clicking or scrolling does not move the page: the line returns to its place as soon as you type. It is a device setting, off by default; the <span class="ui">Typewriter</span> checkbox in the bar only applies to Focus mode.</p>
 
 <h3>Typography as you type</h3>
 <p>As you write, MondoWrite sets the right typography: curly quotes “ ”, apostrophe ’, ellipsis …, dash from two hyphens, and in French « » with their non-breaking spaces. The <span class="ui">Typography as you type</span> setting chooses: follow the interface language, one of about twenty languages (German „ “, Spanish « » without spaces, Swedish ” ”…), or none. Handy when you write in another language than the interface’s.</p>
@@ -650,7 +655,7 @@
 <p><span class="ui">Listen</span> is in the bar’s <span class="ui">⋯</span> menu; while reading, the bar shows <span class="ui">Pause</span>, <span class="ui">Stop</span> and the voices arrow. <span class="ui">Reading voices…</span> (same menu) or that arrow opens the choice of voices: the narrator’s, each character’s (otherwise a voice is picked for them, always the same one), the speed and, for a screenplay, whether to read parentheticals. These choices stay on the device, since voices differ from one device to another.</p>
 
 <h3>Check the text</h3>
-<p><span class="ui">Check</span> (in the bar’s <span class="ui">⋯</span> menu) opens the tab of the same name in the right column, next to <span class="ui">In this scene</span>. Nothing is re-read while the tab is closed (typing stays smooth); once open, it updates after you pause, and the number of items found then appears in the menu and on the tab. It points out what deserves a look, without ever correcting anything: a name spelled almost like an entry’s (“Inés” for “Inès”), two spaces in a row, a space before a comma or a period, the same word back within a few words in a paragraph (<span class="ui">Close repetitions</span>). Touch an item to go to the passage, selected in the text. On a long enough manuscript, <span class="ui">Most used words</span> lists the words that come back most, leaving out function words and proper nouns: touch a word to see each of its uses in “Find and replace”. <span class="ui">Rename everywhere…</span> opens “Find and replace” with the right name; <span class="ui">Ignore</span> removes the item from the list until the app is closed.</p>
+<p><span class="ui">Check</span> (in the bar’s <span class="ui">⋯</span> menu) opens the tab of the same name in the right column, next to <span class="ui">In this scene</span>. Nothing is re-read while the tab is closed (typing stays smooth); once open, it updates after you pause, and the number of items found then appears in the menu and on the tab. It points out what deserves a look, without ever correcting anything: a name spelled almost like an entry’s (“Inés” for “Inès”), two spaces in a row, a space before a comma or a period, the same word back within a few words in a paragraph (<span class="ui">Close repetitions</span>). In a novel, it also lists <span class="ui">An image with no description</span>: a screen reader can’t say anything about it. Write one under the image, or choose <span class="ui">It’s intended</span> if it is decorative. Touch an item to go to the passage, selected in the text. On a long enough manuscript, <span class="ui">Most used words</span> lists the words that come back most, leaving out function words and proper nouns: touch a word to see each of its uses in “Find and replace”. <span class="ui">Rename everywhere…</span> opens “Find and replace” with the right name; <span class="ui">Ignore</span> removes the item from the list until the app is closed.</p>
 <p>It also asks questions about the story, never errors: the character marked as main is not the one seen in the most scenes (“Who do we really follow?”); a main character has not filled in their “Wants” box; a series has no episode yet; a secret has no planned reveal, or comes out with no clue planted before; an object is named in only one scene (set up without paying off, or paying off without being set up); a structure beat begins more than ten points from its usual place (from six scenes on, according to the story ribbon: the question leads to its first scene). Touch the question to open the profile; <span class="ui">It’s intended</span> sets it aside.</p>
 
 <h3>Project statistics</h3>
@@ -668,7 +673,7 @@
 
 <h3>Write from the card</h3>
 <p>A Scene card carries its text. On the canvas, it shows its synopsis, the start of its scene and its word count. Expanded, it becomes a page where you write the scene, the same as in the Manuscript; <span class="ui">Open in Manuscript</span> takes you there.</p>
-<figure><img src="images/en/carte-agrandie-scene.jpg"><figcaption>The scene “The meeting in the woods” written in its expanded card.</figcaption></figure>
+<figure><img src="images/en/carte-agrandie-scene.jpg"><figcaption>The scene “The meeting in the woods” opened in its expanded card.</figcaption></figure>
 
 <h3>Texts without a card</h3>
 <p>Deleting a Scene card never deletes its text. If a scene has lost its card, it appears in <span class="ui">Texts without a card</span>, at the bottom of the column: <span class="ui">Recreate the card</span> puts it back in the book.</p>
@@ -825,7 +830,7 @@
 <p>The <span class="ui">Export</span> menu of an interactive novel has two parts. <span class="ui">Interactive story</span>:</p>
 <ul>
   <li><span class="ui">Playable web page…</span>: the story to read in any browser, even offline. It opens on the project’s cover, title and tagline, remembers the reader’s progress and counts the endings they have found (“Endings found: 3 of 7”, good and bad ones apart). Readers choose a light or dark theme and the text size, and can <span class="ui">Export my playthrough</span> to resume it on another device. In the window, you choose the format (<span class="ui">Single page (.html)</span>, or <span class="ui">Archive for itch.io (.zip)</span>, the page with its images alongside, to upload as is as an HTML game), the <span class="ui">Image quality</span> (the estimated size shows before saving), whether readers can go back to the previous choice, the page theme and, in the advanced settings, custom CSS;</li>
-  <li><span class="ui">Gamebook (EPUB)</span>: numbered sections, each choice a link to its section;</li>
+  <li><span class="ui">Gamebook (EPUB)…</span>: numbered sections, each choice a link to its section, with the same cover as a novel’s EPUB;</li>
   <li><span class="ui">Paperback (KDP)…</span>: the printed gamebook, laid out like a book (front pages, “Before you begin”, sections running on under their number, never cut off from the start of its section; no page numbers or running heads, images without captions, the ending once, centred and in bold). Facts and conditions are written as sentences (“If you have noted The lantern, …”);</li>
   <li><span class="ui">Gamebook (PDF)</span> gives a PDF to read on an e-reader or a computer, with the same layout: references in bold, underlined and clickable, cover on the first page, no binding margin or blank pages. It is not meant for KDP;</li>
   <li>as soon as your choices note facts or counters, the book ends with an <strong>adventure sheet</strong>: a tick box for each fact, lines for each counter. “Before you begin” points to it;</li>
@@ -946,15 +951,46 @@
 <ul>
   <li><span class="ui">PDF, manuscript format</span>: the format agents and editors expect (known as “Shunn”): Courier 12, double spacing, indents, your contact details at the top left of the cover page, the rounded word count on the right, the title in the middle and “by” your name. Each page has the header “Name / TITLE / page”, each chapter starts on a new page, and a “#” separates two scenes. The PDF has a bookmark per chapter.</li>
   <li><span class="ui">Word (.docx)</span>, to rework or send;</li>
-  <li><span class="ui">EPUB (e-reader)</span>, with its table of contents;</li>
+  <li><span class="ui">Ebook (EPUB)…</span>, for e-readers, in its own window (see below);</li>
   <li><span class="ui">Markdown</span>, a single text file;</li>
   <li><span class="ui">Web page (HTML)</span>, a single page that opens in any browser, light or dark depending on the reader’s device, with its table of contents and your notes: to read, print or put on a website.</li>
 </ul>
-<p>Scenes of the same chapter form one chapter, separated by “* * *”. Book pages (dedication, prologue…) are in their place.</p>
+<p>Scenes of the same chapter form one chapter, separated by “* * *” (in the EPUB and the paperback, the sign follows the book style). Book pages (dedication, prologue…) are in their place.</p>
+
+<h3>The ebook (EPUB)</h3>
+<p><span class="ui">Ebook (EPUB)…</span> prepares the file for e-readers and stores, on iPhone too.</p>
+<figure class="small"><img src="images/en/livre-numerique.jpg"><figcaption>The “Ebook” window.</figcaption></figure>
+<ul>
+  <li><span class="ui">Book style</span> and <span class="ui">Drop cap at the start of chapters</span> set its look; the paperback follows the same choices (see “Book style”, below).</li>
+  <li>The cover is the front of the paperback: <span class="ui">Adjust the cover in “Paperback”</span> leads to its framing, title and your name (not on iPhone). With no cover image, the book opens on a title page, and a link leads to the Bible to add one.</li>
+  <li><span class="ui">Save the EPUB</span> makes the file, with its table of contents. It also tells e-readers and stores what helps people read it: text that can be enlarged, images described or not.</li>
+</ul>
+<h4>Before exporting</h4>
+<p>At the top of the “Ebook” and “Paperback” windows, a line says how many things deserve a look. Unfold it: a click leads to the scene, passage, comment or setting. Nothing blocks the export.</p>
+<ul>
+  <li><strong>In both windows</strong>: empty scenes, passages to revisit, comments and suggestions still open, AI text not reworked yet (Workshop mode).</li>
+  <li><strong>Ebook</strong>: images with no description.</li>
+  <li><strong>Paperback</strong>: images under 300 DPI, in the text or on the cover, a page count KDP would refuse, a missing ISBN (just a reminder: KDP can provide one).</li>
+</ul>
 
 <h3>The paperback (KDP)</h3>
 <p><span class="ui">Paperback (KDP)…</span> prepares your book for print on demand (Amazon KDP): a print-ready interior PDF, and a cover template sized to it.</p>
 <figure class="medium"><img src="images/en/livre-broche.jpg"><figcaption>The “Paperback” window.</figcaption></figure>
+<h4>Book style</h4>
+<p><span class="ui">Book style</span> sets the look of the paperback and the EPUB in a single choice. The preview shows the real page of the first chapter. The same choice is in the <span class="ui">Ebook (EPUB)…</span> window; it is kept with the project.</p>
+<ul>
+  <li><span class="ui">Classic</span> (the default): Crimson Text, “CHAPTER 1” above the title, drop cap, “***” between scenes;</li>
+  <li><span class="ui">Literary</span>: EB Garamond, Roman chapter numbers, no drop cap, blank line between scenes;</li>
+  <li><span class="ui">Contemporary</span>: Literata, large number and sans-serif title, no drop cap, short rule between scenes;</li>
+  <li><span class="ui">Imaginary</span>: EB Garamond, title and drop cap in engraved capitals, diamond between scenes.</li>
+</ul>
+<div class="pair four">
+  <figure><img src="images/en/style-classic.jpg"><figcaption>Classic</figcaption></figure>
+  <figure><img src="images/en/style-literary.jpg"><figcaption>Literary</figcaption></figure>
+  <figure><img src="images/en/style-contemporary.jpg"><figcaption>Contemporary</figcaption></figure>
+  <figure><img src="images/en/style-imaginary.jpg"><figcaption>Imaginary</figcaption></figure>
+</div>
+<p>Choosing a style also sets <span class="ui">Drop cap at the start of chapters</span>, which you can then change. If the page count changes, the window says so: the spine and cover change too, so make the cover again if you had already saved it. If a font lacks some letters of your text (in Polish or Czech, for example), another one replaces it in the paperback, and the window tells you. In the EPUB, readers stay in control of the text’s font, size and colours; in Literary, a small asterisk replaces the blank line. A gamebook does not have this choice.</p>
 <h4>Settings</h4>
 <ul>
   <li><span class="ui">Trim size</span>: 5 × 8, 5.25 × 8, 5.5 × 8.5 or 6 × 9 inches. The type size and margins follow the trim.</li>
@@ -968,7 +1004,7 @@
   <li>A real book layout: mirror margins, with a gutter (the margin on the binding side) that grows with the page count, as KDP requires;</li>
   <li>the title page, the copyright page on its back (yours if you wrote the “Copyright” page, otherwise a default page: copyright, all rights reserved, fiction notice, ISBN), the dedication and epigraph on right-hand pages, the table of contents with page numbers;</li>
   <li>each chapter on a right-hand page, page 1 at the start of the story, running heads (your name on left-hand pages, the title on right-hand ones) and page numbers at the outside corners;</li>
-  <li>justified text, hyphenated according to the language (English, French, Spanish or Catalan), with no stray line at the top or bottom of a page, in Crimson Text with its italic;</li>
+  <li>justified text, hyphenated according to the language (English, French, Spanish or Catalan), with no stray line at the top or bottom of a page, in the font of the chosen style;</li>
   <li>the back pages: note to the reader, acknowledgments, about the author, “Also by”; an even page count; a bookmark per chapter.</li>
 </ul>
 <h4>The cover template</h4>
@@ -1131,12 +1167,20 @@
 <p>On a touch screen, everything works with a finger: a long press on a card lifts it (it is selected, with a drop shadow) so you can move it, a long press inside an unlocked frame lifts the frame with its cards, tapping a card’s label changes its type, the <span class="ui">Select</span> button lets you draw around cards, and every drag-and-drop action also has a button.</p>
 
 <h3 id="iphone">On iPhone</h3>
-<p>On a phone, the four views are tabs at the bottom of the screen, within thumb’s reach: <span class="ui">Canvas</span>, <span class="ui">Plan</span>, <span class="ui">Bible</span> and <span class="ui">Manuscript</span> (<span class="ui">Outline</span> and <span class="ui">Screenplay</span> for a screenplay), in the same order as on the computer. Ordering the Bible’s sections stays on the iPad and the computer, where it has room. <span class="ui">Export</span> is in the <span class="ui">⋯</span> menu at the top right, with the direct exports only: the manuscript (PDF, Word, EPUB, Markdown, web page) or the screenplay (standard PDF, Fountain, Final Draft, Word), the whole Bible (Word, Markdown, web page) and the complete project; the Files app opens so you can choose where to save it. The exports that have a settings window (screenplay PDF with its options, paperback, Bible as PDF) and the canvas exports stay on the iPad and the computer. The screen width decides: an unfolded foldable iPhone, or a wider window, gets the iPad layout back.</p>
+<p>On a phone, the four views are tabs at the bottom of the screen, within thumb’s reach: <span class="ui">Canvas</span>, <span class="ui">Plan</span>, <span class="ui">Bible</span> and <span class="ui">Manuscript</span> (<span class="ui">Outline</span> and <span class="ui">Screenplay</span> for a screenplay), in the same order as on the computer. Ordering the Bible’s sections stays on the iPad and the computer, where it has room. <span class="ui">Export</span> is in the <span class="ui">⋯</span> menu at the top right, with the direct exports: the manuscript (PDF, Word, Markdown, web page), the ebook (EPUB) and its window, or the screenplay (standard PDF, Fountain, Final Draft, Word), the whole Bible (Word, Markdown, web page) and the complete project; the Files app opens so you can choose where to save it. The other exports that have a settings window (screenplay PDF with its options, paperback, Bible as PDF) and the canvas exports stay on the iPad and the computer. The screen width decides: a wider window gets the iPad layout back.</p>
 <p>On the canvas, two fingers move and zoom. The <span class="ui">+</span> opens the list of types: pick one, and the new card opens right away full screen, its title ready for what you type; the keyboard’s return key moves to the text. Close it with the cross: the card is in place on the canvas, in the Bible, and on your other devices. A card already there opens full screen with its <span class="ui">Expand card</span> button.</p>
 <figure class="small"><img src="images/en/iphone-canevas.jpg"><figcaption>The canvas on iPhone, with its four tabs.</figcaption></figure>
 <figure class="small"><img src="images/en/iphone-carte.jpg"><figcaption>A brand new card, opened full screen to fill it in.</figcaption></figure>
 <p>In the <span class="ui">Manuscript</span> and the <span class="ui">Screenplay</span>, spread two fingers on the page, as if zooming in: you enter <span class="ui">Focus mode</span>; pinch them to leave it. A quick one-finger swipe to the right opens the scenes panel, to the left the right-hand panel; the same gesture the other way closes the open panel. In the <span class="ui">Bible</span>, it opens and closes the contents. These gestures also work on iPad, even while you are typing; the handles at the edge of the screen stay there if you prefer to tap. On a computer’s trackpad (Mac, PC, Linux), the same pinch opens and closes <span class="ui">Focus mode</span>.</p>
 <p>Notes taken with the Notebook of an earlier version remain cards “to sort”: <span class="ui">To sort · N</span>, on the canvas, lists them, with a dotted outline around each; as soon as you move one or link it to another card, it leaves the list.</p>
+<h4>On iPhone Duo</h4>
+<p>The app follows the device as you fold, unfold or turn it, and you stay on the same paragraph.</p>
+<ul>
+  <li><strong>Closed, or open in landscape</strong>: the bars move to the side, under the clock, and your text gets the full height. From top to bottom: back to projects, the view’s actions, the <span class="ui">⋯</span> menu, then the four views as icons. Hold a finger on the icons to read their names; slide to a view and lift your finger to open it. While the keyboard is open, the four icons shrink to the current view’s: tap it to bring them back.</li>
+  <li><strong>Open in portrait</strong>: the bar is at the top, next to the clock, and the views are at the bottom, with their names.</li>
+  <li><strong>In Split View</strong>: the column sits on the side of the device’s edge.</li>
+</ul>
+<p>On a medium-sized touch screen (iPhone Duo when open, some iPads in portrait), only one panel opens at a time in the <span class="ui">Manuscript</span> and the <span class="ui">Screenplay</span>: opening the right-hand column closes the scene list, and the other way round.</p>
 
 <!-- ===================================================================================== -->
 <h2 id="shortcuts"><span class="num">Chapter 16</span>Keyboard shortcuts</h2>

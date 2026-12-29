@@ -1,6 +1,7 @@
 // Écran d'accueil : on choisit le projet sur lequel travailler, ou on en crée un.
 // Affiché à chaque lancement et depuis le bouton « Projets » de la barre du haut.
 
+import { DialogClose } from "./DialogClose";
 import { copyNotice, lastProjectCopy, webSince, type CopyNotice } from "../webCopyReminder";
 import { openGuide, openVideos } from "../help";
 import { LoadingProject } from "./LoadingProject";
@@ -13,6 +14,9 @@ import { useCosmos } from "../store";
 import { storage, type ProjectEntry } from "../storage";
 import { PROJECT_KINDS, type ProjectKind } from "../types";
 import { Settings } from "./Settings";
+import { PlusGlyph } from "./railSlots";
+import { useRail } from "../safeArea";
+import { usePhone } from "./usePhone";
 import { ScrivenerChoice } from "./ScrivenerImport";
 import { BrandMark, Wordmark } from "./BrandMark";
 import { ExamplesPanel } from "./ExamplesPanel";
@@ -23,7 +27,7 @@ import { LIST_TOOLS_MIN, PROJECT_SORTS, hasBothKinds, listProjects, readListPref
 import { readSpot } from "../resume";
 import { vocab } from "../vocab";
 import { useProjectCover } from "../projectCovers";
-import { BookIcon, ClapIcon, CloseIcon, CloudIcon, CloudOffIcon, FolderIcon, GridIcon, HelpIcon, HiddenIcon, HistoryIcon, ImportIcon, ListIcon, PersonIcon, PlayIcon, PlusIcon, SearchIcon, ShelfIcon, SparkIcon, VideoIcon } from "./HomeIcons";
+import { BookIcon, ClapIcon, CloudIcon, CloudOffIcon, FolderIcon, GridIcon, HelpIcon, HiddenIcon, HistoryIcon, ImportIcon, ListIcon, PersonIcon, PlayIcon, PlusIcon, SearchIcon, ShelfIcon, SparkIcon, VideoIcon } from "./HomeIcons";
 
 export function Home() {
   const t = useT();
@@ -107,6 +111,8 @@ export function Home() {
   };
 
   const nameOf = (p: ProjectEntry) => p.title || p.name || h.untitled;
+  const rail = useRail();
+  const railed = usePhone() && !!rail && rail !== "top";
   const tools = projects.length >= LIST_TOOLS_MIN;
   const bothKinds = hasBothKinds(projects);
   // Filtre sur un type absent de la liste (le dernier scénario masqué) : on ne le garde pas en silence.
@@ -289,9 +295,39 @@ export function Home() {
     </li>
   );
 
+  const startNew = () => (projects.length === 0 ? document.getElementById(ids.title)?.focus() : setCreating(true));
   return (
-    <div className="home">
+    <div className={`home${railed ? " is-railed" : ""}`}>
       <LoadingProject />
+      {/* iPhone pliant fermé : les entrées de la barre latérale tiennent dans la colonne, sous l'heure. */}
+      {railed && (
+        <div className="rail-bar">
+          <button type="button" className="rail-disc is-strong" disabled={busy} aria-label={h.newTitle} title={h.newTitle} onClick={startNew}>
+            <PlusGlyph />
+          </button>
+          <div className="rail-group">
+            <MoreMenu
+              label={t.app.moreOptions}
+              items={[
+                { label: h.navProjects, onSelect: () => setSection("projects") },
+                examplesOffered && { label: h.navExamples, onSelect: () => setSection("examples") },
+                hiddenProjects.length > 0 && { label: h.navHidden, onSelect: () => setSection("hidden") },
+                { label: h.importFountain, rule: true, disabled: busy, onSelect: () => run(importFile) },
+                storage.canPickFolder && { label: h.openFolder, disabled: busy, onSelect: () => run(openFolder) },
+                !!storage.cloud && { label: storage.cloud.name() ? h.cloudChange : h.cloudChoose, disabled: busy, onSelect: () => run(chooseCloudFolder) },
+                !!storage.cloud?.name() && { label: storage.canPickFolder ? h.cloudLeavePc : storage.icloud?.enabled() ? h.cloudLeaveIcloud : h.cloudLeave, disabled: busy, onSelect: () => run(leaveCloudFolder) },
+                !!storage.backups && { label: t.backups.homeButton, onSelect: () => useCosmos.getState().openBackups(null) },
+                projects.length > 0 && { label: h.example, rule: true, disabled: busy, onSelect: () => run(tryExample) },
+                projects.length > 0 && offerInteractive && { label: t.interactive.example, disabled: busy, onSelect: () => run(tryStoryExample) },
+                { label: h.paths, onSelect: () => void openGuide("paths") },
+                { label: t.help.videos, onSelect: () => void openVideos() },
+                !hasProfile(profile) && { label: h.profile.nudgeLink, onSelect: () => useCosmos.getState().setDialog("profile") },
+              ]}
+            />
+            <Settings project={false} />
+          </div>
+        </div>
+      )}
       <header className="topbar home-topbar" data-tauri-drag-region>
         <div className="brand" data-tauri-drag-region>
           <BrandMark size={34} />
@@ -308,14 +344,16 @@ export function Home() {
             <input id={ids.search} type="search" value={query} placeholder={h.searchPlaceholder} autoComplete="off" spellCheck={false} onChange={(e) => setQuery(e.target.value)} />
           </label>
         )}
-        <div className="actions home-actions">
-          <Settings project={false} />
-        </div>
+        {!railed && (
+          <div className="actions home-actions">
+            <Settings project={false} />
+          </div>
+        )}
       </header>
 
       <div className="home-body">
         <nav className="home-nav" aria-label={h.navLabel}>
-          <button type="button" className="home-new" disabled={busy} onClick={() => (projects.length === 0 ? document.getElementById(ids.title)?.focus() : setCreating(true))}>
+          <button type="button" className="home-new" disabled={busy} onClick={startNew}>
             <PlusIcon />
             <span>{h.newTitle}</span>
           </button>
@@ -517,12 +555,8 @@ export function Home() {
       <dialog ref={newDialog} className="app-dialog home-dialog" aria-labelledby={ids.fresh + "d"} onClose={() => setCreating(false)}>
         {creating && (
           <>
-            <div className="home-dialog-head">
-              <h2 id={ids.fresh + "d"}>{h.newTitle}</h2>
-              <button type="button" className="icon-button" aria-label={h.newClose} title={h.newClose} onClick={() => setCreating(false)}>
-                <CloseIcon />
-              </button>
-            </div>
+            <DialogClose label={h.newClose} onClose={() => setCreating(false)} />
+            <h2 id={ids.fresh + "d"}>{h.newTitle}</h2>
             <p className="sp-empty">{h.newHint}</p>
             {newForm}
           </>
@@ -535,13 +569,13 @@ export function Home() {
           <>
             <h2 id={ids.kind + "c"}>{h.removeTitle}</h2>
             <p>{storage.canPickFolder ? fmt(h.removeAskPc, { title: nameOf(askingProject), folder: storage.kind === "tauri" ? askingProject.id : askingProject.name }) : fmt(h.removeAsk, { title: nameOf(askingProject) })}</p>
-            <div className="home-buttons app-dialog-actions">
-              <button type="button" className="ghost-button" autoFocus onClick={() => setAsking(null)}>
+            <div className="assistant-actions app-dialog-actions">
+              <button type="button" autoFocus onClick={() => setAsking(null)}>
                 {h.removeNo}
               </button>
               <button
                 type="button"
-                className="ghost-button is-danger"
+                className="is-danger"
                 disabled={busy}
                 onClick={() =>
                   run(async () => {

@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import { FREQUENT_MIN_COUNT, foldWord, frequentWords, nearRepeats, properNouns, stemWord, stopwordsFor, wordsOf } from "../review/words";
-import { checkManuscript } from "../review/checks";
+import { checkImages, checkManuscript } from "../review/checks";
 import { initSettings, LINE_HEIGHTS, PAGE_FONTS, useSettings } from "../settings";
 import type { CardData } from "../types";
 import { fr } from "../i18n/fr";
@@ -104,5 +104,13 @@ describe("page du manuscrit", () => {
     useSettings.setState({ writing: { ...useSettings.getState().writing, textSize: 0.85 } });
     expect(document.documentElement.style.getPropertyValue("--page-text")).toBe("0.85");
     expect(JSON.parse(localStorage.getItem("cosmos:reglages")!).writing).toMatchObject({ textSize: 0.85 });
+  });
+});
+
+describe("images sans description d'un roman (#257)", () => {
+  it("une scène par point, dans l'ordre du livre ; une image décrite ou une scène sans image ne disent rien", () => {
+    const manuscript = { a: '<p>Oui.</p><p><img data-media="x.png" alt=""></p>', b: '<p><img data-media="y.png" alt="Le phare"></p>', c: "<p>Rien.</p>", d: '<p><img data-media="z.png"></p>' };
+    const found = checkImages(manuscript, ["d", "c", "b", "a", "vide"], (id) => id.toUpperCase());
+    expect(found.map((f) => [f.rule, f.sceneId, f.text, f.scene])).toEqual([["imageNoAlt", "d", "D", 1], ["imageNoAlt", "a", "A", 4]]);
   });
 });

@@ -2,8 +2,10 @@
 // du projet. Première ligne : titre de la vue, présentation (Liste, Fiches, Frise : #173), actions, total à droite ;
 // seconde ligne : le gabarit et ce qu'il raconte. Les deux vues ne diffèrent que par ce qu'elles y mettent.
 
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import { useT } from "../i18n";
+import { useRail } from "../safeArea";
+import { InRail, RailAdd } from "./railSlots";
 import { useSettings, type SequencerMode } from "../settings";
 
 const MODES: SequencerMode[] = ["outline", "cards", "timeline"];
@@ -42,8 +44,29 @@ export function PlanHeader({ title, modeAria, actions, total, template, about, t
   const setMode = useSettings((s) => s.setSequencerMode);
   const plotColors = useSettings((s) => s.plotColors);
   const setPlotColors = useSettings((s) => s.setPlotColors);
+  const rail = useRail();
+  const headRef = useRef<HTMLElement>(null);
+  // iPhone pliant : « + » mène au premier champ « Nouvelle scène… » visible (chaque case a le sien).
+  const newScene = () => {
+    const fields = [...(headRef.current?.closest(".sequencer")?.querySelectorAll<HTMLInputElement>("input") ?? [])].filter((i) => i.placeholder === t.plan.newScene);
+    const field = fields.find((i) => i.getBoundingClientRect().top > 60) ?? fields[0];
+    field?.scrollIntoView({ block: "center" });
+    field?.focus();
+  };
+  // Couleur des scènes par leur intrigue principale (#143), réglage de l'appareil, coupé par défaut.
+  const tools = (
+    <>
+      {actions}
+      <button type="button" className="ghost-button plan-plot-colors" aria-pressed={plotColors} onClick={() => setPlotColors(!plotColors)}>
+        {t.plan.plotColors}
+      </button>
+    </>
+  );
   return (
-    <header className="sq-head">
+    <header className="sq-head" ref={headRef}>
+      <InRail slot="actions">
+        <RailAdd label={t.plan.newScene.replace(/[.…]+$/, "")} onClick={newScene} />
+      </InRail>
       <h1>{title}</h1>
       <div className="sq-modes" role="group" aria-label={modeAria}>
         {MODES.filter((m) => timeline || m !== "timeline").map((m) => (
@@ -57,11 +80,7 @@ export function PlanHeader({ title, modeAria, actions, total, template, about, t
           </button>
         ))}
       </div>
-      {actions}
-      {/* Couleur des scènes par leur intrigue principale (#143), réglage de l'appareil, coupé par défaut. */}
-      <button type="button" className="ghost-button plan-plot-colors" aria-pressed={plotColors} onClick={() => setPlotColors(!plotColors)}>
-        {t.plan.plotColors}
-      </button>
+      {rail ? <InRail slot="more">{tools}</InRail> : tools}
       {total}
       {(template || about) && (
         <div className="sq-template-row">

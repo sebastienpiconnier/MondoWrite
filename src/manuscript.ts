@@ -11,10 +11,21 @@ export type Manuscript = Record<string, string>;
 /** Scène sans texte : ni mot, ni image dans le texte (#87 : une scène faite d'une seule image reste écrite). */
 export const isBlank = (html: string | undefined) => !html || (plainText(html) === "" && !/<img\b[^>]*\bdata-media=/.test(html));
 
+/** Comptes gardés : à chaque frappe, une seule scène du livre a changé. */
+const counted = new Map<string, number>();
+const COUNTED_LIMIT = 500;
+
 /** Nombre de mots d'un texte (HTML de l'éditeur). Les apostrophes et traits d'union ne coupent pas un mot. */
 export function countWords(html: string | undefined): number {
   if (!html) return 0;
-  return plainText(withoutChoices(html)).match(/[\p{L}\p{N}]+(?:[’'-][\p{L}\p{N}]+)*/gu)?.length ?? 0;
+  let n = counted.get(html);
+  if (n === undefined) {
+    n = plainText(withoutChoices(html)).match(/[\p{L}\p{N}]+(?:[’'-][\p{L}\p{N}]+)*/gu)?.length ?? 0;
+    if (counted.size >= COUNTED_LIMIT) counted.delete(counted.keys().next().value!);
+  } else counted.delete(html);
+  // Remis en fin de file : les scènes relues à chaque frappe restent, les états passés de la scène écrite partent.
+  counted.set(html, n);
+  return n;
 }
 
 export const totalWords = (manuscript: Manuscript, ids: string[]) => ids.reduce((sum, id) => sum + countWords(manuscript[id]), 0);

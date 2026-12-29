@@ -51,7 +51,7 @@ function CoverPosition<T extends "top" | "bottom" | "center">({ label, choices, 
   </fieldset>;
 }
 
-export function FullCoverSection({ pages }: { pages: number | null }) {
+export function FullCoverSection({ pages, onChecks }: { pages: number | null; onChecks?: (checks: CoverCheck[]) => void }) {
   const t = useT();
   const k = t.paperback.full;
   const fontId = useId();
@@ -155,6 +155,7 @@ export function FullCoverSection({ pages }: { pages: number | null }) {
           void doc.loadingTask.destroy();
         }
         if (!stale) {
+          onChecks?.(prepared.layout.checks);
           setPreview({ status: "ready", checks: prepared.layout.checks, edge: art?.edge ?? null });
           setDrawn(true);
         }
@@ -198,7 +199,7 @@ export function FullCoverSection({ pages }: { pages: number | null }) {
 
   return (
     <section className="full-cover" aria-labelledby="full-cover-heading">
-      <h3 id="full-cover-heading">{k.heading}</h3>
+      <h3 id="full-cover-heading" tabIndex={-1}>{k.heading}</h3>
       <p className="paperback-note">{k.intro}</p>
       <div className="paperback-grid">
         <CoverPosition label={k.titlePlace} choices={COVER_TITLE_PLACES} labels={k.titlePlaces} value={design.titlePlace}

@@ -3,6 +3,7 @@
 // Changer l'ordre ici déplace la scène entière dans scenario.fountain.
 // La poignée déplace au doigt et au clavier ; la scène entière reste déplaçable à la souris.
 
+import { useReorderMotion } from "../motion";
 import { usePlotColor } from "./usePlotColor";
 import { SceneStatusPicker } from "./SceneStatusPicker";
 import { SceneShareMark } from "./SceneReservation";
@@ -96,6 +97,7 @@ function SequencierBody({ screenplay, pagination }: { screenplay: Screenplay; pa
   const [drafts, setDrafts] = useState<Record<number, string>>({});
   // Après un déplacement au clavier, le focus suit la scène.
   const listRef = useRef<HTMLOListElement>(null);
+  useReorderMotion(listRef, list.map((b) => b.cardId ?? "").join(" "));
   const refocus = useRef<number | null>(null);
   useEffect(() => {
     if (refocus.current === null) return;
@@ -583,6 +585,7 @@ function SequencierBody({ screenplay, pagination }: { screenplay: Screenplay; pa
               <li
                 key={`scene-${block.start}`}
                 data-scene={block.cardId || undefined}
+                data-flip={block.cardId || undefined}
                 className={`sq-scene${dragged === i ? " is-dragged" : ""}${inSeq(block.start) ? " in-seq" : ""}${dropClass}${plotColor(block.cardId).className}`}
                 style={plotColor(block.cardId).style}
                 title={plotColor(block.cardId).label}
