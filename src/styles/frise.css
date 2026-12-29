@@ -9,7 +9,7 @@
 .frise-zoom .icon-button { font-size: 1.125rem; }
 .frise-body { flex: 1; min-height: 0; display: flex; gap: 16px; }
 .frise-scroll { flex: 1; min-width: 0; overflow: auto; overscroll-behavior: contain; }
-.frise-board.is-plan .frise-scroll { padding-bottom: calc(max(24px, env(safe-area-inset-bottom)) + var(--keyboard-h, 0px)); }
+.frise-board.is-plan .frise-scroll { padding-bottom: calc(max(24px, var(--safe-b)) + var(--keyboard-h, 0px)); }
 .frise-hint { margin: 10px; }
 
 /* Les pistes : la tête de chaque piste figée à gauche, au-dessus des cartes, jalons et tête de lecture qui défilent
@@ -96,7 +96,7 @@
 
 /* Fiche de la scène (volet de la frise du Plan). */
 .frise-sheet { display: flex; flex-direction: column; gap: 10px; }
-.frise-panel { position: relative; flex: none; width: 320px; max-width: 40%; align-self: stretch; overflow: auto; padding: 14px 14px calc(14px + env(safe-area-inset-bottom)); margin-bottom: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-float); }
+.frise-panel { position: relative; flex: none; width: 320px; max-width: 40%; align-self: stretch; overflow: auto; padding: 14px 14px calc(14px + var(--safe-b)); margin-bottom: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-float); }
 .frise-panel-close { position: absolute; top: 6px; right: 6px; }
 .frise-panel-kicker { margin: 0; padding-right: 36px; font-size: 0.75rem; color: var(--ink-2); }
 .frise-panel-title { margin: 0; font: 600 1.0625rem var(--font-ui); overflow-wrap: anywhere; }

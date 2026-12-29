@@ -8,7 +8,7 @@
      de réglages : ExportMenu ne propose sur téléphone que les exports directs. */
   .toc-tools { display: none !important; }
   /* Haut : le nom, le titre du projet et « ⋯ ». */
-  .topbar { position: relative; display: flex; align-items: center; gap: 8px; padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 8px max(12px, env(safe-area-inset-left)); }
+  .topbar { position: relative; display: flex; align-items: center; gap: 8px; padding: max(8px, var(--safe-t)) max(12px, var(--safe-r)) 8px max(12px, var(--safe-l)); }
   .topbar > .brand { flex: 1; min-width: 0; }
   /* Le titre du projet prend toute la largeur jusqu'à « ⋯ » (il était coupé à la largeur du logo). */
   .topbar .brand-text { flex: 1; min-width: 0; }
@@ -31,18 +31,18 @@
   .app.has-tabbar .views {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; width: auto; margin: 0; order: 0;
     display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; border-radius: 0; border-top: 1px solid var(--line); background: var(--surface);
-    padding: 6px max(8px, env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+    padding: 6px max(8px, var(--safe-r)) calc(6px + var(--safe-b)) max(8px, var(--safe-l));
   }
   .app.has-tabbar .views button { min-height: 44px; padding: 6px 2px; border-radius: 999px; font-size: 0.8125rem; }
-  .app.has-tabbar .app-main { margin-bottom: calc(60px + env(safe-area-inset-bottom)); }
+  .app.has-tabbar .app-main { margin-bottom: calc(60px + var(--safe-b)); }
   /* « … est dans la corbeille · Annuler » : au-dessus des onglets (il passait derrière), ou du clavier. */
-  .app.has-tabbar ~ .trash-notice { bottom: calc(68px + env(safe-area-inset-bottom)); }
+  .app.has-tabbar ~ .trash-notice { bottom: calc(68px + var(--safe-b)); }
   html[data-keyboard="open"] .app.has-tabbar ~ .trash-notice { bottom: calc(8px + var(--keyboard-h, 0px)); }
   html[data-keyboard="open"] .app.has-tabbar .views { display: none; }
   html[data-keyboard="open"] .app.has-tabbar .app-main { margin-bottom: 0; }
 
   /* Canevas : « + » rond, outils en une rangée défilante. */
-  .canvas-dock { left: max(10px, env(safe-area-inset-left)); right: max(10px, env(safe-area-inset-right)); bottom: 10px; max-width: none; flex-wrap: nowrap; align-items: flex-end; }
+  .canvas-dock { left: max(10px, var(--safe-l)); right: max(10px, var(--safe-r)); bottom: 10px; max-width: none; flex-wrap: nowrap; align-items: flex-end; }
   .add-card { flex: none; }
   .history-buttons { flex: 1; min-width: 0; justify-content: flex-end; gap: 4px; }
   .history-buttons .icon-button, .history-buttons .icon-button.has-label { width: 42px; height: 42px; padding: 0; justify-content: center; }
@@ -53,12 +53,12 @@
      du clavier ; le texte a toute la place pour écrire au doigt. */
   .app-dialog.is-card {
     width: 100vw; max-width: 100vw; height: 100vh; height: calc(100dvh - var(--keyboard-h, 0px)); max-height: none; margin: 0; border-radius: 0;
-    padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    padding: max(12px, var(--safe-t)) max(16px, var(--safe-r)) max(16px, var(--safe-b)) max(16px, var(--safe-l));
   }
   .app-dialog.is-card .expanded-title { font-size: 1.5rem; }
   .app-dialog.is-card .expanded-body { min-height: 40vh; font-size: 1.0625rem; }
   /* Types de carte : une feuille pleine largeur au-dessus de la barre d'outils, deux colonnes. */
-  .add-card-menu { position: fixed; left: 8px; right: 8px; bottom: calc(60px + env(safe-area-inset-bottom) + 76px); width: auto; max-width: none; min-width: 0; gap: 4px; padding: 10px; border-radius: 18px; }
+  .add-card-menu { position: fixed; left: 8px; right: 8px; bottom: calc(60px + var(--safe-b) + 76px); width: auto; max-width: none; min-width: 0; gap: 4px; padding: 10px; border-radius: 18px; }
   .add-card-group { gap: 4px; }
   .add-card-hint { display: none; }
   .add-card-item { min-height: 52px; border: 1px solid var(--line); }
@@ -93,7 +93,7 @@
   .sequencer .sq-modes { display: none; }
 
   /* Manuscrit : pas de page de livre, le texte prend toute la largeur, plus gros (la mise en page par page ne compte pas ici). */
-  .ms-main { padding: 12px max(4px, env(safe-area-inset-right)) calc(96px + env(safe-area-inset-bottom) + var(--keyboard-h, 0px)) max(4px, env(safe-area-inset-left)); }
+  .ms-main { padding: 12px max(4px, var(--safe-r)) calc(96px + var(--safe-b) + var(--keyboard-h, 0px)) max(4px, var(--safe-l)); }
   .manuscript .ms-page { width: 100%; margin-top: 0; box-shadow: none; font-size: calc(19px * var(--page-zoom, 1)); line-height: 1.55; }
   .manuscript .ms-page .ms-editor, .manuscript .ms-page .ms-editor:focus-visible { min-height: 0; padding: 0.5em 1.1em 0; }
   .manuscript.is-focus .ms-page .ms-editor, .manuscript.is-focus .ms-page .ms-editor:focus-visible { padding: 0 1.1em; }
@@ -103,18 +103,18 @@
   .manuscript .ms-page .sp-pagebreak { display: none; }
 
   /* Mode focus : seule la croix reste (réglages dans « ⋯ > Réglages »), sous l'encoche ; la page descend sous elle. */
-  .ms-focus-bar { top: calc(env(safe-area-inset-top) + 6px); left: auto; right: 10px; transform: none; flex-wrap: nowrap; gap: 0; padding: 3px; border-radius: 999px; opacity: 0.8; }
+  .ms-focus-bar { top: calc(var(--safe-t) + 6px); left: auto; right: 10px; transform: none; flex-wrap: nowrap; gap: 0; padding: 3px; border-radius: 999px; opacity: 0.8; }
   .ms-focus-bar .focus-options, .ms-focus-bar .focus-toggle { display: none; }
   .ms-focus-bar .focus-exit { width: 40px; min-height: 40px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 50%; }
   @media (pointer: coarse) { .ms-focus-bar .focus-exit { width: 44px; min-height: 44px; } }
   .ms-focus-bar .focus-exit-text { display: none; }
   .ms-focus-bar .focus-exit-x { display: block; }
-  .manuscript.is-focus:not(.is-typewriter) .ms-main { padding-top: calc(env(safe-area-inset-top) + 56px); }
+  .manuscript.is-focus:not(.is-typewriter) .ms-main { padding-top: calc(var(--safe-t) + 56px); }
 
   /* Réglages et menu Exporter : une feuille à l'écran, jamais accrochée au bouton (elle sortait par la gauche). */
-  .settings-panel, .settings-panel.has-project, .export-panel { position: fixed; z-index: 70; left: 8px; right: 8px; top: calc(env(safe-area-inset-top) + 64px); bottom: calc(env(safe-area-inset-bottom) + 68px); width: auto; min-width: 0; max-width: none; max-height: none; grid-template-columns: 1fr; overflow-y: auto; -webkit-overflow-scrolling: touch; }
-  .export-panel { bottom: auto; max-height: calc(100dvh - env(safe-area-inset-top) - 140px); }
-  .export-error { position: fixed; left: 8px; right: 8px; top: calc(env(safe-area-inset-top) + 64px); white-space: normal; }
+  .settings-panel, .settings-panel.has-project, .export-panel { position: fixed; z-index: 70; left: 8px; right: 8px; top: calc(var(--safe-t) + 64px); bottom: calc(var(--safe-b) + 68px); width: auto; min-width: 0; max-width: none; max-height: none; grid-template-columns: 1fr; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  .export-panel { bottom: auto; max-height: calc(100dvh - var(--safe-t) - 140px); }
+  .export-error { position: fixed; left: 8px; right: 8px; top: calc(var(--safe-t) + 64px); white-space: normal; }
   .settings-panel input, .settings-panel select, .settings-panel textarea { font-size: 1rem; }
 
   /* Autant d'onglets que de vues (4 pour un roman, 5 pour un scénario) sur la largeur de l'écran. */
@@ -143,7 +143,7 @@
   .sp-bar.is-open { padding: 4px 8px 8px; }
   .sp-bar .sp-bar-toggle { display: inline-flex !important; align-items: center; gap: 6px; min-height: 36px; padding: 0 10px; font-size: 0.875rem; font-weight: 600; }
   /* Mode focus : la barre du haut est cachée ; le volet passe sous l'encoche, à gauche de la croix de sortie. */
-  .screenplay.is-focus .sp-bar { padding-top: calc(env(safe-area-inset-top) + 6px); padding-right: 60px; justify-content: flex-start; background: var(--ground); border-bottom-color: transparent; }
+  .screenplay.is-focus .sp-bar { padding-top: calc(var(--safe-t) + 6px); padding-right: 60px; justify-content: flex-start; background: var(--ground); border-bottom-color: transparent; }
   .screenplay.is-focus .sp-bar .sp-bar-toggle { min-height: 40px; }
   .sp-bar:not(.is-open) > :not(.sp-bar-toggle, .sp-filter-banner, .thread-banner) { display: none; }
   .sp-bar.is-open .sp-bar-toggle { flex: 0 0 100%; justify-content: center; }
@@ -161,4 +161,10 @@
 @media (max-width: 720px) {
   .home .topbar.home-topbar { flex-wrap: wrap; }
   .home .topbar.home-topbar .home-search { order: 3; flex: 1 1 100%; width: 100%; }
+}
+
+/* iPhone pliant ouvert à la verticale (#273) : la marge du haut (84 points) dépasse de beaucoup l'heure et la caméra ;
+   la barre remonte un peu. Une marge ordinaire (iPad en écran partagé : 24 ou 32 points) reste entière. */
+@media (min-width: 600px) and (max-width: 720px) {
+  .topbar { padding-top: max(8px, min(var(--safe-t), 32px), calc(var(--safe-t) - 12px)); }
 }

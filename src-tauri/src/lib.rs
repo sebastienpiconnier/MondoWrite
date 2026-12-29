@@ -280,6 +280,36 @@ mod review {
   }
 }
 
+/// Marges de sécurité de la fenêtre (#273) : la page les lit par `env()`, que WebKit ne met pas à jour à la rotation.
+#[cfg(target_os = "ios")]
+mod safe_area {
+  use objc2::encode::{Encode, Encoding};
+  use objc2::{msg_send, MainThreadMarker};
+  use objc2_ui_kit::UIApplication;
+
+  /// `UIEdgeInsets`, dans l'ordre d'UIKit.
+  #[repr(C)]
+  struct EdgeInsets {
+    top: f64,
+    left: f64,
+    bottom: f64,
+    right: f64,
+  }
+
+  // Même disposition que la structure d'UIKit (CGFloat = f64 sur tous les appareils 64 bits).
+  unsafe impl Encode for EdgeInsets {
+    const ENCODING: Encoding = Encoding::Struct("UIEdgeInsets", &[f64::ENCODING, f64::ENCODING, f64::ENCODING, f64::ENCODING]);
+  }
+
+  /// Haut, droite, bas, gauche, en points. Fil principal.
+  pub fn read(mtm: MainThreadMarker) -> Option<[f64; 4]> {
+    let windows = UIApplication::sharedApplication(mtm).windows();
+    let window = windows.iter().find(|w| w.isKeyWindow()).or_else(|| windows.firstObject())?;
+    let i: EdgeInsets = unsafe { msg_send![&*window, safeAreaInsets] };
+    Some([i.top, i.right, i.bottom, i.left])
+  }
+}
+
 #[cfg(target_os = "ios")]
 fn to_hex(bytes: &[u8]) -> String {
   bytes.iter().map(|b| format!("{b:02x}")).collect()
@@ -333,6 +363,26 @@ async fn cloud_restore(app: tauri::AppHandle, bookmark: String) -> Option<CloudF
   #[cfg(not(target_os = "ios"))]
   {
     let _ = (app, bookmark);
+    None
+  }
+}
+
+/// Marges de sécurité de la fenêtre : haut, droite, bas, gauche. None hors iPhone et iPad (src/safeArea.ts).
+#[tauri::command]
+async fn safe_area(app: tauri::AppHandle) -> Option<[f64; 4]> {
+  #[cfg(target_os = "ios")]
+  {
+    let (tx, rx) = std::sync::mpsc::channel();
+    app
+      .run_on_main_thread(move || {
+        let _ = tx.send(objc2::MainThreadMarker::new().and_then(safe_area::read));
+      })
+      .ok()?;
+    tauri::async_runtime::spawn_blocking(move || rx.recv().ok().flatten()).await.ok()?
+  }
+  #[cfg(not(target_os = "ios"))]
+  {
+    let _ = app;
     None
   }
 }
@@ -470,6 +520,7 @@ pub fn run() {
       allow_scriv,
       open_web_url,
       page_reloaded,
+      safe_area,
       store_review_supported,
       store_review,
       #[cfg(desktop)]

@@ -4035,6 +4035,15 @@ const scenarios = [
       const part = await box(".manuscript > .sp-side button");
       assert(part.x + part.width <= 951 - 62 + 1, "le volet de droite passe sous le bord du système");
       assert((await page.locator(".ms-meta").evaluate((e) => e.getBoundingClientRect().height)) < 80, "la barre de la scène tient sur plusieurs rangées");
+      // Marges fausses de WebKit après une rotation (celles de la position verticale), corrigées par l'app : la barre
+      // remonte et ses boutons s'écartent de l'heure, à droite.
+      await pose(951, 669, { top: 84 });
+      await page.evaluate(() => Object.entries({ t: 0, r: 84, b: 21, l: 0 }).forEach(([k, v]) => document.documentElement.style.setProperty(`--safe-${k}`, `${v}px`)));
+      await h.wait(400);
+      assert((await box(".topbar")).height < 90, "la barre du haut garde la marge de la position verticale");
+      const last = await box(".topbar .actions > :last-child");
+      assert(last.x + last.width <= 951 - 84 + 1, "l'heure couvre le dernier bouton de la barre");
+      await page.evaluate(() => document.documentElement.removeAttribute("style"));
       // Écran partagé, bord à gauche : la pastille de l'onglet suit son bouton.
       await pose(475, 669, { left: 62 });
       const pill = await box(".view-pill");

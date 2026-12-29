@@ -47,6 +47,7 @@ import { initKeychain } from "./secrets";
 import { isAppleKeyboard, isMobileOS, isTauri, markScrollbars } from "./platform";
 import { initAppMenu } from "./appMenu";
 import { watchKeyboard } from "./keyboard";
+import { watchSafeArea } from "./safeArea";
 import { watchTextScale } from "./textScale";
 import { watchFullscreen } from "./fullscreen";
 import { watchClosing } from "./closing";
@@ -87,6 +88,8 @@ function start(): void {
   initAppMenu();
   // Écran tactile : la hauteur du clavier virtuel (--keyboard-h) laisse le texte défiler au-dessus.
   watchKeyboard();
+  // iPhone et iPad : marges de l'heure, de la caméra et de la barre du bas, justes après une rotation.
+  watchSafeArea();
   // Fenêtre fermée, Cmd+Q, app passée en arrière-plan : le projet ouvert est enregistré avant.
   watchClosing();
   // iPad et iPhone : les textes de l'interface suivent la taille de texte du système (Dynamic Type).
