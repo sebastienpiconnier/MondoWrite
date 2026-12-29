@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pruneCovers, readCovers } from "../projectCovers";
+import { pruneCovers, readCovers, withCover } from "../projectCovers";
 
 const jpeg = "data:image/jpeg;base64,AAAA";
 
@@ -16,5 +16,13 @@ describe("couvertures des projets de l'accueil", () => {
     expect(Object.keys(kept)).toHaveLength(40);
     expect(Object.keys(kept)[0]).toBe("p49");
     expect(kept.zz).toBeUndefined();
+  });
+
+  it("remplace la vignette d'un projet quand sa couverture change, et le met en tête", () => {
+    const old = { media: "ancienne.jpg", url: jpeg };
+    const fresh = { media: "nouvelle.jpg", url: "data:image/jpeg;base64,BBBB" };
+    const next = withCover({ autre: old, roman: old }, "roman", fresh);
+    expect(next).toEqual({ roman: fresh, autre: old });
+    expect(Object.keys(next)[0]).toBe("roman");
   });
 });

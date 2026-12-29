@@ -71,6 +71,11 @@ export function pruneCovers(all: Covers, keep: string[]): Covers {
   return out;
 }
 
+/** Pose la vignette d'un projet, à la place de l'ancienne s'il en avait une. */
+export function withCover(all: Covers, id: string, thumb: CoverThumb): Covers {
+  return pruneCovers({ ...all, [id]: thumb }, [id, ...Object.keys(all).filter((k) => k !== id)]);
+}
+
 /** Vignette d'un projet, suivie (la page se redessine quand elle arrive). */
 export function useProjectCover(id: string): string | null {
   return useSyncExternalStore(
@@ -139,5 +144,5 @@ export async function rememberCover(id: string, media: string | undefined, read:
   const url = await thumbOf(bytes);
   if (!url) return;
   // Le projet en tête : c'est le plus récent, il passe avant les autres quand on élague.
-  save(pruneCovers({ [id]: { media, url }, ...load() }, [id, ...Object.keys(load()).filter((k) => k !== id)]));
+  save(withCover(load(), id, { media, url }));
 }
