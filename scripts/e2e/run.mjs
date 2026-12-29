@@ -4038,17 +4038,27 @@ const scenarios = [
       // Marges fausses de WebKit après une rotation (celles de la position verticale), corrigées par l'app : la barre
       // remonte et ses boutons s'écartent de l'heure, à droite.
       await pose(951, 669, { top: 84 });
-      await page.evaluate(() => Object.entries({ t: 0, r: 84, b: 21, l: 0 }).forEach(([k, v]) => document.documentElement.style.setProperty(`--safe-${k}`, `${v}px`)));
-      await h.wait(400);
       assert((await box(".topbar")).height < 90, "la barre du haut garde la marge de la position verticale");
       const last = await box(".topbar .actions > :last-child");
       assert(last.x + last.width <= 951 - 84 + 1, "l'heure couvre le dernier bouton de la barre");
-      await page.evaluate(() => document.documentElement.removeAttribute("style"));
+      // Les vues sont en colonne sous l'heure, au même endroit fermé et ouvert à l'horizontale.
+      const rail = async (width, height) => {
+        const tabs = await page.locator(".views button").evaluateAll((all) => all.map((e) => e.getBoundingClientRect()).map((r) => ({ x: r.x, y: r.y, right: r.right, bottom: r.bottom, height: r.height })));
+        assert(tabs.every((r) => r.x >= width - 84 && r.right <= width && r.y >= 120 && r.bottom <= height && r.height >= 44), `les vues ne sont pas dans la colonne : ${JSON.stringify(tabs)}`);
+      };
+      await rail(951, 669);
+      await pose(466, 678, { right: 84, bottom: 34 });
+      await rail(466, 678);
+      const main = await box(".app-main");
+      assert(main.y + main.height >= 677, "la hauteur de la barre du bas n'est pas rendue au texte");
+      // Ouvert à la verticale : l'heure est en haut, les vues reviennent dans leur barre.
+      await pose(669, 951, { top: 84 });
+      assert((await box(".views button")).y > 800, "ouvert à la verticale, les vues ne sont plus en bas");
       // Écran partagé, bord à gauche : la pastille de l'onglet suit son bouton.
       await pose(475, 669, { left: 62 });
       const pill = await box(".view-pill");
       const tab = await box(".views button.is-current");
-      assert(Math.abs(pill.x - tab.x) < 2, "la pastille n'est plus sous l'onglet choisi");
+      assert(Math.abs(pill.x - tab.x) < 2 && Math.abs(pill.y - tab.y) < 2 && tab.x < 62, "la pastille n'est plus sous l'onglet choisi");
     },
   },
   {

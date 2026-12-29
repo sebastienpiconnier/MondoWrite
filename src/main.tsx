@@ -34,6 +34,7 @@ import "./styles/pieces.css";
 import "./styles/windows.css";
 import "./styles/motion.css";
 import "./styles/phone.css";
+import "./styles/rail.css";
 import { App } from "./App";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { initSettings, langDetected, useSettings } from "./settings";

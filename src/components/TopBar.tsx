@@ -15,6 +15,7 @@ import { TodoPanel } from "./TodoPanel";
 import { useTopbarFit } from "./useTopbarFit";
 import { useSettings } from "../settings";
 import { shownView, usePhone } from "./usePhone";
+import { useRail } from "../safeArea";
 
 /** Les quatre vues, dans le même ordre partout (#56) : barre du haut, onglets du téléphone, Cmd/Ctrl + 1 à 4. Sur
  *  téléphone, elles sont en onglets avec une icône (Plan et Manuscrit prennent leur nom de scénario). */
@@ -50,13 +51,15 @@ export function TopBar() {
   const title = useCosmos((s) => s.title);
   const setTitle = useCosmos((s) => s.setTitle);
   const phone = usePhone();
+  // Heure et caméra sur le côté (iPhone pliant) : les vues se rangent dessous, en colonne, avec leurs icônes (rail.css).
+  const rail = useRail();
   const current = shownView(view, phone);
 
   // Téléphone : les actions se rangent derrière « ⋯ » ; les vues passent en barre d'onglets en bas (CSS).
   const [more, setMore] = useState(false);
   // Les vues passent sous la marque quand tout ne tient plus sur une ligne (mesuré, pas deviné d'après la largeur).
   const barRef = useRef<HTMLElement>(null);
-  const { compact, stacked } = useTopbarFit(barRef, [kind, lang]);
+  const { compact, stacked } = useTopbarFit(barRef, [kind, lang, rail]);
   useEffect(() => {
     if (!more) return;
     const onDown = (e: PointerEvent) => {
@@ -115,7 +118,7 @@ export function TopBar() {
               setMore(false);
             }}
           >
-            {phone && PHONE_ICONS[v]}
+            {(phone || rail) && PHONE_ICONS[v]}
             <span className="view-label">{views[v]}</span>
           </button>
         ))}

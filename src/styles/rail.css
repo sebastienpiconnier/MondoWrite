@@ -1,0 +1,50 @@
+/* Vues en colonne sur le côté : quand l'heure et la caméra occupent un bord (iPhone pliant fermé, ou ouvert à
+   l'horizontale, #273), les vues se rangent dessous, comme les barres d'onglets d'Apple. La hauteur de la barre du bas
+   revient au texte. `data-rail` et `--rail-w` sont posés par src/safeArea.ts ; ouvert à la verticale, l'heure est en haut et les vues
+   restent dans leur barre. Après phone.css, dont ces règles remplacent les onglets du bas. */
+.safe-probe { position: fixed; top: 0; left: 0; visibility: hidden; pointer-events: none; }
+
+/* La colonne va de haut en bas, sur le même fond que la barre : l'heure s'y lit, rien ne passe dessous. */
+html[data-rail] .app.has-tabbar .views {
+  position: fixed; z-index: 40; top: 0; bottom: 0; left: auto; right: 0; width: var(--rail-w); margin: 0; order: 0;
+  display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; gap: 4px;
+  padding: 128px 5px max(16px, var(--safe-b)); border: 0; border-left: 1px solid var(--line); border-radius: 0; background: var(--surface);
+}
+html[data-rail="left"] .app.has-tabbar .views { left: 0; right: auto; border-left: 0; border-right: 1px solid var(--line); }
+html[data-rail] .app.has-tabbar .views button {
+  flex: 0 1 60px; min-height: 44px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  padding: 4px 2px; border-radius: var(--r-float); font-size: 0.6875rem;
+}
+html[data-rail] .views .view-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html[data-rail] .views .view-icon { flex: none; }
+/* La pastille glisse de haut en bas. */
+html[data-rail] .view-pill.is-forward, html[data-rail] .view-pill.is-back { transition: top 260ms var(--courbe-elan); }
+@media (prefers-reduced-motion: reduce) { html[data-rail] .view-pill.is-forward, html[data-rail] .view-pill.is-back { transition: none; } }
+/* Clavier ouvert : il ne reste pas la place des vues sous l'heure, le bord seul demeure. */
+html[data-rail][data-keyboard="open"] .app.has-tabbar .views { display: flex; }
+html[data-rail][data-keyboard="open"] .app.has-tabbar .views > * { visibility: hidden; }
+
+/* Barre du haut : la marque et les actions, sans les vues au milieu. */
+@media (min-width: 721px) {
+  html[data-rail] .topbar { display: flex; justify-content: space-between; }
+}
+
+@media (max-width: 720px) {
+  html[data-rail] .app.has-tabbar .app-main { margin-bottom: 0; }
+  html[data-rail] .app.has-tabbar ~ .trash-notice { bottom: max(16px, var(--safe-b)); }
+  html[data-rail][data-keyboard="open"] .app.has-tabbar ~ .trash-notice { bottom: calc(8px + var(--keyboard-h, 0px)); }
+  html[data-rail] .canvas-dock { bottom: max(10px, var(--safe-b)); }
+  html[data-rail] .add-card-menu { left: calc(var(--safe-l) + 8px); right: calc(var(--safe-r) + 8px); bottom: calc(max(10px, var(--safe-b)) + 72px); }
+  html[data-rail] .topbar > .actions { left: calc(var(--safe-l) + 8px); right: calc(var(--safe-r) + 8px); }
+  html[data-rail] .home .topbar > .actions.home-actions { left: auto; right: auto; }
+  html[data-rail] :is(.settings-panel, .settings-panel.has-project, .export-panel, .export-error) { left: calc(var(--safe-l) + 8px); right: calc(var(--safe-r) + 8px); }
+  html[data-rail] :is(.settings-panel, .settings-panel.has-project) { bottom: max(12px, var(--safe-b)); }
+  html[data-rail] .ms-focus-bar { right: calc(var(--safe-r) + 10px); }
+}
+
+/* La barre de la scène garde une seule rangée à côté d'un volet : le titre se raccourcit. */
+html[data-rail] .ms-meta .ms-title { flex: 1 1 120px; min-width: 0; }
+/* Accueil : la rangée qui défile s'arrête avant l'heure au lieu de passer dessous. */
+@media (max-width: 720px) {
+  html[data-rail] .home-nav { margin-right: var(--safe-r); margin-left: var(--safe-l); padding-inline: 12px; }
+}

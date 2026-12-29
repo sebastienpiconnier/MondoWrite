@@ -5,10 +5,14 @@
   /* Bords occupés par le système : heure et caméra (en haut, ou sur un côté sur l'iPhone pliant, #273), barre du bas.
      0 ailleurs. Toujours passer par ces variables, jamais par env() : dans l'app, WebKit garde les marges d'avant une
      rotation (bug 191363), et src/safeArea.ts les remplace par celles de la fenêtre. */
-  --safe-t: env(safe-area-inset-top, 0px);
-  --safe-r: env(safe-area-inset-right, 0px);
-  --safe-b: env(safe-area-inset-bottom, 0px);
-  --safe-l: env(safe-area-inset-left, 0px);
+  --env-t: env(safe-area-inset-top, 0px);
+  --env-r: env(safe-area-inset-right, 0px);
+  --env-b: env(safe-area-inset-bottom, 0px);
+  --env-l: env(safe-area-inset-left, 0px);
+  --safe-t: var(--env-t);
+  --safe-r: var(--env-r);
+  --safe-b: var(--env-b);
+  --safe-l: var(--env-l);
   --swatch-check: #fff; /* Coche sur les teintes imprimées, identiques en modes clair et sombre. */
   --ink: #1b1e2e;
   /* Identité : traits et étoile du logo (l'icône de l'app garde ses couleurs : #141B2D, #F4F0E8, #F2C14E) */
