@@ -91,7 +91,10 @@ html[data-keyboard="open"][data-rail="left"] .app.has-tabbar .rail-bar > .views.
 
 /* ---------- Rangée (ouvert à la verticale) ---------- */
 html[data-rail="top"] {
-  .rail-bar { top: 18px; left: 24px; right: 92px; height: 48px; }
+  /* L'heure et le réseau tiennent côte à côte dans le coin : 120 points de large, centrés à 48 points du haut (capture
+     du simulateur, 29 décembre 2026). La rangée s'aligne sur eux et s'arrête avant. */
+  --clock-w: 134px;
+  .rail-bar { top: 24px; left: 24px; right: var(--clock-w); height: 48px; }
   .rail-group { height: 48px; padding: 0 4px; }
   .rail-title { flex: 1; min-width: 0; display: flex; align-items: center; }
   .rail-slot.is-title { flex: 1; min-width: 0; }
@@ -102,7 +105,7 @@ html[data-rail="top"] {
   .app.has-tabbar .app-main { margin-bottom: 96px; }
   .app.has-tabbar .rail-bar > .views { position: fixed; bottom: 29px; left: 50%; translate: -50% 0; padding: 5px; border-radius: 29px; gap: 4px; }
   .app.has-tabbar .rail-bar > .views button { flex-direction: row; height: 48px; padding: 0 18px; border-radius: 24px; }
-  .rail-panel-more.is-open { top: 76px; right: 92px; }
+  .rail-panel-more.is-open { top: 80px; right: var(--clock-w); }
   .rail-bar :is(.settings-panel, .settings-panel.has-project, .export-panel) { position: fixed; z-index: 70; top: 76px; bottom: auto; left: auto; right: 24px; width: min(460px, calc(100vw - 48px)); max-height: calc(100dvh - 190px); overflow-y: auto; }
   .app.has-tabbar ~ .trash-notice { bottom: 100px; }
 }
@@ -182,3 +185,11 @@ html[data-rail] .sp-bar .rail-panel { display: grid; place-items: center; width:
 
 /* Ouvert à la verticale, le texte garde des marges de livre. */
 html[data-rail="top"] .ms-main { padding-inline: 64px; background: var(--page); --rail-ground: var(--page); }
+
+/* Accueil ouvert à la verticale : le logo et les réglages à côté de l'heure, la recherche dessous sur toute la largeur. */
+html[data-rail="top"] .home .topbar.home-topbar { display: flex; flex-wrap: wrap; gap: 14px 8px; padding: 24px var(--clock-w) 10px 24px; }
+html[data-rail="top"] .home .home-topbar .brand { min-height: 48px; }
+html[data-rail="top"] .home .home-topbar .settings-button { width: 48px; height: 48px; border-radius: 50%; }
+html[data-rail="top"] .home .topbar.home-topbar .home-search { order: 3; flex: 0 0 auto; width: calc(100% + var(--clock-w) - 24px); margin-right: calc(24px - var(--clock-w)); }
+/* Fermé : la barre n'a pas de fond, le champ de recherche en prend un pour rester visible. */
+.home.is-railed .home-search { background: var(--surface); }

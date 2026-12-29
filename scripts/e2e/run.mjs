@@ -4074,6 +4074,17 @@ const scenarios = [
       // Ouvert à la verticale : l'heure est en haut, les vues reviennent en bas, avec leurs noms.
       await pose(669, 951, { top: 84 });
       assert((await box(".views button")).y > 800, "ouvert à la verticale, les vues ne sont plus en bas");
+      // L'heure et le réseau occupent les 120 derniers points de la rangée du haut (capture du simulateur).
+      const group = await box(".rail-group");
+      assert(group.x + group.width <= 669 - 120, "l'heure couvre la pilule d'actions");
+      await page.locator(".rail-disc").first().click();
+      await page.locator(".home").waitFor();
+      const settings = await box(".home-topbar .settings-button");
+      assert(settings.x + settings.width <= 669 - 120, "l'heure couvre les réglages de l'accueil");
+      assert((await box(".home-topbar .brand-mark")).y < 60, "l'accueil laisse une bande vide en haut");
+      await page.locator(".home-project").first().click();
+      await h.canvas();
+      await h.view(4);
       // Écran partagé, bord à gauche : la pastille de la vue suit son bouton.
       await pose(475, 669, { left: 62 });
       const pill = await box(".view-pill");
