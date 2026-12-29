@@ -193,3 +193,9 @@ html[data-rail="top"] .home .home-topbar .settings-button { width: 48px; height:
 html[data-rail="top"] .home .topbar.home-topbar .home-search { order: 3; flex: 0 0 auto; width: calc(100% + var(--clock-w) - 24px); margin-right: calc(24px - var(--clock-w)); }
 /* Fermé : la barre n'a pas de fond, le champ de recherche en prend un pour rester visible. */
 .home.is-railed .home-search { background: var(--surface); }
+
+/* Zoom du canevas : une pilule comme les autres. Ouvert à la verticale, elle est couchée au bout de la rangée des outils
+   (phone.css la cache sur les écrans étroits ; ici, il y a la place). Fermé, on pince. */
+html[data-rail] .toile .react-flow__controls { overflow: hidden; border: 1px solid var(--line-2); border-radius: 24px; background: var(--surface); box-shadow: var(--shadow-card); }
+html[data-rail] .toile .react-flow__controls-button { width: 46px; height: 46px; border: 0; background: transparent; }
+html[data-rail="top"] .toile .react-flow__panel.react-flow__controls.bottom { display: flex; flex-direction: row; box-sizing: border-box; height: 48px; padding: 0 4px; margin: 0 24px 4px 0; }

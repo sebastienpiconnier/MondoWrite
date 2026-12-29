@@ -4077,6 +4077,10 @@ const scenarios = [
       // L'heure et le réseau occupent les 120 derniers points de la rangée du haut (capture du simulateur).
       const group = await box(".rail-group");
       assert(group.x + group.width <= 669 - 120, "l'heure couvre la pilule d'actions");
+      await h.view(1);
+      const zoom = await box(".react-flow__controls");
+      const tools = await box(".history-buttons");
+      assert(zoom && zoom.x > tools.x + tools.width && zoom.x + zoom.width <= 669, "les boutons de zoom manquent ou couvrent les outils");
       await page.locator(".rail-disc").first().click();
       await page.locator(".home").waitFor();
       const settings = await box(".home-topbar .settings-button");
