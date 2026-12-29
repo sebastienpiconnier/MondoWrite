@@ -17,6 +17,7 @@ src/
   touchGestures.ts      Gestes au doigt des vues d'écriture et de la Bible : écarter ou pincer (mode focus, aussi au trackpad : scaleKind, isTrackpadPinch, wheelPinchKind), glisser (volets), décisions pures (pinchKind, swipeDir, panelAfterSwipe) et branchement (attachTouchGestures)
   sidePanels.ts         Volets du Manuscrit et du Scénario quand la place manque (#273) : un seul à la fois sur un écran tactile de 1000 px au plus (shownPanels, togglePanels), requêtes ONE_PANEL_QUERY et SHORT_QUERY
   safeArea.ts           Marges de sécurité (commande safe_area, sinon env()), remises du bon côté selon la forme de l'écran, écrites dans --safe-t/r/b/l ; data-rail et useRail quand l'heure est sur un côté (#273)
+  components/RailBar.tsx  Barres de l'iPhone pliant : rond Retour, pilule d'actions, pilule des vues (#273) ; railSlots.tsx : places où chaque vue dépose ses actions ; styles/rail.css
   formatBar.ts          Bulle de mise en forme selon l'appareil : sans les mises en forme au doigt (FORMAT_KEYS, bubbleActions, pur)
   canvasCenter.ts       Centre de la vue du canevas (Toile s'y inscrit), pour une fenêtre ouverte hors de lui
   placement.ts          Emplacement libre pour une nouvelle carte (jamais de chevauchement à la création)

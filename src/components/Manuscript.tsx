@@ -50,6 +50,8 @@ import { setCaretSource } from "../resume";
 import { useCosmos } from "../store";
 import { useSettings } from "../settings";
 import { EdgeHandle } from "./EdgeHandle";
+import { useRail } from "../safeArea";
+import { closeRailMore, InRail, PanelButton, TitleInRail } from "./railSlots";
 import { fmt, getT, useT } from "../i18n";
 import { checkImages, checkManuscript, type Finding } from "../review/checks";
 import { ReviewPanel, SideTabs, useOpenFindings, type SideTab } from "./ReviewPanel";
@@ -167,6 +169,7 @@ export function Manuscript() {
   useReadingPlace(rootRef, ".ms-main", ".ms-editor");
   const key = useKeyHint();
   const phone = usePhone();
+  const rail = useRail();
   const short = useMediaQuery(SHORT_QUERY);
   const setFocusMode = useCosmos((s) => s.setFocusMode);
   // Au doigt (iPhone, iPad) : écarter deux doigts entre en mode focus, les pincer en sort ; glisser un doigt de côté
@@ -774,8 +777,74 @@ export function Manuscript() {
         ? order.reduce((sum, id) => sum + (chapterOf(plan, id)?.id === chapter.id ? (stats.perScene.get(id) ?? 0) : 0), 0)
         : sceneWords;
 
+  // Menu ⋯ de la scène : dans sa barre, ou dans le « ⋯ » de la barre latérale (iPhone pliant).
+  const sceneMenu = () =>
+    menuGroupsOf(
+      [undefined, [{ label: t.focus.enter, hint: key("Mod", "Shift", "F"), onSelect: () => setFocusMode(true) }, ...readerItems]],
+      [
+        t.app.menuSections.scene,
+        [
+          // Pas de chapitre ni de fusion dans un roman interactif : l'ordre du livre n'y est pas celui de la lecture.
+          !interactive && !pageKind && !opensChapter && { label: b.startChapter, onSelect: () => startChapterAt(current) },
+          // Fusionner (#23) : la scène suivante du même chapitre rejoint celle-ci ; sa carte part à la corbeille.
+          !interactive && !pageKind && !!useCosmos.getState().nextMergeable(current) && { label: t.merge.menu, onSelect: () => mergeNext() },
+          { label: t.textImage.insert, onSelect: () => insertImage() },
+          // Une Idée au curseur (#240).
+          useCosmos.getState().canInsertInto(current) && { label: t.insertCard.here, onSelect: () => openInsertCard() },
+          { label: t.versions.keepMenu, hint: key("Mod", "Alt", "S"), onSelect: () => useCosmos.getState().openVersions(current, true) },
+          { label: t.versions.listMenu, onSelect: () => useCosmos.getState().openVersions(current) },
+        ],
+      ],
+      [
+        t.app.menuSections.story,
+        [
+          // Roman interactif (lot 2) : un choix en fin de la scène du curseur.
+          interactive && !pageKind && { label: t.interactive.play.openHere, onSelect: () => openPlay(current) },
+          interactive && !pageKind && { label: t.interactive.choices.add, onSelect: () => bookApi.current?.editor()?.chain().focus().addChoice().run() },
+        ],
+      ],
+      [
+        t.app.menuSections.find,
+        [
+          { label: t.replace.button, title: t.replace.buttonHint, hint: key("Mod", "Shift", "H"), onSelect: () => useCosmos.getState().openReplace({ sceneId: current }) },
+          { label: t.goto.button, title: t.goto.buttonHint, hint: key("Mod", "G"), onSelect: () => useCosmos.getState().setDialog("goto") },
+          { label: openFindings > 0 ? fmt(t.review.buttonCount, { n: openFindings }) : t.review.button, title: t.review.buttonHint, onSelect: openReview },
+          lt.available && !pageKind && { label: t.languageTool.menu, onSelect: () => void lt.run() },
+          lt.bulk && { label: t.languageTool.menuBook, onSelect: () => void lt.run("all") },
+          lt.available && lt.hasIssues && { label: t.languageTool.clear, onSelect: lt.clear },
+        ],
+      ],
+      [
+        t.app.menuSections.view,
+        [
+          // Structure (titres des chapitres, séparateurs de scènes, repères d'un roman interactif) : cachée pour lire d'une traite.
+          { label: writing.showStructure ? t.screenplay.structureHide : t.screenplay.structureShow, onSelect: () => { const st = useSettings.getState(); st.setWriting({ ...st.writing, showStructure: !st.writing.showStructure }); } },
+          { label: t.synopsisView.menu, onSelect: () => useCosmos.getState().setDialog("synopsis") },
+          { label: useSettings.getState().plotColors ? t.plan.plotColorsOff : t.plan.plotColorsOn, onSelect: () => useSettings.getState().setPlotColors(!useSettings.getState().plotColors) },
+          !phone && !interactive && { label: boardOpen ? t.frise.shrink : t.frise.expand, onSelect: () => useBoard.getState().setOpen(!boardOpen) },
+          !phone && { label: t.projectStats.button, title: t.projectStats.buttonHint, onSelect: () => useCosmos.getState().setDialog("stats") },
+        ],
+      ],
+      [
+        undefined,
+        [
+          {
+            // La carte part à la corbeille ; son texte reste dans manuscrit/ et revient avec elle.
+            label: t.trash.remove,
+            title: fmt(t.trash.removeAria, { title }),
+            danger: true,
+            onSelect: () => {
+              const next = order[at + 1] ?? order[at - 1] ?? null;
+              useCosmos.getState().deleteCard(current);
+              if (next) go(next);
+            },
+          },
+        ],
+      ],
+    );
+
   return (
-    <div className={`manuscript${panels.scenes ? "" : " hide-scenes"}${panels.side ? "" : " hide-side"}${panels.meta ? "" : " hide-meta"}${focusMode ? " is-focus" : ""}${board ? " has-board" : ""}${writing.showStructure ? "" : " hide-structure"}${focusMode && writing.typewriter ? " is-typewriter" : ""}${!focusMode && writing.typewriterAlways ? " is-typewriter-always" : ""}${chrome.quiet ? " is-quiet" : ""}${chrome.typing ? " is-typing" : ""}${chrome.pointerOff ? " is-pointer-off" : ""}`}
+    <div className={`manuscript${panels.scenes ? "" : " hide-scenes"}${panels.side ? "" : " hide-side"}${panels.meta || rail ? "" : " hide-meta"}${focusMode ? " is-focus" : ""}${board ? " has-board" : ""}${writing.showStructure ? "" : " hide-structure"}${focusMode && writing.typewriter ? " is-typewriter" : ""}${!focusMode && writing.typewriterAlways ? " is-typewriter-always" : ""}${chrome.quiet ? " is-quiet" : ""}${chrome.typing ? " is-typing" : ""}${chrome.pointerOff ? " is-pointer-off" : ""}`}
       ref={rootRef}
       style={focusMode ? { ["--focus-col" as string]: FOCUS_COLUMN_EM[writing.column] } : undefined}
     >
@@ -1046,7 +1115,9 @@ export function Manuscript() {
           <div className="ms-meta-wrap">
           <div className="ms-meta-anchor">
           {panels.meta && <EdgeHandle side="top" open={panels.meta} label={m.panelMeta} onClick={() => togglePanel("meta")} />}
+          <TitleInRail>
           <div className="ms-meta" role="toolbar" aria-label={b.toolbar}>
+            {rail && <PanelButton kind="list" open={panels.scenes} label={m.panelScenes} onClick={() => togglePanel("scenes")} />}
             {/* Ruban du récit, en tête de la barre (il reste en vue en défilant) : chaque case du gabarit à la place
                 que ses scènes prennent. */}
             {/* Pas de ruban sur téléphone ni sur un écran tactile peu haut : la place va au texte (« Agrandir le ruban »
@@ -1067,7 +1138,13 @@ export function Manuscript() {
             />
             {/* Une seule ligne au-dessus de la page (#54) : type de page, statut et point de vue sont dans l'onglet
                 « Scène » de la colonne de droite ; Écouter et les voix dans le menu ⋯. */}
-            <FocusButton className="icon-button" title={`${t.focus.enter} (${key("Mod", "Shift", "F")})`} onClick={() => setFocusMode(true)} />
+            {rail ? (
+              <InRail slot="actions">
+                <FocusButton className="icon-button" title={t.focus.enter} onClick={() => setFocusMode(true)} />
+              </InRail>
+            ) : (
+              <FocusButton className="icon-button" title={`${t.focus.enter} (${key("Mod", "Shift", "F")})`} onClick={() => setFocusMode(true)} />
+            )}
             <ReaderBar menu buttonClass="ghost-button ms-start-chapter" onStart={startListening} />
             {/* Mode Atelier : trois pistes pour la suite de la scène (rien n'est écrit dans le manuscrit). */}
             {!pageKind && <DirectionsSuggest sceneId={current} title={title} text={plainText(manuscript[current] ?? "")} synopsis={card.fiche?.synopsis} />}
@@ -1089,72 +1166,16 @@ export function Manuscript() {
               {words(counted)} · {b.counter[countScope]}
             </button>
             {/* Le reste (1.11.1) : une seule rangée pour la barre, la corbeille en dernier et en rouge. */}
-            <MoreMenu
-              items={menuGroupsOf(
-                [undefined, [{ label: t.focus.enter, hint: key("Mod", "Shift", "F"), onSelect: () => setFocusMode(true) }, ...readerItems]],
-                [
-                  t.app.menuSections.scene,
-                  [
-                    // Pas de chapitre ni de fusion dans un roman interactif : l'ordre du livre n'y est pas celui de la lecture.
-                    !interactive && !pageKind && !opensChapter && { label: b.startChapter, onSelect: () => startChapterAt(current) },
-                    // Fusionner (#23) : la scène suivante du même chapitre rejoint celle-ci ; sa carte part à la corbeille.
-                    !interactive && !pageKind && !!useCosmos.getState().nextMergeable(current) && { label: t.merge.menu, onSelect: () => mergeNext() },
-                    { label: t.textImage.insert, onSelect: () => insertImage() },
-                    // Une Idée au curseur (#240).
-                    useCosmos.getState().canInsertInto(current) && { label: t.insertCard.here, onSelect: () => openInsertCard() },
-                    { label: t.versions.keepMenu, hint: key("Mod", "Alt", "S"), onSelect: () => useCosmos.getState().openVersions(current, true) },
-                    { label: t.versions.listMenu, onSelect: () => useCosmos.getState().openVersions(current) },
-                  ],
-                ],
-                [
-                  t.app.menuSections.story,
-                  [
-                    // Roman interactif (lot 2) : un choix en fin de la scène du curseur.
-                    interactive && !pageKind && { label: t.interactive.play.openHere, onSelect: () => openPlay(current) },
-                    interactive && !pageKind && { label: t.interactive.choices.add, onSelect: () => bookApi.current?.editor()?.chain().focus().addChoice().run() },
-                  ],
-                ],
-                [
-                  t.app.menuSections.find,
-                  [
-                    { label: t.replace.button, title: t.replace.buttonHint, hint: key("Mod", "Shift", "H"), onSelect: () => useCosmos.getState().openReplace({ sceneId: current }) },
-                    { label: t.goto.button, title: t.goto.buttonHint, hint: key("Mod", "G"), onSelect: () => useCosmos.getState().setDialog("goto") },
-                    { label: openFindings > 0 ? fmt(t.review.buttonCount, { n: openFindings }) : t.review.button, title: t.review.buttonHint, onSelect: openReview },
-                    lt.available && !pageKind && { label: t.languageTool.menu, onSelect: () => void lt.run() },
-                    lt.bulk && { label: t.languageTool.menuBook, onSelect: () => void lt.run("all") },
-                    lt.available && lt.hasIssues && { label: t.languageTool.clear, onSelect: lt.clear },
-                  ],
-                ],
-                [
-                  t.app.menuSections.view,
-                  [
-                    // Structure (titres des chapitres, séparateurs de scènes, repères d'un roman interactif) : cachée pour lire d'une traite.
-                    { label: writing.showStructure ? t.screenplay.structureHide : t.screenplay.structureShow, onSelect: () => { const st = useSettings.getState(); st.setWriting({ ...st.writing, showStructure: !st.writing.showStructure }); } },
-                    { label: t.synopsisView.menu, onSelect: () => useCosmos.getState().setDialog("synopsis") },
-                    { label: useSettings.getState().plotColors ? t.plan.plotColorsOff : t.plan.plotColorsOn, onSelect: () => useSettings.getState().setPlotColors(!useSettings.getState().plotColors) },
-                    !phone && !interactive && { label: boardOpen ? t.frise.shrink : t.frise.expand, onSelect: () => useBoard.getState().setOpen(!boardOpen) },
-                    !phone && { label: t.projectStats.button, title: t.projectStats.buttonHint, onSelect: () => useCosmos.getState().setDialog("stats") },
-                  ],
-                ],
-                [
-                  undefined,
-                  [
-                    {
-                      // La carte part à la corbeille ; son texte reste dans manuscrit/ et revient avec elle.
-                      label: t.trash.remove,
-                      title: fmt(t.trash.removeAria, { title }),
-                      danger: true,
-                      onSelect: () => {
-                        const next = order[at + 1] ?? order[at - 1] ?? null;
-                        useCosmos.getState().deleteCard(current);
-                        if (next) go(next);
-                      },
-                    },
-                  ],
-                ],
-              )}
-            />
+            {rail ? (
+              <InRail slot="more">
+                <MoreMenu className="rail-scene-menu" label={t.app.menuSections.scene} icon={<span>{t.app.menuSections.scene}…</span>} items={sceneMenu().map((item) => ({ ...item, onSelect: () => { closeRailMore(); item.onSelect(); } }))} />
+              </InRail>
+            ) : (
+              <MoreMenu items={sceneMenu()} />
+            )}
+            {rail && <PanelButton kind="info" open={panels.side} label={m.panelSide} onClick={() => togglePanel("side")} />}
           </div>
+          </TitleInRail>
           </div>
           {/* Lire le récit fil par fil (#117) : le bandeau reste collé avec la barre pendant qu'on lit. */}
           {threadFilter && <ThreadBanner card={threadCard} shown={threadKeptIds?.length ?? 0} total={story.length} />}

@@ -11,7 +11,8 @@ import { isMobileOS, isTauri, isTouch } from "./platform";
 
 /** Haut, droite, bas, gauche, en points. */
 export type Insets = [number, number, number, number];
-export type Rail = "left" | "right" | null;
+/** Où est l'heure : sur un côté (les barres sont en colonne), en haut à droite d'un grand écran debout, ou ailleurs. */
+export type Rail = "left" | "right" | "top" | null;
 
 const NAMES = ["--safe-t", "--safe-r", "--safe-b", "--safe-l"] as const;
 /** iOS pose ses marges pendant l'animation de rotation : on les relit jusqu'à ce qu'elle soit finie. */
@@ -44,8 +45,9 @@ export function settleInsets([top, right, bottom, left]: Insets, width: number, 
   return [top, right, bottom, left];
 }
 
-/** Bord où ranger les vues : celui de l'heure, s'il est seul (un iPhone ordinaire couché en a deux, égaux). */
-export function railSide([, right, , left]: Insets): Rail {
+/** Bord où ranger les barres : celui de l'heure, s'il est seul (un iPhone ordinaire couché en a deux, égaux). */
+export function railSide([top, right, , left]: Insets, width: number, height: number): Rail {
+  if (width >= 600 && height > width && top >= BAND) return "top";
   if (right >= BAND && left < FREE) return "right";
   if (left >= BAND && right < FREE) return "left";
   return null;
@@ -105,8 +107,8 @@ export function watchSafeArea(): void {
     if (!found) return;
     // clientHeight et non innerHeight : le clavier ne doit pas faire passer un écran debout pour un écran couché.
     const insets = settleInsets(found, root.clientWidth, root.clientHeight);
-    const side = railSide(insets);
-    if (side) {
+    const side = railSide(insets, root.clientWidth, root.clientHeight);
+    if (side === "left" || side === "right") {
       const i = side === "right" ? 1 : 3;
       root.style.setProperty("--rail-w", `${insets[i]}px`);
       insets[i] += RAIL_GAP;

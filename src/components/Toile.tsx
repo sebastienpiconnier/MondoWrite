@@ -31,6 +31,8 @@ import { FrameNode } from "./FrameNode";
 import { FrameLabels } from "./FrameLabels";
 import { EDGE_PILL_EVENT, FloatingEdge } from "./FloatingEdge";
 import { litCards, wireShown } from "../cardLinks";
+import { useRail } from "../safeArea";
+import { InRail } from "./railSlots";
 import { NewCardMenu } from "./NewCardMenu";
 import type { CardData, CardType } from "../types";
 import { fmt, useT } from "../i18n";
@@ -181,6 +183,7 @@ export function Toile() {
     [frames, hiddenFrameIds],
   );
   // Fils masqués (réglage du projet) : seuls restent ceux des cartes dont on a rallumé les fils.
+  const rail = useRail();
   const hideWires = useCosmos((s) => s.hideWires);
   const wiresShown = useCosmos((s) => s.wiresShown);
   // Suivre les fils (#81) : les cartes ni rallumées ni voisines d'une carte rallumée sont estompées.
@@ -831,6 +834,22 @@ export function Toile() {
   const causeReversed = !!(setupEnds && setupEdge && causeOf(setupEdge) === setupEnds[1].id);
   const orderValue = setupEdge ? (setupOf(setupEdge) ? `setup:${setupOf(setupEdge)}` : causeOf(setupEdge) ? `cause:${causeOf(setupEdge)}` : "") : "";
 
+  const historyButtons = (
+    <>
+      <button type="button" className="icon-button" disabled={!canUndo} aria-label={t.toile.undo} title={t.toile.undoHint} onClick={undo}>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M9 14L4 9l5-5" />
+          <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
+        </svg>
+      </button>
+      <button type="button" className="icon-button" disabled={!canRedo} aria-label={t.toile.redo} title={t.toile.redoHint} onClick={redo}>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M15 14l5-5-5-5" />
+          <path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13" />
+        </svg>
+      </button>
+    </>
+  );
   return (
     <div
       className={`toile${selectedCards + selectedFrames > 1 ? " has-multi" : ""}${spotlightId ? " has-spotlight" : ""}${nodes.length > LARGE_CANVAS ? " is-large" : opening ? " is-opening" : ""}`}
@@ -1122,18 +1141,7 @@ export function Toile() {
           </svg>
           <span className="tool-label" aria-hidden="true">{t.toile.selectShort}</span>
         </button>
-        <button type="button" className="icon-button" disabled={!canUndo} aria-label={t.toile.undo} title={t.toile.undoHint} onClick={undo}>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M9 14L4 9l5-5" />
-            <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
-          </svg>
-        </button>
-        <button type="button" className="icon-button" disabled={!canRedo} aria-label={t.toile.redo} title={t.toile.redoHint} onClick={redo}>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M15 14l5-5-5-5" />
-            <path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13" />
-          </svg>
-        </button>
+        {rail ? <InRail slot="actions">{historyButtons}</InRail> : historyButtons}
       </div>
       </div>
 

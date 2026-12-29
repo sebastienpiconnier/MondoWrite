@@ -33,11 +33,16 @@ describe("marges de sécurité lues dans la fenêtre d'iOS (#273)", () => {
   });
 
   it("range les vues sur le bord de l'heure, seulement s'il est seul", () => {
-    expect(railSide([0, 84, 34, 0])).toBe("right");
-    expect(railSide([0, 0, 34, 84])).toBe("left");
-    expect(railSide([82, 0, 34, 0])).toBeNull();
-    expect(railSide([0, 62, 21, 62])).toBeNull();
-    expect(railSide([0, 0, 0, 0])).toBeNull();
+    expect(railSide([0, 84, 34, 0], 466, 678)).toBe("right");
+    expect(railSide([0, 0, 34, 84], 475, 669)).toBe("left");
+    expect(railSide([0, 62, 21, 62], 874, 402)).toBeNull();
+    expect(railSide([0, 0, 0, 0], 1194, 834)).toBeNull();
+  });
+
+  it("ouvert à la verticale, les barres se couchent à côté de l'heure ; un iPhone ordinaire garde les siennes", () => {
+    expect(railSide([82, 0, 34, 0], 669, 951)).toBe("top");
+    expect(railSide([62, 0, 34, 0], 440, 956)).toBeNull();
+    expect(railSide([32, 0, 20, 0], 834, 1194)).toBeNull();
   });
 
   it("aucune feuille de style ne lit env() hors des quatre variables de départ", () => {

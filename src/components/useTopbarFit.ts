@@ -13,8 +13,6 @@ const SLACK = 8;
  *  (ViewPill.tsx), posée derrière un seul bouton, ne compte pas : comptée, les vues passaient sur le logo de l'iPad. */
 function rowWidth(el: Element | null): number {
   if (!el || el.children.length === 0) return 0;
-  // Vues rangées en colonne sur le côté (rail.css) : elles ne prennent pas de place dans la barre.
-  if (getComputedStyle(el).position === "fixed") return 0;
   const kids = [...el.children].filter((k) => (k as HTMLElement).offsetParent !== null && !k.classList.contains("view-pill"));
   if (kids.length === 0) return 0;
   const first = kids[0].getBoundingClientRect();

@@ -16,6 +16,7 @@ import { useTopbarFit } from "./useTopbarFit";
 import { useSettings } from "../settings";
 import { shownView, usePhone } from "./usePhone";
 import { useRail } from "../safeArea";
+import { RailBar } from "./RailBar";
 
 /** Les quatre vues, dans le même ordre partout (#56) : barre du haut, onglets du téléphone, Cmd/Ctrl + 1 à 4. Sur
  *  téléphone, elles sont en onglets avec une icône (Plan et Manuscrit prennent leur nom de scénario). */
@@ -51,7 +52,7 @@ export function TopBar() {
   const title = useCosmos((s) => s.title);
   const setTitle = useCosmos((s) => s.setTitle);
   const phone = usePhone();
-  // Heure et caméra sur le côté (iPhone pliant) : les vues se rangent dessous, en colonne, avec leurs icônes (rail.css).
+  // iPhone pliant : l'heure est sur un côté ou dans un coin, les barres se rangent avec elle (RailBar.tsx, rail.css).
   const rail = useRail();
   const current = shownView(view, phone);
 
@@ -71,6 +72,7 @@ export function TopBar() {
     return () => document.removeEventListener("pointerdown", onDown);
   }, [more]);
 
+  if (rail) return <RailBar rail={rail} order={VIEWS} current={current} icons={PHONE_ICONS} />;
   return (
     // data-tauri-drag-region : le fond de la barre déplace la fenêtre (barre de titre intégrée du Mac),
     // un double-clic l'agrandit ; les boutons et le titre gardent leurs clics.
@@ -118,7 +120,7 @@ export function TopBar() {
               setMore(false);
             }}
           >
-            {(phone || rail) && PHONE_ICONS[v]}
+            {phone && PHONE_ICONS[v]}
             <span className="view-label">{views[v]}</span>
           </button>
         ))}
